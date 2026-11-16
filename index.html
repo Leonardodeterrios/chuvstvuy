@@ -9,11 +9,11 @@
 <meta property="og:title" content="Массаж в Реутове, Люберцах и Некрасовке — любой массаж по одной цене | Чувствуй">
 <meta property="og:description" content="Центры массажа «Чувствуй»: любой массаж по единой цене филиала, сеансы 30, 50 и 100 минут. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Подарочные сертификаты.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#0f1110">
+<meta name="theme-color" content="#0d1210">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wdth,wght@25..151,200..900&family=Onest:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=5">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Onest:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=7">
 
 </head>
 <body>
@@ -22,78 +22,74 @@
   <nav aria-label="Филиалы"><a href="reutov/">Реутов</a><a href="lyubertsy/">Люберцы</a><a href="nekrasovka/">Некрасовка</a><a class="btn lamp" href="#places" data-goal="book_header">Записаться</a></nav>
 </header>
 <main>
-  <section class="hero dark">
-    <h1 class="sr">Центры массажа «Чувствуй» в Реутове, Люберцах и Некрасовке</h1>
-    <div class="word" id="word" aria-hidden="true"></div>
-    <p class="hint" id="hint">Проведите пальцем по слову</p>
-    <div class="offer">
+  <section class="hero">
+    <div class="liquid" data-fx="0.66" data-fxm="0.2"><picture><source media="(max-width:700px)" srcset="img/master-2-800.jpg 800w, img/master-2-1600.jpg 1600w" sizes="100vw"><img src="img/hands-1600.jpg" srcset="img/hands-800.jpg 800w, img/hands-1600.jpg 1600w" sizes="100vw" alt="" fetchpriority="high"></picture></div>
+    <div class="hero-in">
       <div>
-        <div class="claim">Любой массаж — одна цена</div>
-        <p><b>Технику выбираете в день визита</b> вместе с мастером. Цена от неё не зависит.</p>
+        <p class="slogan"><span><i>Не ищи смысл.</i></span><span><i>Просто чувствуй</i></span></p>
+        <h1>Центры массажа в Реутове, Люберцах и Некрасовке</h1>
       </div>
       <div>
-        <p class="pick-l">Выберите филиал — покажем цены и запись</p>
-        <div class="pick"><a href="reutov/"><b>Реутов</b><span>ул. Октября, 52</span><i>2 900 ₽<small>50 минут</small></i></a><a href="lyubertsy/"><b>Люберцы</b><span>Весенняя ул., 10</span><i>2 900 ₽<small>50 минут</small></i></a><a href="nekrasovka/"><b>Некрасовка</b><span>ул. Вертолётчиков, 4 к1</span><i>2 500 ₽<small>первый визит, 50 минут</small></i></a></div>
+        <p class="claim">Любой массаж — одна цена</p>
+        <p class="pick-l">Технику выбираете в день визита. Выберите филиал:</p>
+        <div class="pick"><a href="reutov/"><b>Реутов<small>ул. Октября, 52</small></b><i>2 900 ₽<small>50 минут</small></i></a><a href="lyubertsy/"><b>Люберцы<small>Весенняя ул., 10</small></b><i>2 900 ₽<small>50 минут</small></i></a><a href="nekrasovka/"><b>Некрасовка<small>ул. Вертолётчиков, 4 к1</small></b><i>2 500 ₽<small>первый визит, 50 минут</small></i></a></div>
       </div>
     </div>
   </section>
 
-  <section class="band dark heat" id="heat">
-    <div class="wrap grid">
-      <div>
-        <p class="k">Подбор массажа</p>
-        <h2>Где напряжение?</h2>
-        <p class="lead">Нажмите на зону, которая беспокоит, — подскажем, какой массаж выбрать. Окончательно решите вместе с мастером.</p>
-        <ul class="zones" id="zones"></ul>
-        <div class="rec" id="rec" aria-live="polite"><p class="t" style="color:var(--dsoft)">Выберите зону</p><p>Нажмите на фигуру или на кнопку выше.</p></div>
-      </div>
-      <div class="body" id="body"><canvas id="thermal" aria-hidden="true"></canvas><span class="scale">напряжение<i></i>тепло</span></div>
-    </div>
-    <script type="application/json" id="zones-data">[{"id": "head", "name": "Лицо и голова", "t": "Массаж лица", "d": "Классический или лимфодренажный: расслабляет мимические мышцы, уменьшает отёчность. Для полного ухода — SPA-программа Baby face.", "pr": "50 минут · цена на странице филиала"}, {"id": "neck", "name": "Шея и плечи", "t": "Нейрорелаксация", "d": "Медленный глубокий массаж, который снимает зажим в шее и плечах после работы за компьютером и стресса.", "pr": "50 минут · цена на странице филиала"}, {"id": "back", "name": "Спина и поясница", "t": "Спортивный массаж", "d": "Глубокое давление для забитых мышц спины и поясницы. Если хочется мягче — общий оздоравливающий.", "pr": "50 минут · цена на странице филиала"}, {"id": "arms", "name": "Руки", "t": "Общий оздоравливающий", "d": "Проработка всего тела, включая руки и кисти: уходит усталость, возвращается лёгкость.", "pr": "50 минут · цена на странице филиала"}, {"id": "hips", "name": "Бёдра и ягодицы", "t": "Антицеллюлитный или медовый", "d": "Работа с целлюлитом, отёками и тонусом кожи бёдер и ягодиц.", "pr": "50 минут · цена на странице филиала"}, {"id": "legs", "name": "Ноги", "t": "Лимфодренажный массаж", "d": "Мягкая техника, которая разгоняет лимфу: уходят отёки и тяжесть в ногах.", "pr": "50 минут · цена на странице филиала"}]</script>
-  </section>
-
-  <section class="band fix" id="price">
+  <section class="band dark long" id="long">
     <div class="wrap">
-      <div class="top-row">
+      <div class="head">
         <div>
-          <p class="k">Цены</p>
-          <h2>Любой массаж. Одна цена.</h2>
+          <p class="k">Сеанс 100 минут</p>
+          <h2 class="h">Соберите свой массаж</h2>
+          <div class="big">5 500 ₽<small>100 минут</small></div>
         </div>
-        <p class="meta">Не нужно разбираться в техниках заранее и бояться, что навяжут дорогую процедуру: мастер подскажет на месте, а цена не изменится. Цены в филиалах разные.</p>
+        <ul class="why">
+          <li><b>Несколько техник в одном сеансе.</b> Например, спина, ноги и лицо.</li>
+          <li><b>Цена не меняется,</b> что бы вы ни выбрали.</li>
+          <li><b>Хватает времени</b> на спокойную проработку всего тела. Одна цена во всех филиалах.</li>
+        </ul>
       </div>
-      <div class="pcards"><div class="pcard"><h3>Реутов</h3><p class="addr">ул. Октября, 52</p><ul class="plist"><li><span>30 минут</span><b>1 900 ₽</b></li><li><span>50 минут</span><b>2 900 ₽</b></li><li><span>100 минут</span><b>5 500 ₽</b></li></ul><a class="btn ink" href="reutov/" data-goal="to_branch">Запись в этот филиал</a></div><div class="pcard"><h3>Люберцы</h3><p class="addr">Весенняя ул., 10</p><ul class="plist"><li><span>30 минут</span><b>1 900 ₽</b></li><li><span>50 минут</span><b>2 900 ₽</b></li><li><span>100 минут</span><b>5 500 ₽</b></li></ul><a class="btn ink" href="lyubertsy/" data-goal="to_branch">Запись в этот филиал</a></div><div class="pcard"><h3>Некрасовка</h3><p class="addr">ул. Вертолётчиков, 4 к1</p><ul class="plist"><li><span>50 минут<small>первое посещение</small></span><b>2 500 ₽</b></li><li><span>50 минут<small>разовое посещение, вне абонемента</small></span><b>3 500 ₽</b></li><li><span>30 минут<small>первое и разовое посещение</small></span><b>2 000 ₽</b></li><li><span>100 минут<small>акция</small></span><b>5 500 ₽ <s>7 000 ₽</s></b></li></ul><a class="btn ink" href="nekrasovka/" data-goal="to_branch">Запись в этот филиал</a></div></div>
-      <h3 class="sub">Что входит в «любой массаж»</h3>
-      <ul class="svc"><li><b>Антицеллюлитный</b><span>Работа по зонам с целлюлитом, локальными отложениями и отёками. Тонус мышц и более гладкая кожа.</span></li><li><b>Медовый</b><span>Подтягивает кожу, снимает отёки, тонизирует бёдра и ягодицы.</span></li><li><b>Лимфодренажный</b><span>Мягкая техника, которая разгоняет лимфу: уходят отёки и тяжесть в ногах.</span></li><li><b>Общий оздоравливающий</b><span>Массаж всего тела: расслабляет мышцы, улучшает кровообращение, возвращает бодрость.</span></li><li><b>Спортивный</b><span>Глубокое давление для забитых мышц и зажимов. Хорош после тренировок.</span></li><li><b>Нейрорелаксация</b><span>Медленный расслабляющий массаж для снятия стресса. Можно взять наушники с любимой музыкой.</span></li><li><b>Массаж лица классический</b><span>Расслабляет и подтягивает лицо, уменьшает отёчность и тёмные круги.</span></li><li><b>Массаж лица лимфодренажный</b><span>Чётче овал, меньше отёков, лицо выглядит свежее.</span></li></ul>
-      <div class="spa dark">
-        <div><h3>SPA для лица «Baby face»</h3>
-        <p>Полтора часа ухода: очищение, массаж с косметикой под ваш тип кожи, LED-терапия, альгинатная маска и парафинотерапия для рук.</p></div>
-        <div><div class="n">3 900 ₽</div><a class="btn lamp" href="#places" data-goal="book_spa">Записаться на Baby face</a></div>
+      <div class="cards"><button type="button" class="tcard" aria-pressed="false" data-name="Спортивный"><img src="img/t-sport-800.jpg" srcset="img/t-sport-800.jpg 800w, img/t-sport-1600.jpg 1600w" sizes="(max-width:900px) 50vw, 25vw" alt="Спортивный" loading="lazy" decoding="async"><span class="tick" aria-hidden="true">+</span><span class="t"><b>Спортивный</b><span>Глубокая проработка забитых мышц и зажимов</span></span></button><button type="button" class="tcard" aria-pressed="false" data-name="Нейрорелаксация"><img src="img/t-shoulder-800.jpg" srcset="img/t-shoulder-800.jpg 800w, img/t-shoulder-1600.jpg 1600w" sizes="(max-width:900px) 50vw, 25vw" alt="Нейрорелаксация" loading="lazy" decoding="async"><span class="tick" aria-hidden="true">+</span><span class="t"><b>Нейрорелаксация</b><span>Медленный массаж, который снимает стресс</span></span></button><button type="button" class="tcard" aria-pressed="false" data-name="Лимфодренажный"><img src="img/t-calf-800.jpg" srcset="img/t-calf-800.jpg 800w, img/t-calf-1600.jpg 1600w" sizes="(max-width:900px) 50vw, 25vw" alt="Лимфодренажный" loading="lazy" decoding="async"><span class="tick" aria-hidden="true">+</span><span class="t"><b>Лимфодренажный</b><span>Уходят отёки и тяжесть в ногах</span></span></button><button type="button" class="tcard" aria-pressed="false" data-name="Антицеллюлитный"><img src="img/t-thigh-800.jpg" srcset="img/t-thigh-800.jpg 800w, img/t-thigh-1600.jpg 1600w" sizes="(max-width:900px) 50vw, 25vw" alt="Антицеллюлитный" loading="lazy" decoding="async"><span class="tick" aria-hidden="true">+</span><span class="t"><b>Антицеллюлитный</b><span>Работа по зонам: бёдра, ягодицы, живот</span></span></button><button type="button" class="tcard" aria-pressed="false" data-name="Медовый"><img src="img/t-back-800.jpg" srcset="img/t-back-800.jpg 800w, img/t-back-1600.jpg 1600w" sizes="(max-width:900px) 50vw, 25vw" alt="Медовый" loading="lazy" decoding="async"><span class="tick" aria-hidden="true">+</span><span class="t"><b>Медовый</b><span>Подтягивает кожу и тонизирует</span></span></button><button type="button" class="tcard" aria-pressed="false" data-name="Общий оздоравливающий"><img src="img/hands-800.jpg" srcset="img/hands-800.jpg 800w, img/hands-1600.jpg 1600w" sizes="(max-width:900px) 50vw, 25vw" alt="Общий оздоравливающий" loading="lazy" decoding="async"><span class="tick" aria-hidden="true">+</span><span class="t"><b>Общий оздоравливающий</b><span>Всё тело: расслабление и бодрость</span></span></button><button type="button" class="tcard" aria-pressed="false" data-name="Массаж лица"><img src="img/t-face-800.jpg" srcset="img/t-face-800.jpg 800w, img/t-face-1600.jpg 1600w" sizes="(max-width:900px) 50vw, 25vw" alt="Массаж лица" loading="lazy" decoding="async"><span class="tick" aria-hidden="true">+</span><span class="t"><b>Массаж лица</b><span>Классический или лимфодренажный</span></span></button></div>
+      <div class="mix" id="mix">
+        <div><div class="bar"></div><p class="what"></p><p class="sub">Выберите до трёх техник. Окончательно решите с мастером на месте.</p></div>
+        <a class="btn lamp" href="#places" data-goal="book_long">Выбрать филиал</a>
       </div>
     </div>
+  </section>
+
+  <section class="band" id="price">
+    <div class="wrap">
+      <p class="k">Цены</p>
+      <h2 class="h">Любой массаж. Одна цена.</h2>
+      <p class="lead">Не нужно разбираться в техниках заранее: мастер подскажет на месте, а цена не изменится. Цены в филиалах разные.</p>
+      <div class="pcards"><div class="pcard"><h3>Реутов</h3><p class="addr">ул. Октября, 52</p><ul class="plist"><li><span>30 минут</span><b>1 900 ₽</b></li><li><span>50 минут</span><b>2 900 ₽</b></li><li class="best"><span>100 минут</span><b>5 500 ₽</b></li></ul><a class="btn ink" href="reutov/" data-goal="to_branch">Запись в этот филиал</a></div><div class="pcard"><h3>Люберцы</h3><p class="addr">Весенняя ул., 10</p><ul class="plist"><li><span>30 минут</span><b>1 900 ₽</b></li><li><span>50 минут</span><b>2 900 ₽</b></li><li class="best"><span>100 минут</span><b>5 500 ₽</b></li></ul><a class="btn ink" href="lyubertsy/" data-goal="to_branch">Запись в этот филиал</a></div><div class="pcard"><h3>Некрасовка</h3><p class="addr">ул. Вертолётчиков, 4 к1</p><ul class="plist"><li><span>50 минут<small>первое посещение</small></span><b>2 500 ₽</b></li><li><span>50 минут<small>разовое посещение, вне абонемента</small></span><b>3 500 ₽</b></li><li><span>30 минут<small>первое и разовое посещение</small></span><b>2 000 ₽</b></li><li class="best"><span>100 минут<small>акция</small></span><b>5 500 ₽ <s>7 000 ₽</s></b></li></ul><a class="btn ink" href="nekrasovka/" data-goal="to_branch">Запись в этот филиал</a></div></div>
+    </div>
+  </section>
+
+  <section class="band dark" style="padding-inline:0">
+    <div class="wrap" style="padding-inline:max(5vw,18px)"><p class="k">Атмосфера</p><h2 class="h">Тихо, тепло и по-домашнему</h2></div>
+    <div class="strip" style="margin:0"><img src="img/nekr-1-800.jpg" srcset="img/nekr-1-800.jpg 800w, img/nekr-1-1600.jpg 1600w" sizes="80vw" alt="Интерьер центра массажа «Чувствуй»" loading="lazy" decoding="async"><img src="img/reutov-2-800.jpg" srcset="img/reutov-2-800.jpg 800w, img/reutov-2-1600.jpg 1600w" sizes="80vw" alt="Интерьер центра массажа «Чувствуй»" loading="lazy" decoding="async"><img src="img/lyub-1-800.jpg" srcset="img/lyub-1-800.jpg 800w, img/lyub-1-1600.jpg 1600w" sizes="80vw" alt="Интерьер центра массажа «Чувствуй»" loading="lazy" decoding="async"><img src="img/master-2-800.jpg" srcset="img/master-2-800.jpg 800w, img/master-2-1600.jpg 1600w" sizes="80vw" alt="Интерьер центра массажа «Чувствуй»" loading="lazy" decoding="async"><img src="img/nekr-4-800.jpg" srcset="img/nekr-4-800.jpg 800w, img/nekr-4-1600.jpg 1600w" sizes="80vw" alt="Интерьер центра массажа «Чувствуй»" loading="lazy" decoding="async"><img src="img/reutov-3-800.jpg" srcset="img/reutov-3-800.jpg 800w, img/reutov-3-1600.jpg 1600w" sizes="80vw" alt="Интерьер центра массажа «Чувствуй»" loading="lazy" decoding="async"><img src="img/lyub-2-800.jpg" srcset="img/lyub-2-800.jpg 800w, img/lyub-2-1600.jpg 1600w" sizes="80vw" alt="Интерьер центра массажа «Чувствуй»" loading="lazy" decoding="async"><img src="img/nekr-2-800.jpg" srcset="img/nekr-2-800.jpg 800w, img/nekr-2-1600.jpg 1600w" sizes="80vw" alt="Интерьер центра массажа «Чувствуй»" loading="lazy" decoding="async"></div>
   </section>
 
   <section class="band cert" id="cert">
     <div class="wrap grid">
       <div>
         <p class="k">Подарочные сертификаты</p>
-        <h2>Подарите время для себя</h2>
-        <p class="lead">Сертификат на любой массаж — приятный подарок на праздник или просто так. Действует во всех филиалах.</p>
+        <h2 class="h">Подарите время для себя</h2>
+        <p class="lead">Сертификат на массаж — подарок, который точно пригодится. Подскажем номинал и оформим за пару минут.</p>
         <div class="row"><a class="btn ink" href="https://wa.me/79955015872" data-goal="certificate">Купить сертификат</a><a class="btn line" href="tel:+79955015872" data-goal="call">Позвонить</a></div>
       </div>
-      <div class="stage" id="stage">
-        <div class="card" id="card" aria-hidden="true">
-          <div class="cw">ЧУВСТВУЙ</div>
-          <div><div class="cv">Любой массаж</div><div class="cs">50 минут · во всех филиалах</div></div>
-        </div>
-      </div>
+      <div class="ph"><img src="img/master-1-800.jpg" srcset="img/master-1-800.jpg 800w, img/master-1-1600.jpg 1600w" sizes="(max-width:900px) 100vw, 50vw" alt="Мастер центра «Чувствуй» за работой" loading="lazy" decoding="async"></div>
     </div>
   </section>
 
-  <section class="band places" id="places">
+  <section class="band places" id="places" style="padding-top:0">
     <div class="wrap">
       <p class="k">Филиалы</p>
-      <h2>Рядом с домом</h2>
-      <a class="place" href="reutov/"><h3>Реутов</h3><span class="addr">ул. Октября, 52</span><span class="go">Цены и запись</span></a><a class="place" href="lyubertsy/"><h3>Люберцы</h3><span class="addr">Весенняя ул., 10</span><span class="go">Цены и запись</span></a><a class="place" href="nekrasovka/"><h3>Некрасовка</h3><span class="addr">ул. Вертолётчиков, 4 к1</span><span class="go">Цены и запись</span></a>
+      <h2 class="h">Рядом с домом</h2>
+      <div class="grid"><a class="place" href="reutov/"><div class="ph"><img src="img/reutov-1-800.jpg" srcset="img/reutov-1-800.jpg 800w, img/reutov-1-1600.jpg 1600w" sizes="(max-width:900px) 100vw, 33vw" alt="Центр массажа «Чувствуй», Реутов" loading="lazy" decoding="async"></div><div class="tx"><h3>Реутов</h3><span class="addr">ул. Октября, 52</span><span class="go">Цены и запись</span></div></a><a class="place" href="lyubertsy/"><div class="ph"><img src="img/lyub-1-800.jpg" srcset="img/lyub-1-800.jpg 800w, img/lyub-1-1600.jpg 1600w" sizes="(max-width:900px) 100vw, 33vw" alt="Центр массажа «Чувствуй», Люберцы" loading="lazy" decoding="async"></div><div class="tx"><h3>Люберцы</h3><span class="addr">Весенняя ул., 10</span><span class="go">Цены и запись</span></div></a><a class="place" href="nekrasovka/"><div class="ph"><img src="img/nekr-1-800.jpg" srcset="img/nekr-1-800.jpg 800w, img/nekr-1-1600.jpg 1600w" sizes="(max-width:900px) 100vw, 33vw" alt="Центр массажа «Чувствуй», Некрасовка" loading="lazy" decoding="async"></div><div class="tx"><h3>Некрасовка</h3><span class="addr">ул. Вертолётчиков, 4 к1</span><span class="go">Цены и запись</span></div></a></div>
     </div>
   </section>
 </main>
@@ -107,6 +103,6 @@
     </ul></div>
   </div>
 </footer>
-<script src="assets/app.js?v=5" defer></script>
+<script src="assets/app.js?v=7" defer></script>
 </body>
 </html>

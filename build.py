@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "5"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "7"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -46,10 +46,10 @@ def head(title, desc, path, pre, extra=""):
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#0f1110">
+<meta name="theme-color" content="#0d1210">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wdth,wght@25..151,200..900&family=Onest:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Onest:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
 {extra}{metrika()}
 </head>
@@ -87,55 +87,24 @@ def footer(pre):
 """
 
 
+def pic(name, alt="", sizes="100vw", lazy=True, pre=""):
+    l = ' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"'
+    return f'<img src="{pre}img/{name}-800.jpg" srcset="{pre}img/{name}-800.jpg 800w, {pre}img/{name}-1600.jpg 1600w" sizes="{sizes}" alt="{e(alt)}"{l}>'
+
+
 def services_list():
     return "".join(f'<li><b>{e(s["name"])}</b><span>{e(s["text"])}</span></li>' for s in SV)
 
 
-def spa_block(href, goal):
-    spa = B[0]["spa"]
-    return f"""<div class="spa dark">
-        <div><h3>SPA для лица «Baby face»</h3>
-        <p>Полтора часа ухода: очищение, массаж с косметикой под ваш тип кожи, LED-терапия, альгинатная маска и парафинотерапия для рук.</p></div>
-        <div><div class="n">{rub(spa)}</div><a class="btn lamp" href="{e(href)}" data-goal="{goal}">Записаться на Baby face</a></div>
-      </div>"""
-
-
-def cert_block():
-    href = S["cert_link"] or S["whatsapp"]
-    return f"""<section class="band cert" id="cert">
-    <div class="wrap grid">
-      <div>
-        <p class="k">Подарочные сертификаты</p>
-        <h2>Подарите время для себя</h2>
-        <p class="lead">Сертификат на любой массаж — приятный подарок на праздник или просто так. Действует во всех филиалах.</p>
-        <div class="row"><a class="btn ink" href="{e(href)}" data-goal="certificate">Купить сертификат</a><a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
-      </div>
-      <div class="stage" id="stage">
-        <div class="card" id="card" aria-hidden="true">
-          <div class="cw">ЧУВСТВУЙ</div>
-          <div><div class="cv">Любой массаж</div><div class="cs">50 минут · во всех филиалах</div></div>
-        </div>
-      </div>
-    </div>
-  </section>"""
-
-
-ZONES = [
-    {"id": "head", "name": "Лицо и голова", "t": "Массаж лица", "d": "Классический или лимфодренажный: расслабляет мимические мышцы, уменьшает отёчность. Для полного ухода — SPA-программа Baby face.", "pr": "50 минут · {p}"},
-    {"id": "neck", "name": "Шея и плечи", "t": "Нейрорелаксация", "d": "Медленный глубокий массаж, который снимает зажим в шее и плечах после работы за компьютером и стресса.", "pr": "50 минут · {p}"},
-    {"id": "back", "name": "Спина и поясница", "t": "Спортивный массаж", "d": "Глубокое давление для забитых мышц спины и поясницы. Если хочется мягче — общий оздоравливающий.", "pr": "50 минут · {p}"},
-    {"id": "arms", "name": "Руки", "t": "Общий оздоравливающий", "d": "Проработка всего тела, включая руки и кисти: уходит усталость, возвращается лёгкость.", "pr": "50 минут · {p}"},
-    {"id": "hips", "name": "Бёдра и ягодицы", "t": "Антицеллюлитный или медовый", "d": "Работа с целлюлитом, отёками и тонусом кожи бёдер и ягодиц.", "pr": "50 минут · {p}"},
-    {"id": "legs", "name": "Ноги", "t": "Лимфодренажный массаж", "d": "Мягкая техника, которая разгоняет лимфу: уходят отёки и тяжесть в ногах.", "pr": "50 минут · {p}"},
-]
-
-
-def plist(b):
+def plist(b, extra=True):
     out = []
     for r in b["price_rows"]:
         note = f'<small>{e(r["note"])}</small>' if r.get("note") else ""
         old = f' <s>{rub(r["old"])}</s>' if r.get("old") else ""
-        out.append(f'<li><span>{e(r["label"])}{note}</span><b>{rub(r["price"])}{old}</b></li>')
+        best = ' class="best"' if r["label"].startswith("100") else ""
+        out.append(f'<li{best}><span>{e(r["label"])}{note}</span><b>{rub(r["price"])}{old}</b></li>')
+    if extra and b.get("spa"):
+        out.append(f'<li><span>SPA для лица Baby face<small>1,5 часа</small></span><b>{rub(b["spa"])}</b></li>')
     return '<ul class="plist">' + "".join(out) + "</ul>"
 
 
@@ -143,68 +112,98 @@ def sessions(n):
     return f"{n} сеанса" if n in (2, 3, 4) else f"{n} сеансов"
 
 
-def home():
-    zones = [dict(z, pr=z["pr"].format(p="цена на странице филиала")) for z in ZONES]
-    pick = "".join(
-        f'<a href="{b["slug"]}/"><b>{e(b["name"])}</b><span>{e(b["address"])}</span><i>{rub(b["lead_price"])}<small>{e(b["lead_label"])}</small></i></a>' for b in B)
+def long_block(pre, cta_href, cta_text, price_note):
     cards = "".join(
-        f'<div class="pcard"><h3>{e(b["name"])}</h3><p class="addr">{e(b["address"])}</p>{plist(b)}<a class="btn ink" href="{b["slug"]}/" data-goal="to_branch">Запись в этот филиал</a></div>' for b in B)
+        f'<button type="button" class="tcard" aria-pressed="false" data-name="{e(c["name"])}">{pic(c["img"], c["name"], "(max-width:900px) 50vw, 25vw", pre=pre)}'
+        f'<span class="tick" aria-hidden="true">+</span><span class="t"><b>{e(c["name"])}</b><span>{e(c["text"])}</span></span></button>' for c in D["cards"])
+    return f"""<section class="band dark long" id="long">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <p class="k">Сеанс 100 минут</p>
+          <h2 class="h">Соберите свой массаж</h2>
+          <div class="big">{rub(S['long_price'])}<small>100 минут</small></div>
+        </div>
+        <ul class="why">
+          <li><b>Несколько техник в одном сеансе.</b> Например, спина, ноги и лицо.</li>
+          <li><b>Цена не меняется,</b> что бы вы ни выбрали.</li>
+          <li><b>Хватает времени</b> на спокойную проработку всего тела. {e(price_note)}</li>
+        </ul>
+      </div>
+      <div class="cards">{cards}</div>
+      <div class="mix" id="mix">
+        <div><div class="bar"></div><p class="what"></p><p class="sub">Выберите до трёх техник. Окончательно решите с мастером на месте.</p></div>
+        <a class="btn lamp" href="{e(cta_href)}" data-goal="book_long">{e(cta_text)}</a>
+      </div>
+    </div>
+  </section>"""
+
+
+def cert_block(pre=""):
+    href = S["cert_link"] or S["whatsapp"]
+    return f"""<section class="band cert" id="cert">
+    <div class="wrap grid">
+      <div>
+        <p class="k">Подарочные сертификаты</p>
+        <h2 class="h">Подарите время для себя</h2>
+        <p class="lead">Сертификат на массаж — подарок, который точно пригодится. Подскажем номинал и оформим за пару минут.</p>
+        <div class="row"><a class="btn ink" href="{e(href)}" data-goal="certificate">Купить сертификат</a><a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
+      </div>
+      <div class="ph">{pic("master-1", "Мастер центра «Чувствуй» за работой", "(max-width:900px) 100vw, 50vw", pre=pre)}</div>
+    </div>
+  </section>"""
+
+
+def home():
+    pick = "".join(
+        f'<a href="{b["slug"]}/"><b>{e(b["name"])}<small>{e(b["address"])}</small></b><i>{rub(b["lead_price"])}<small>{e(b["lead_label"])}</small></i></a>' for b in B)
+    cards = "".join(
+        f'<div class="pcard"><h3>{e(b["name"])}</h3><p class="addr">{e(b["address"])}</p>{plist(b, False)}<a class="btn ink" href="{b["slug"]}/" data-goal="to_branch">Запись в этот филиал</a></div>' for b in B)
+    places = "".join(
+        f'<a class="place" href="{b["slug"]}/"><div class="ph">{pic(b["cover"], "Центр массажа «Чувствуй», " + b["name"], "(max-width:900px) 100vw, 33vw")}</div>'
+        f'<div class="tx"><h3>{e(b["name"])}</h3><span class="addr">{e(b["address"])}</span><span class="go">Цены и запись</span></div></a>' for b in B)
+    strip = "".join(pic(n, "Интерьер центра массажа «Чувствуй»", "80vw") for n in ["nekr-1", "reutov-2", "lyub-1", "master-2", "nekr-4", "reutov-3", "lyub-2", "nekr-2"])
     title = "Массаж в Реутове, Люберцах и Некрасовке — любой массаж по одной цене | Чувствуй"
     desc = "Центры массажа «Чувствуй»: любой массаж по единой цене филиала, сеансы 30, 50 и 100 минут. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Подарочные сертификаты."
     return head(title, desc, "/", "") + "<body>\n" + header("") + f"""<main>
-  <section class="hero dark">
-    <h1 class="sr">Центры массажа «Чувствуй» в Реутове, Люберцах и Некрасовке</h1>
-    <div class="word" id="word" aria-hidden="true"></div>
-    <p class="hint" id="hint">Проведите пальцем по слову</p>
-    <div class="offer">
+  <section class="hero">
+    <div class="liquid" data-fx="0.66" data-fxm="0.2"><picture><source media="(max-width:700px)" srcset="img/master-2-800.jpg 800w, img/master-2-1600.jpg 1600w" sizes="100vw"><img src="img/hands-1600.jpg" srcset="img/hands-800.jpg 800w, img/hands-1600.jpg 1600w" sizes="100vw" alt="" fetchpriority="high"></picture></div>
+    <div class="hero-in">
       <div>
-        <div class="claim">Любой массаж — одна цена</div>
-        <p><b>Технику выбираете в день визита</b> вместе с мастером. Цена от неё не зависит.</p>
+        <p class="slogan"><span><i>Не ищи смысл.</i></span><span><i>Просто чувствуй</i></span></p>
+        <h1>Центры массажа в Реутове, Люберцах и Некрасовке</h1>
       </div>
       <div>
-        <p class="pick-l">Выберите филиал — покажем цены и запись</p>
+        <p class="claim">Любой массаж — одна цена</p>
+        <p class="pick-l">Технику выбираете в день визита. Выберите филиал:</p>
         <div class="pick">{pick}</div>
       </div>
     </div>
   </section>
 
-  <section class="band dark heat" id="heat">
-    <div class="wrap grid">
-      <div>
-        <p class="k">Подбор массажа</p>
-        <h2>Где напряжение?</h2>
-        <p class="lead">Нажмите на зону, которая беспокоит, — подскажем, какой массаж выбрать. Окончательно решите вместе с мастером.</p>
-        <ul class="zones" id="zones"></ul>
-        <div class="rec" id="rec" aria-live="polite"><p class="t" style="color:var(--dsoft)">Выберите зону</p><p>Нажмите на фигуру или на кнопку выше.</p></div>
-      </div>
-      <div class="body" id="body"><canvas id="thermal" aria-hidden="true"></canvas><span class="scale">напряжение<i></i>тепло</span></div>
+  {long_block("", "#places", "Выбрать филиал", "Одна цена во всех филиалах.")}
+
+  <section class="band" id="price">
+    <div class="wrap">
+      <p class="k">Цены</p>
+      <h2 class="h">Любой массаж. Одна цена.</h2>
+      <p class="lead">Не нужно разбираться в техниках заранее: мастер подскажет на месте, а цена не изменится. Цены в филиалах разные.</p>
+      <div class="pcards">{cards}</div>
     </div>
-    <script type="application/json" id="zones-data">{json.dumps(zones, ensure_ascii=False)}</script>
   </section>
 
-  <section class="band fix" id="price">
-    <div class="wrap">
-      <div class="top-row">
-        <div>
-          <p class="k">Цены</p>
-          <h2>Любой массаж. Одна цена.</h2>
-        </div>
-        <p class="meta">Не нужно разбираться в техниках заранее и бояться, что навяжут дорогую процедуру: мастер подскажет на месте, а цена не изменится. Цены в филиалах разные.</p>
-      </div>
-      <div class="pcards">{cards}</div>
-      <h3 class="sub">Что входит в «любой массаж»</h3>
-      <ul class="svc">{services_list()}</ul>
-      {spa_block("#places", "book_spa")}
-    </div>
+  <section class="band dark" style="padding-inline:0">
+    <div class="wrap" style="padding-inline:max(5vw,18px)"><p class="k">Атмосфера</p><h2 class="h">Тихо, тепло и по-домашнему</h2></div>
+    <div class="strip" style="margin:0">{strip}</div>
   </section>
 
   {cert_block()}
 
-  <section class="band places" id="places">
+  <section class="band places" id="places" style="padding-top:0">
     <div class="wrap">
       <p class="k">Филиалы</p>
-      <h2>Рядом с домом</h2>
-      {"".join(f'<a class="place" href="{b["slug"]}/"><h3>{e(b["name"])}</h3><span class="addr">{e(b["address"])}</span><span class="go">Цены и запись</span></a>' for b in B)}
+      <h2 class="h">Рядом с домом</h2>
+      <div class="grid">{places}</div>
     </div>
   </section>
 </main>
@@ -227,16 +226,18 @@ def branch(b):
             + "".join(f'<li><span>{sessions(i["n"])}<small>по {rub(round(i["price"] / i["n"]))} за сеанс</small></span><b>{rub(i["price"])}</b></li>' for i in g["items"])
             + "</ul></div>" for g in b["passes"])
         passes = f'<h3 class="sub">Абонементы</h3><div class="pcards two">{groups}</div>'
-    offers = ""
-    if b["offers"]:
-        offers = '<ul class="offers">' + "".join(f"<li>{e(o)}</li>" for o in b["offers"]) + "</ul>"
+    offers = '<ul class="offers">' + "".join(f"<li>{e(o)}</li>" for o in b["offers"]) + "</ul>" if b["offers"] else ""
     others = "".join(f'<a href="{pre}{o["slug"]}/"><b>{e(o["name"])}</b><span>{e(o["address"])}</span></a>' for o in B if o is not b)
+    strip = "".join(pic(n, f"Центр массажа «Чувствуй», {b['name']}", "80vw", pre=pre) for n in b["photos"][1:])
+    long_row = next((r for r in b["price_rows"] if r["label"].startswith("100")), None)
+    note = f"Вместо {rub(long_row['old'])}." if long_row and long_row.get("old") else "Выгоднее двух сеансов по 50 минут."
     title = f"{b['h1']} — любой массаж, {b['lead_label']} {lead} | Чувствуй"
     desc = f"Центр массажа «Чувствуй» — {b['city']}, {b['address']}. Любой массаж по одной цене: {b['lead_label']} — {lead}. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Онлайн-запись."
     ld = {
         "@context": "https://schema.org", "@type": "HealthAndBeautyBusiness",
         "name": f"Центр массажа «Чувствуй» — {b['name']}",
         "url": f"{S['domain']}/{b['slug']}/", "telephone": S["phone"], "priceRange": lead,
+        "image": f"{S['domain']}/img/{b['cover']}-1600.jpg",
         "address": {"@type": "PostalAddress", "streetAddress": b["address"], "addressLocality": b["city"], "addressCountry": "RU"},
     }
     if b["hours"] == "Ежедневно 10:00–22:00":
@@ -245,8 +246,9 @@ def branch(b):
         ld["aggregateRating"] = {"@type": "AggregateRating", "ratingValue": b["rating"].replace(",", "."), "reviewCount": b["reviews"]}
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
     return head(title, desc, f"/{b['slug']}/", pre, extra) + '<body class="branch-page">\n' + header(pre, b["slug"], book, "book_header") + f"""<main>
-  <section class="band dark bhead">
-    <div class="wrap">
+  <section class="bhero">
+    <div class="liquid">{pic(b["cover"], "", "100vw", lazy=False, pre=pre)}</div>
+    <div class="in">
       <a class="crumb" href="{pre}">← Все филиалы</a>
       <h1>{e(b['h1'])}</h1>
       <ul class="facts">{''.join(facts)}</ul>
@@ -262,18 +264,29 @@ def branch(b):
   <section class="band">
     <div class="wrap">
       <p class="k">Цены</p>
-      <h2 class="ph">Любой массаж — одна цена</h2>
+      <h2 class="h">Любой массаж — одна цена</h2>
       <div class="pmain">{plist(b)}{offers}</div>
       {passes}
-      <h3 class="sub">Что входит в «любой массаж»</h3>
-      <ul class="svc">{services_list()}</ul>
-      {spa_block(book, "book_spa")}
     </div>
   </section>
 
-  {cert_block()}
+  {long_block(pre, book, "Записаться на 100 минут", note)}
 
-  <section class="band">
+  <section class="band" style="padding-inline:0">
+    <div class="wrap" style="padding-inline:max(5vw,18px)"><p class="k">Филиал</p><h2 class="h">Как у нас внутри</h2></div>
+    <div class="strip" style="margin:0">{strip}</div>
+  </section>
+
+  <section class="band" style="padding-top:0">
+    <div class="wrap">
+      <h3 class="sub" style="margin-top:0">Что входит в «любой массаж»</h3>
+      <ul class="svc">{services_list()}</ul>
+    </div>
+  </section>
+
+  {cert_block(pre)}
+
+  <section class="band" style="padding-top:0">
     <div class="wrap">
       <p class="k">Другие филиалы</p>
       <div class="others">{others}</div>
