@@ -2,325 +2,110 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Чувствуй — массаж</title>
-<meta name="description" content="Центры массажа «Чувствуй» в Реутове, Люберцах и Некрасовке. Любой массаж по одной цене, сеанс 50 минут.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Массаж в Реутове, Люберцах и Некрасовке — любой за 2 500 ₽ | Чувствуй</title>
+<meta name="description" content="Центры массажа «Чувствуй»: единая цена 2 500 ₽ за любой массаж, сеанс 50 минут. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Подарочные сертификаты.">
+<link rel="canonical" href="https://chuvstvuy.com/">
+<meta property="og:title" content="Массаж в Реутове, Люберцах и Некрасовке — любой за 2 500 ₽ | Чувствуй">
+<meta property="og:description" content="Центры массажа «Чувствуй»: единая цена 2 500 ₽ за любой массаж, сеанс 50 минут. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Подарочные сертификаты.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0f1110">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@200;300;400;500&family=Onest:wght@300;400;500&display=swap" rel="stylesheet">
-<style>
-/*
-VOICE: уверенный современный бренд, спокойный и дорогой; не салон
-IDEA: старый дуб и тёплое масло: изображения колышутся под пальцем, как поверхность масла
-PICTURE: полноэкранный дуб с жидкой деформацией; макро-текстуры в карточках
-COLOUR and TYPE: лесной зелёный, графит, молочный, дерево; Geologica крупно и тонко + Onest
-LAYOUT: тёмный герой → молочная секция с тремя карточками → тёмная FIX PRICE → молочный выбор филиала → тёмный футер
-*/
-:root{color-scheme:light;--forest:#0e1912;--graph:#1a1f1b;--ivory:#f1ece2;--milk:#e7e0d2;--olive:#6d7152;--wood:#8b6b4a;--ink:#16130f;--soft:#6a655b;--isoft:#b9b6a8}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--ivory);color:var(--ink);font:400 17px/1.6 Onest,system-ui,sans-serif;overflow-x:clip}
-a{color:inherit}
-h1,h2,h3{font-family:Geologica,Onest,sans-serif;font-weight:300;line-height:1.02;letter-spacing:-.02em;text-wrap:balance;margin:0}
-.band{padding:clamp(56px,8vw,128px) max(5vw,18px)}
-.wrap{max-width:1240px;margin:0 auto}
-.dark{background:var(--forest);color:var(--ivory)}
-:focus-visible{outline:2px solid var(--wood);outline-offset:4px;border-radius:8px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;border-radius:99px;font:500 16px Onest,sans-serif;text-decoration:none;cursor:pointer;border:0;transition:background .4s,color .4s,transform .4s}
-.btn.line{background:transparent;color:var(--ivory);box-shadow:inset 0 0 0 1px rgba(241,236,226,.6)}
-.btn.line:hover{background:var(--ivory);color:var(--forest)}
-.btn.solid{background:var(--forest);color:var(--ivory)}
-.btn.solid:hover{transform:translateY(-2px)}
-.btn.light{background:var(--ivory);color:var(--forest)}
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wdth,wght@25..151,200..900&family=Onest:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=4">
 
-/* шапка */
-.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px max(5vw,18px);color:var(--ivory);mix-blend-mode:difference}
-.logo{font-family:Geologica;font-weight:400;font-size:20px;letter-spacing:.14em;text-decoration:none}
-.top nav{display:flex;gap:4px;align-items:center}
-.top nav a{text-decoration:none;padding:8px 14px;min-height:44px;display:inline-flex;align-items:center;font-size:15px}
-.top nav a.cta{box-shadow:inset 0 0 0 1px currentColor;border-radius:99px;margin-left:8px}
-
-/* жидкие изображения */
-.liquid{position:relative;overflow:hidden;background:var(--graph)}
-.liquid canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.liquid .ph{position:absolute;left:14px;bottom:12px;z-index:2;font-size:12px;color:rgba(241,236,226,.55);pointer-events:none}
-
-/* герой */
-.hero{position:relative;height:100svh;min-height:600px;color:var(--ivory)}
-.hero .liquid{position:absolute;inset:0}
-.hero .liquid::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,25,18,.35),rgba(14,25,18,.1) 40%,rgba(14,25,18,.85));pointer-events:none}
-.hero .in{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:0 max(5vw,18px) clamp(40px,7vh,80px);pointer-events:none}
-.hero .in>*{pointer-events:auto}
-.hero h1{font-size:clamp(52px,9.5vw,148px);font-weight:200;max-width:11ch}
-.hero h1 span{display:block;overflow:hidden}
-.hero h1 span i{display:block;font-style:normal;transform:translateY(105%);animation:up 1.4s cubic-bezier(.2,.75,.1,1) forwards}
-.hero h1 span:nth-child(2) i{animation-delay:.12s}.hero h1 span:nth-child(3) i{animation-delay:.24s}
-@keyframes up{to{transform:none}}
-.hero .row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-top:28px;opacity:0;animation:fade 1.4s .9s forwards}
-.hero p{margin:0;font-size:clamp(17px,1.5vw,20px);color:var(--isoft);max-width:30ch}
-@keyframes fade{to{opacity:1}}
-
-/* молочная секция */
-.intro h2{font-size:clamp(40px,6.5vw,96px);max-width:12ch;margin-bottom:clamp(40px,6vw,80px)}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,28px)}
-.card .liquid{aspect-ratio:3/4;border-radius:20px}
-.card h3{font-size:clamp(24px,2.4vw,32px);margin:22px 0 8px}
-.card p{margin:0;color:var(--soft);max-width:34ch}
-.card:nth-child(2){margin-top:clamp(0px,6vw,90px)}
-
-/* FIX PRICE */
-.fix{position:relative;overflow:hidden}
-.fix .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:end}
-.fix .k{font-size:15px;color:var(--isoft);margin:0 0 12px}
-.fix .big{font-family:Geologica;font-weight:200;font-size:clamp(88px,17vw,260px);line-height:.85;letter-spacing:-.05em;white-space:nowrap}
-.fix .big small{font-size:.32em;letter-spacing:0;margin-left:.15em;color:var(--isoft)}
-.fix h2{font-size:clamp(30px,3.6vw,52px);margin:28px 0 0;max-width:14ch}
-.chips{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px;padding:0;list-style:none}
-.chips li{padding:10px 18px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(241,236,226,.25);font-size:15px}
-.fix .meta{color:var(--isoft);margin:0 0 28px}
-
-/* филиалы */
-.places h2{font-size:clamp(40px,6vw,88px);margin-bottom:40px}
-.place{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) auto;gap:24px;align-items:center;padding:28px 0;border-top:1px solid #d6cdbb;text-decoration:none;transition:padding .5s}
-.place:last-child{border-bottom:1px solid #d6cdbb}
-.place:hover{padding-left:14px}
-.place h3{font-size:clamp(32px,4vw,56px)}
-.place .addr{color:var(--soft)}
-.place .go{font-weight:500;white-space:nowrap}
-
-/* страница филиала */
-.branch{display:none}
-body.inbranch .home{display:none}
-body.inbranch .branch.on{display:block}
-.bhead{padding-top:clamp(110px,14vw,170px)}
-.back{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:var(--isoft);margin-bottom:10px}
-.bhead h1{font-size:clamp(60px,11vw,160px);font-weight:200}
-.bhead .addr{font-size:19px;margin:14px 0 32px;color:var(--isoft)}
-.brow{display:flex;gap:12px;flex-wrap:wrap}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 28px}
-.tab{min-height:44px;padding:0 20px;border-radius:99px;border:1px solid #cfc5b2;background:transparent;color:var(--ink);font:400 16px Onest;cursor:pointer}
-.tab[aria-pressed=true]{background:var(--forest);color:var(--ivory);border-color:var(--forest)}
-.price{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:36px}
-.price .n{font-family:Geologica;font-weight:200;font-size:clamp(64px,10vw,128px);line-height:1;letter-spacing:-.04em;white-space:nowrap}
-.price .u{color:var(--soft)}
-.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px;list-style:none;padding:0;margin:0}
-.list li{padding:22px 0;border-top:1px solid #d6cdbb}
-.list b{display:block;font-family:Geologica;font-weight:400;font-size:22px;margin-bottom:4px}
-.list span{color:var(--soft)}
-.spa{margin-top:56px;padding:clamp(28px,4vw,56px);border-radius:24px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:center}
-.spa h3{font-size:clamp(32px,4vw,52px);margin-bottom:12px}
-.spa p{margin:0;color:var(--isoft)}
-.spa .n{font-family:Geologica;font-weight:200;font-size:clamp(48px,6vw,80px);letter-spacing:-.03em;white-space:nowrap;margin-bottom:14px}
-.note{font-size:14px;color:var(--soft);margin-top:24px}
-
-footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
-footer .logo{font-size:clamp(40px,8vw,110px);font-weight:200;letter-spacing:.06em;display:block;margin-bottom:24px}
-footer p{margin:4px 0;color:var(--isoft)}
-footer a{text-decoration:none}
-
-@media(max-width:860px){.cards,.fix .grid{grid-template-columns:minmax(0,1fr)}.card:nth-child(2){margin-top:0}.card .liquid{aspect-ratio:4/3}
-  .place{grid-template-columns:minmax(0,1fr) auto}.place .addr{grid-column:1;grid-row:2}.place .go{grid-row:1/3;grid-column:2}
-  .list,.spa{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.top nav a:not(.cta){display:none}.hero .row .btn{width:100%}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important;scroll-behavior:auto!important}}
-</style>
 </head>
 <body>
-
 <header class="top">
-  <a class="logo" href="#">ЧУВСТВУЙ</a>
-  <nav aria-label="Разделы"><a href="#price">Услуги</a><a href="#places">Филиалы</a><a class="cta" href="#places">Записаться</a></nav>
+  <a class="logo" href="">ЧУВСТВУЙ</a>
+  <nav aria-label="Филиалы"><a href="reutov/">Реутов</a><a href="lyubertsy/">Люберцы</a><a href="nekrasovka/">Некрасовка</a><a class="btn lamp" href="#places" data-goal="book_header">Записаться</a></nav>
 </header>
-
 <main>
-<div class="home">
   <section class="hero dark">
-    <div class="liquid" data-src="img/oak.jpg" data-kind="oak" data-power="1"><span class="ph">Здесь будет фото: древний дуб в тумане</span></div>
-    <div class="in">
-      <h1 aria-label="Верните себя в своё тело"><span><i>Верните себя</i></span><span><i>в своё</i></span><span><i>тело</i></span></h1>
-      <div class="row">
-        <p>Массаж, после которого становится легче.</p>
-        <a class="btn line" href="#price">Выбрать массаж</a>
+    <h1 class="sr">Центры массажа «Чувствуй» в Реутове, Люберцах и Некрасовке</h1>
+    <div class="word" id="word" aria-hidden="true"></div>
+    <p class="hint" id="hint">Проведите пальцем по слову</p>
+    <div class="offer">
+      <div>
+        <div class="price">2 500 ₽<small>любой массаж</small></div>
+        <p><b>50 минут.</b> Технику выбираете в день визита вместе с мастером.</p>
+      </div>
+      <div>
+        <p class="pick-l">Выберите филиал — покажем цены и запись</p>
+        <div class="pick"><a href="reutov/"><b>Реутов</b><span>ул. Октября, 52</span></a><a href="lyubertsy/"><b>Люберцы</b><span>Весенняя ул., 10</span></a><a href="nekrasovka/"><b>Некрасовка</b><span>ул. Вертолётчиков, 4 к1</span></a></div>
       </div>
     </div>
   </section>
 
-  <section class="band intro">
-    <div class="wrap">
-      <h2>Меньше напряжения. Больше жизни.</h2>
-      <div class="cards">
-        <div class="card"><div class="liquid" data-src="img/bark.jpg" data-kind="bark"><span class="ph">Фото: макро коры дуба</span></div>
-          <h3>Одна цена</h3><p>Любой массаж из списка стоит одинаково. Технику выбираете в день визита вместе с мастером.</p></div>
-        <div class="card"><div class="liquid" data-src="img/water.jpg" data-kind="water"><span class="ph">Фото: тёмная вода с бликами</span></div>
-          <h3>Пятьдесят минут</h3><p>Полноценный сеанс без спешки и сокращённых «экспресс» версий.</p></div>
-        <div class="card"><div class="liquid" data-src="img/wood.jpg" data-kind="wood"><span class="ph">Фото: текстура дерева</span></div>
-          <h3>Без навязывания</h3><p>Мастер не будет уговаривать на курсы и дополнительные процедуры.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band dark fix" id="price">
+  <section class="band dark heat" id="heat">
     <div class="wrap grid">
       <div>
-        <p class="k">Fix price</p>
-        <div class="big">2 500<small>₽</small></div>
-        <h2>Любой массаж. Одна цена.</h2>
+        <p class="k">Подбор массажа</p>
+        <h2>Где напряжение?</h2>
+        <p class="lead">Нажмите на зону, которая беспокоит, — подскажем, какой массаж выбрать. Окончательно решите вместе с мастером.</p>
+        <ul class="zones" id="zones"></ul>
+        <div class="rec" id="rec" aria-live="polite"><p class="t" style="color:var(--dsoft)">Выберите зону</p><p>Нажмите на фигуру или на кнопку выше.</p></div>
       </div>
+      <div class="body" id="body"><canvas id="thermal" aria-hidden="true"></canvas><span class="scale">напряжение<i></i>тепло</span></div>
+    </div>
+    <script type="application/json" id="zones-data">[{"id": "head", "name": "Лицо и голова", "t": "Массаж лица", "d": "Классический или лимфодренажный: расслабляет мимические мышцы, уменьшает отёчность. Для полного ухода — SPA-программа Baby face.", "pr": "50 минут · 2 500 ₽"}, {"id": "neck", "name": "Шея и плечи", "t": "Нейрорелаксация", "d": "Медленный глубокий массаж, который снимает зажим в шее и плечах после работы за компьютером и стресса.", "pr": "50 минут · 2 500 ₽"}, {"id": "back", "name": "Спина и поясница", "t": "Спортивный массаж", "d": "Глубокое давление для забитых мышц спины и поясницы. Если хочется мягче — общий оздоравливающий.", "pr": "50 минут · 2 500 ₽"}, {"id": "arms", "name": "Руки", "t": "Общий оздоравливающий", "d": "Проработка всего тела, включая руки и кисти: уходит усталость, возвращается лёгкость.", "pr": "50 минут · 2 500 ₽"}, {"id": "hips", "name": "Бёдра и ягодицы", "t": "Антицеллюлитный или медовый", "d": "Работа с целлюлитом, отёками и тонусом кожи бёдер и ягодиц.", "pr": "50 минут · 2 500 ₽"}, {"id": "legs", "name": "Ноги", "t": "Лимфодренажный массаж", "d": "Мягкая техника, которая разгоняет лимфу: уходят отёки и тяжесть в ногах.", "pr": "50 минут · 2 500 ₽"}]</script>
+  </section>
+
+  <section class="band fix" id="price">
+    <div class="wrap">
+      <div class="top-row">
+        <div>
+          <p class="k">Единая цена</p>
+          <div class="big">2 500<small>₽</small></div>
+          <h2>Любой массаж. Одна цена.</h2>
+        </div>
+        <p class="meta">Сеанс 50 минут. Не нужно разбираться в техниках заранее и бояться, что навяжут дорогую процедуру: мастер подскажет на месте, а цена не изменится.</p>
+      </div>
+      <ul class="svc"><li><b>Антицеллюлитный</b><span>Работа по зонам с целлюлитом, локальными отложениями и отёками. Тонус мышц и более гладкая кожа.</span></li><li><b>Медовый</b><span>Подтягивает кожу, снимает отёки, тонизирует бёдра и ягодицы.</span></li><li><b>Лимфодренажный</b><span>Мягкая техника, которая разгоняет лимфу: уходят отёки и тяжесть в ногах.</span></li><li><b>Общий оздоравливающий</b><span>Массаж всего тела: расслабляет мышцы, улучшает кровообращение, возвращает бодрость.</span></li><li><b>Спортивный</b><span>Глубокое давление для забитых мышц и зажимов. Хорош после тренировок.</span></li><li><b>Нейрорелаксация</b><span>Медленный расслабляющий массаж для снятия стресса. Можно взять наушники с любимой музыкой.</span></li><li><b>Массаж лица классический</b><span>Расслабляет и подтягивает лицо, уменьшает отёчность и тёмные круги.</span></li><li><b>Массаж лица лимфодренажный</b><span>Чётче овал, меньше отёков, лицо выглядит свежее.</span></li></ul>
+      <div class="spa dark">
+        <div><h3>SPA для лица «Baby face»</h3>
+        <p>Полтора часа ухода: очищение, массаж с косметикой под ваш тип кожи, LED-терапия, альгинатная маска и парафинотерапия для рук.</p></div>
+        <div><div class="n">3 900 ₽</div><a class="btn lamp" href="#places" data-goal="book_spa">Записаться на Baby face</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band cert" id="cert">
+    <div class="wrap grid">
       <div>
-        <ul class="chips" id="chips"></ul>
-        <p class="meta">50 минут. Цена для Реутова и Люберец может отличаться — точная цена на странице филиала.</p>
-        <a class="btn light" href="#places">Выбрать филиал</a>
+        <p class="k">Подарочные сертификаты</p>
+        <h2>Подарите время для себя</h2>
+        <p class="lead">Сертификат на любой массаж — приятный подарок на праздник или просто так. Действует во всех филиалах.</p>
+        <div class="row"><a class="btn ink" href="https://wa.me/79955015872" data-goal="certificate">Купить сертификат</a><a class="btn line" href="tel:+79955015872" data-goal="call">Позвонить</a></div>
+      </div>
+      <div class="stage" id="stage">
+        <div class="card" id="card" aria-hidden="true">
+          <div class="cw">ЧУВСТВУЙ</div>
+          <div><div class="cv">Любой массаж</div><div class="cs">50 минут · во всех филиалах</div></div>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="band places" id="places">
     <div class="wrap">
-      <h2>Три филиала рядом с домом</h2>
-      <div id="placelist"></div>
+      <p class="k">Филиалы</p>
+      <h2>Рядом с домом</h2>
+      <a class="place" href="reutov/"><h3>Реутов</h3><span class="addr">ул. Октября, 52</span><span class="go">Цены и запись</span></a><a class="place" href="lyubertsy/"><h3>Люберцы</h3><span class="addr">Весенняя ул., 10</span><span class="go">Цены и запись</span></a><a class="place" href="nekrasovka/"><h3>Некрасовка</h3><span class="addr">ул. Вертолётчиков, 4 к1</span><span class="go">Цены и запись</span></a>
     </div>
   </section>
-</div>
-<div id="branches"></div>
 </main>
-
 <footer class="band dark">
   <div class="wrap">
-    <div><a class="logo" href="#">ЧУВСТВУЙ</a><p>Центры массажа в Реутове, Люберцах и Москве</p></div>
-    <div><p>Администратор</p><p style="color:var(--ivory)"><a href="tel:+79955015872">+7 995 501-58-72</a></p></div>
+    <div><a class="flogo" href="">ЧУВСТВУЙ</a><p>Центры массажа в Реутове, Люберцах и Москве</p></div>
+    <div><p>Филиалы</p><ul><li><a href="reutov/">Реутов — ул. Октября, 52</a></li><li><a href="lyubertsy/">Люберцы — Весенняя ул., 10</a></li><li><a href="nekrasovka/">Некрасовка — ул. Вертолётчиков, 4 к1</a></li></ul></div>
+    <div><p>Администратор</p><ul>
+      <li><a href="tel:+79955015872" data-goal="call">+7 995 501-58-72</a></li>
+      <li><a href="https://wa.me/79955015872" data-goal="whatsapp">WhatsApp</a></li>
+    </ul></div>
   </div>
 </footer>
-
-<script>
-{
-const BOOK='#'; // ссылка на запись Dikidi
-const services=[
-  ['Антицеллюлитный','Работа по зонам с целлюлитом, локальными отложениями и отёками.'],
-  ['Медовый','Подтягивает кожу, снимает отёки, тонизирует бёдра и ягодицы.'],
-  ['Лимфодренажный','Мягкая техника, которая разгоняет лимфу: уходят отёки и тяжесть.'],
-  ['Общий оздоравливающий','Всё тело: расслабляет мышцы, возвращает бодрость.'],
-  ['Спортивный','Глубокое давление для забитых мышц и зажимов.'],
-  ['Нейрорелаксация','Медленный расслабляющий массаж. Можно взять наушники с музыкой.'],
-  ['Лица классический','Расслабляет и подтягивает лицо, уменьшает отёчность.'],
-  ['Лица лимфодренажный','Чётче овал, меньше отёков, лицо выглядит свежее.']
-];
-const branches=[
-  {id:'reutov',name:'Реутов',addr:'ул. Октября, 52',prices:{30:null,50:2500,100:null},spa:3900},
-  {id:'vesennyaya',name:'Люберцы',addr:'Весенняя ул., 10',prices:{30:null,50:2500,100:null},spa:3900},
-  {id:'nekrasovka',name:'Некрасовка',addr:'Москва, ул. Вертолётчиков, 4 к1',prices:{30:null,50:2500,100:null},spa:3900}
-];
-const rub=n=>n==null?'скоро':n.toLocaleString('ru-RU')+' ₽';
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-document.getElementById('chips').innerHTML=services.map(s=>`<li>${s[0]}</li>`).join('');
-document.getElementById('placelist').innerHTML=branches.map(b=>`
-  <a class="place" href="#${b.id}"><h3>${b.name}</h3><span class="addr">${b.addr}</span><span class="go">Цены и запись</span></a>`).join('');
-document.getElementById('branches').innerHTML=branches.map(b=>`
-  <section class="branch" data-id="${b.id}">
-    <div class="band dark bhead"><div class="wrap">
-      <a class="back" href="#places">← Все филиалы</a>
-      <h1>${b.name}</h1><p class="addr">${b.addr}</p>
-      <div class="brow"><a class="btn light" href="${BOOK}">Записаться</a><a class="btn line" href="tel:+79955015872">+7 995 501-58-72</a></div>
-    </div></div>
-    <div class="band"><div class="wrap">
-      <div class="tabs" role="group" aria-label="Длительность">${[30,50,100].map(m=>`<button class="tab" data-m="${m}" aria-pressed="${m===50}">${m} минут</button>`).join('')}</div>
-      <div class="price"><span class="n" data-price>${rub(b.prices[50])}</span><span class="u" data-u>любой массаж, 50 минут</span></div>
-      <ul class="list">${services.map(s=>`<li><b>${s[0].startsWith('Лица')?'Массаж '+s[0].toLowerCase():s[0]}</b><span>${s[1]}</span></li>`).join('')}</ul>
-      <div class="spa dark"><div><h3>SPA для лица «Baby face»</h3>
-        <p>Полтора часа ухода: очищение, массаж с косметикой под ваш тип кожи, LED-терапия, альгинатная маска и парафин для рук.</p></div>
-        <div><div class="n">${rub(b.spa)}</div><a class="btn light" href="${BOOK}">Записаться</a></div></div>
-      <p class="note">Цены на 30 и 100 минут появятся после обновления прайса.</p>
-    </div></div>
-  </section>`).join('');
-document.querySelectorAll('.branch').forEach(sec=>{
-  const b=branches.find(x=>x.id===sec.dataset.id);
-  sec.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
-    sec.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-pressed',x===t));
-    const m=+t.dataset.m;sec.querySelector('[data-price]').textContent=rub(b.prices[m]);
-    sec.querySelector('[data-u]').textContent='любой массаж, '+m+' минут';
-  }));
-});
-function route(){const id=location.hash.slice(1),b=branches.find(x=>x.id===id);
-  document.body.classList.toggle('inbranch',!!b);
-  document.querySelectorAll('.branch').forEach(s=>s.classList.toggle('on',!!b&&s.dataset.id===id));
-  if(b)scrollTo(0,0);}
-addEventListener('hashchange',route);route();
-
-/* заглушки, пока нет фото: мягкие текстуры в палитре бренда */
-function placeholder(kind){
-  const c=document.createElement('canvas');c.width=900;c.height=1200;const x=c.getContext('2d');
-  const pal={oak:['#0b140e','#1f3324','#3b4a33'],bark:['#1c1a15','#3a3227','#5c4d3a'],water:['#070c0b','#14221f','#3d524b'],wood:['#3a2a1c','#7a5a3d','#a3825e']}[kind]||['#111','#333','#555'];
-  const g=x.createLinearGradient(0,0,0,1200);g.addColorStop(0,pal[0]);g.addColorStop(.6,pal[1]);g.addColorStop(1,pal[0]);x.fillStyle=g;x.fillRect(0,0,900,1200);
-  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
-  for(let i=0;i<220;i++){
-    x.strokeStyle=pal[2]+(kind==='water'?'55':'66');x.lineWidth=1+rnd()*(kind==='oak'?14:5);x.beginPath();
-    let px=rnd()*900,py=kind==='water'?rnd()*1200:-20;x.moveTo(px,py);
-    for(let k=0;k<12;k++){
-      if(kind==='water'){px+=40+rnd()*40;py+=Math.sin(k+i)*8}
-      else if(kind==='oak'){px+=(rnd()-.5)*90;py+=110}
-      else{px+=Math.sin(k*.6+i*.05)*18;py+=110}
-      x.lineTo(px,py)}
-    x.stroke();
-  }
-  if(kind==='oak'){const r=x.createRadialGradient(450,520,40,450,520,620);r.addColorStop(0,'rgba(170,190,140,.35)');r.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=r;x.fillRect(0,0,900,1200)}
-  return c;
-}
-
-/* жидкая деформация изображений (WebGL) */
-const VS='attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
-const FS=`precision mediump float;varying vec2 v;uniform sampler2D tx;uniform vec2 res,img,m;uniform float t,p,base;
-void main(){
-  vec2 uv=v;float ra=res.x/res.y,ia=img.x/img.y;vec2 sc=ra>ia?vec2(1.,ia/ra):vec2(ra/ia,1.);
-  vec2 cv=(uv-.5)*sc+.5;cv.y=1.-cv.y;
-  vec2 q=uv-m;q.x*=ra;float d=length(q);
-  float wave=sin(d*26.-t*3.)*exp(-d*3.2)*p;
-  vec2 off=normalize(q+1e-4)*wave*.012;
-  off+=vec2(sin(uv.y*7.+t*.6),cos(uv.x*6.-t*.5))*.0035*(base+p*.8);
-  vec2 s=cv+off;
-  vec3 col=vec3(texture2D(tx,s+off*.6).r,texture2D(tx,s).g,texture2D(tx,s-off*.6).b);
-  col+=vec3(1.,.9,.7)*max(wave,0.)*.08;
-  gl_FragColor=vec4(col,1.);
-}`;
-const items=[];
-document.querySelectorAll('.liquid').forEach(el=>{
-  const cv=document.createElement('canvas');el.prepend(cv);
-  const gl=cv.getContext('webgl',{premultipliedAlpha:false});if(!gl)return;
-  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);return s};
-  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
-  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;gl.useProgram(pr);
-  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
-  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-  [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  const U=n=>gl.getUniformLocation(pr,n);
-  const it={el,cv,gl,U:{res:U('res'),img:U('img'),m:U('m'),t:U('t'),p:U('p'),base:U('base')},iw:1,ih:1,mx:.5,my:.5,tx:.5,ty:.5,p:0,tp:0,vis:false,base:+(el.dataset.power||0)*.6+.15};
-  const setImg=src=>{gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);it.iw=src.width;it.ih=src.height};
-  setImg(placeholder(el.dataset.kind));
-  const im=new Image();im.onload=()=>{setImg(im);const ph=el.querySelector('.ph');if(ph)ph.remove()};im.src=el.dataset.src;
-  const fit=()=>{const d=Math.min(devicePixelRatio||1,1.5);cv.width=Math.round(el.clientWidth*d);cv.height=Math.round(el.clientHeight*d);gl.viewport(0,0,cv.width,cv.height)};
-  new ResizeObserver(fit).observe(el);fit();
-  new IntersectionObserver(es=>it.vis=es[0].isIntersecting).observe(el);
-  const host=el.closest('.hero')||el;
-  host.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();it.tx=(e.clientX-r.left)/r.width;it.ty=1-(e.clientY-r.top)/r.height;it.tp=1});
-  host.addEventListener('pointerleave',()=>it.tp=0);
-  host.addEventListener('pointerdown',e=>{const r=el.getBoundingClientRect();it.tx=it.mx=(e.clientX-r.left)/r.width;it.ty=it.my=1-(e.clientY-r.top)/r.height;it.p=1.4;it.tp=0});
-  items.push(it);
-});
-const t0=performance.now();
-function frame(){
-  const t=reduce?0:(performance.now()-t0)/1000;
-  items.forEach(it=>{
-    if(!it.vis)return;const g=it.gl;
-    it.mx+=(it.tx-it.mx)*.08;it.my+=(it.ty-it.my)*.08;it.p+=(it.tp-it.p)*.04;
-    g.uniform2f(it.U.res,it.cv.width,it.cv.height);g.uniform2f(it.U.img,it.iw,it.ih);g.uniform2f(it.U.m,it.mx,it.my);
-    g.uniform1f(it.U.t,t);g.uniform1f(it.U.p,reduce?0:it.p);g.uniform1f(it.U.base,reduce?0:it.base);
-    g.drawArrays(g.TRIANGLE_STRIP,0,4);
-  });
-  requestAnimationFrame(frame);
-}
-frame();
-}
-</script>
+<script src="assets/app.js?v=4" defer></script>
 </body>
 </html>
