@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "4"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "5"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -130,13 +130,27 @@ ZONES = [
 ]
 
 
+def plist(b):
+    out = []
+    for r in b["price_rows"]:
+        note = f'<small>{e(r["note"])}</small>' if r.get("note") else ""
+        old = f' <s>{rub(r["old"])}</s>' if r.get("old") else ""
+        out.append(f'<li><span>{e(r["label"])}{note}</span><b>{rub(r["price"])}{old}</b></li>')
+    return '<ul class="plist">' + "".join(out) + "</ul>"
+
+
+def sessions(n):
+    return f"{n} сеанса" if n in (2, 3, 4) else f"{n} сеансов"
+
+
 def home():
-    p = rub(S["base_price"])
-    zones = [dict(z, pr=z["pr"].format(p=p)) for z in ZONES]
-    pick = "".join(f'<a href="{b["slug"]}/"><b>{e(b["name"])}</b><span>{e(b["address"])}</span></a>' for b in B)
-    places = "".join(f'<a class="place" href="{b["slug"]}/"><h3>{e(b["name"])}</h3><span class="addr">{e(b["address"])}</span><span class="go">Цены и запись</span></a>' for b in B)
-    title = f"Массаж в Реутове, Люберцах и Некрасовке — любой за {p} | Чувствуй"
-    desc = f"Центры массажа «Чувствуй»: единая цена {p} за любой массаж, сеанс 50 минут. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Подарочные сертификаты."
+    zones = [dict(z, pr=z["pr"].format(p="цена на странице филиала")) for z in ZONES]
+    pick = "".join(
+        f'<a href="{b["slug"]}/"><b>{e(b["name"])}</b><span>{e(b["address"])}</span><i>{rub(b["lead_price"])}<small>{e(b["lead_label"])}</small></i></a>' for b in B)
+    cards = "".join(
+        f'<div class="pcard"><h3>{e(b["name"])}</h3><p class="addr">{e(b["address"])}</p>{plist(b)}<a class="btn ink" href="{b["slug"]}/" data-goal="to_branch">Запись в этот филиал</a></div>' for b in B)
+    title = "Массаж в Реутове, Люберцах и Некрасовке — любой массаж по одной цене | Чувствуй"
+    desc = "Центры массажа «Чувствуй»: любой массаж по единой цене филиала, сеансы 30, 50 и 100 минут. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Подарочные сертификаты."
     return head(title, desc, "/", "") + "<body>\n" + header("") + f"""<main>
   <section class="hero dark">
     <h1 class="sr">Центры массажа «Чувствуй» в Реутове, Люберцах и Некрасовке</h1>
@@ -144,8 +158,8 @@ def home():
     <p class="hint" id="hint">Проведите пальцем по слову</p>
     <div class="offer">
       <div>
-        <div class="price">{p}<small>любой массаж</small></div>
-        <p><b>50 минут.</b> Технику выбираете в день визита вместе с мастером.</p>
+        <div class="claim">Любой массаж — одна цена</div>
+        <p><b>Технику выбираете в день визита</b> вместе с мастером. Цена от неё не зависит.</p>
       </div>
       <div>
         <p class="pick-l">Выберите филиал — покажем цены и запись</p>
@@ -172,12 +186,13 @@ def home():
     <div class="wrap">
       <div class="top-row">
         <div>
-          <p class="k">Единая цена</p>
-          <div class="big">{f"{S['base_price']:,}".replace(",", " ")}<small>₽</small></div>
+          <p class="k">Цены</p>
           <h2>Любой массаж. Одна цена.</h2>
         </div>
-        <p class="meta">Сеанс 50 минут. Не нужно разбираться в техниках заранее и бояться, что навяжут дорогую процедуру: мастер подскажет на месте, а цена не изменится.</p>
+        <p class="meta">Не нужно разбираться в техниках заранее и бояться, что навяжут дорогую процедуру: мастер подскажет на месте, а цена не изменится. Цены в филиалах разные.</p>
       </div>
+      <div class="pcards">{cards}</div>
+      <h3 class="sub">Что входит в «любой массаж»</h3>
       <ul class="svc">{services_list()}</ul>
       {spa_block("#places", "book_spa")}
     </div>
@@ -189,7 +204,7 @@ def home():
     <div class="wrap">
       <p class="k">Филиалы</p>
       <h2>Рядом с домом</h2>
-      {places}
+      {"".join(f'<a class="place" href="{b["slug"]}/"><h3>{e(b["name"])}</h3><span class="addr">{e(b["address"])}</span><span class="go">Цены и запись</span></a>' for b in B)}
     </div>
   </section>
 </main>
@@ -199,20 +214,29 @@ def home():
 def branch(b):
     pre = "../"
     book = book_link(b)
-    p50 = rub(b["prices"]["50"])
+    lead = rub(b["lead_price"])
     facts = [f"<li><b>{e(b['address'])}</b>{(' · ' + e(b['address_note'])) if b['address_note'] else ''}</li>"]
     if b["hours"]:
         facts.append(f"<li>{e(b['hours'])}</li>")
     if b["rating"]:
         facts.append(f"<li>★ <b>{e(b['rating'])}</b> на Яндекс Картах · {b['reviews']} оценки</li>")
-    tabs = "".join(f'<button type="button" class="tab" data-m="{m}" aria-pressed="{str(m == "50").lower()}">{m} минут</button>' for m in ["30", "50", "100"])
+    passes = ""
+    if b["passes"]:
+        groups = "".join(
+            f'<div class="pcard"><h3>{e(g["title"])}</h3><ul class="plist">'
+            + "".join(f'<li><span>{sessions(i["n"])}<small>по {rub(round(i["price"] / i["n"]))} за сеанс</small></span><b>{rub(i["price"])}</b></li>' for i in g["items"])
+            + "</ul></div>" for g in b["passes"])
+        passes = f'<h3 class="sub">Абонементы</h3><div class="pcards two">{groups}</div>'
+    offers = ""
+    if b["offers"]:
+        offers = '<ul class="offers">' + "".join(f"<li>{e(o)}</li>" for o in b["offers"]) + "</ul>"
     others = "".join(f'<a href="{pre}{o["slug"]}/"><b>{e(o["name"])}</b><span>{e(o["address"])}</span></a>' for o in B if o is not b)
-    title = f"{b['h1']} — любой массаж {p50} | Чувствуй"
-    desc = f"Центр массажа «Чувствуй» — {b['city']}, {b['address']}. Любой массаж 50 минут за {p50}: антицеллюлитный, лимфодренажный, спортивный, массаж лица. Онлайн-запись."
+    title = f"{b['h1']} — любой массаж, {b['lead_label']} {lead} | Чувствуй"
+    desc = f"Центр массажа «Чувствуй» — {b['city']}, {b['address']}. Любой массаж по одной цене: {b['lead_label']} — {lead}. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Онлайн-запись."
     ld = {
         "@context": "https://schema.org", "@type": "HealthAndBeautyBusiness",
         "name": f"Центр массажа «Чувствуй» — {b['name']}",
-        "url": f"{S['domain']}/{b['slug']}/", "telephone": S["phone"], "priceRange": p50,
+        "url": f"{S['domain']}/{b['slug']}/", "telephone": S["phone"], "priceRange": lead,
         "address": {"@type": "PostalAddress", "streetAddress": b["address"], "addressLocality": b["city"], "addressCountry": "RU"},
     }
     if b["hours"] == "Ежедневно 10:00–22:00":
@@ -238,8 +262,10 @@ def branch(b):
   <section class="band">
     <div class="wrap">
       <p class="k">Цены</p>
-      <div class="tabs" role="group" aria-label="Длительность">{tabs}</div>
-      <div class="bprice" id="bprice" data-prices='{json.dumps(b["prices"])}'><span class="n">{p50}</span><span class="u">любой массаж, 50 минут</span></div>
+      <h2 class="ph">Любой массаж — одна цена</h2>
+      <div class="pmain">{plist(b)}{offers}</div>
+      {passes}
+      <h3 class="sub">Что входит в «любой массаж»</h3>
       <ul class="svc">{services_list()}</ul>
       {spa_block(book, "book_spa")}
     </div>
