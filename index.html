@@ -4,260 +4,321 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Чувствуй — массаж</title>
-<meta name="description" content="Центры массажа «Чувствуй» в Реутове, Люберцах и Некрасовке. Единая цена, сеанс 50 минут, процедуру выбираете в день визита.">
+<meta name="description" content="Центры массажа «Чувствуй» в Реутове, Люберцах и Некрасовке. Любой массаж по одной цене, сеанс 50 минут.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Prosto+One&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@200;300;400;500&family=Onest:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
 /*
-VOICE: тёплый, тихий, тактильный — как ладонь на спине
-IDEA: кожа, которая помнит прикосновение: палец/курсор оставляет тёплые следы
-PICTURE: живое полотно-«кожа» с тёплыми отпечатками и слово ЧУВСТВУЙ, которое прогибается под касанием
-COLOUR and TYPE: персиково-розовая кожа, глубокое винное, янтарь масла; Prosto One + Onest
-LAYOUT: герой на весь экран → выбор филиала тремя «камнями» → страница филиала с прайсом
+VOICE: уверенный современный бренд, спокойный и дорогой; не салон
+IDEA: старый дуб и тёплое масло: изображения колышутся под пальцем, как поверхность масла
+PICTURE: полноэкранный дуб с жидкой деформацией; макро-текстуры в карточках
+COLOUR and TYPE: лесной зелёный, графит, молочный, дерево; Geologica крупно и тонко + Onest
+LAYOUT: тёмный герой → молочная секция с тремя карточками → тёмная FIX PRICE → молочный выбор филиала → тёмный футер
 */
-:root{color-scheme:light dark;
---bg:light-dark(#f6d9cc,#22100f);--skin:light-dark(#efc6b4,#3a1a19);--ink:light-dark(#3d1520,#f7ddd2);
---soft:light-dark(#7a4a4f,#c9a39b);--oil:light-dark(#d9791f,#f0a14a);--card:light-dark(#fbe9e1,#2d1514);--line:light-dark(#e3b3a2,#4d2624)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--forest:#0e1912;--graph:#1a1f1b;--ivory:#f1ece2;--milk:#e7e0d2;--olive:#6d7152;--wood:#8b6b4a;--ink:#16130f;--soft:#6a655b;--isoft:#b9b6a8}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Onest,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--ivory);color:var(--ink);font:400 17px/1.6 Onest,system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
-h1,h2,h3{font-family:"Prosto One",Onest,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
-.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+h1,h2,h3{font-family:Geologica,Onest,sans-serif;font-weight:300;line-height:1.02;letter-spacing:-.02em;text-wrap:balance;margin:0}
+.band{padding:clamp(56px,8vw,128px) max(5vw,18px)}
 .wrap{max-width:1240px;margin:0 auto}
-:focus-visible{outline:3px solid var(--oil);outline-offset:3px;border-radius:8px}
+.dark{background:var(--forest);color:var(--ivory)}
+:focus-visible{outline:2px solid var(--wood);outline-offset:4px;border-radius:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;border-radius:99px;font:500 16px Onest,sans-serif;text-decoration:none;cursor:pointer;border:0;transition:background .4s,color .4s,transform .4s}
+.btn.line{background:transparent;color:var(--ivory);box-shadow:inset 0 0 0 1px rgba(241,236,226,.6)}
+.btn.line:hover{background:var(--ivory);color:var(--forest)}
+.btn.solid{background:var(--forest);color:var(--ivory)}
+.btn.solid:hover{transform:translateY(-2px)}
+.btn.light{background:var(--ivory);color:var(--forest)}
 
 /* шапка */
-.top{position:absolute;inset:0 0 auto;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px max(5vw,16px);flex-wrap:wrap}
-.logo{font-family:"Prosto One";font-size:20px;text-decoration:none}
-.top nav{display:flex;gap:6px;flex-wrap:wrap}
-.top nav a{text-decoration:none;padding:10px 14px;border-radius:99px;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
-.top nav a:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px max(5vw,18px);color:var(--ivory);mix-blend-mode:difference}
+.logo{font-family:Geologica;font-weight:400;font-size:20px;letter-spacing:.14em;text-decoration:none}
+.top nav{display:flex;gap:4px;align-items:center}
+.top nav a{text-decoration:none;padding:8px 14px;min-height:44px;display:inline-flex;align-items:center;font-size:15px}
+.top nav a.cta{box-shadow:inset 0 0 0 1px currentColor;border-radius:99px;margin-left:8px}
+
+/* жидкие изображения */
+.liquid{position:relative;overflow:hidden;background:var(--graph)}
+.liquid canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.liquid .ph{position:absolute;left:14px;bottom:12px;z-index:2;font-size:12px;color:rgba(241,236,226,.55);pointer-events:none}
 
 /* герой */
-.hero{position:relative;min-height:min(100svh,820px);display:grid;place-items:center;text-align:center;overflow:hidden;background:var(--skin);touch-action:pan-y}
-.hero canvas{position:absolute;inset:0;width:100%;height:100%}
-.hero .in{position:relative;z-index:2;padding:110px 16px 60px;pointer-events:none}
-.pre{font-size:clamp(18px,2.2vw,24px);color:var(--soft);margin:0 0 6px}
-.word{font-family:"Prosto One";font-size:clamp(48px,13vw,190px);line-height:1;letter-spacing:-.01em;display:flex;justify-content:center;user-select:none}
-.word span{display:inline-block;transition:transform .5s cubic-bezier(.2,.8,.2,1),color .5s;transform-origin:50% 100%}
-.lead{max-width:34ch;margin:22px auto 30px;font-size:clamp(16px,1.6vw,19px);color:var(--soft)}
-.hint{font-size:14px;color:var(--soft);opacity:.8;margin-top:16px}
-.btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 28px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);font:600 17px Onest,sans-serif;text-decoration:none;cursor:pointer;transition:transform .2s}
-.btn:hover{transform:translateY(-2px)}
-.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.hero{position:relative;height:100svh;min-height:600px;color:var(--ivory)}
+.hero .liquid{position:absolute;inset:0}
+.hero .liquid::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,25,18,.35),rgba(14,25,18,.1) 40%,rgba(14,25,18,.85));pointer-events:none}
+.hero .in{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:0 max(5vw,18px) clamp(40px,7vh,80px);pointer-events:none}
+.hero .in>*{pointer-events:auto}
+.hero h1{font-size:clamp(52px,9.5vw,148px);font-weight:200;max-width:11ch}
+.hero h1 span{display:block;overflow:hidden}
+.hero h1 span i{display:block;font-style:normal;transform:translateY(105%);animation:up 1.4s cubic-bezier(.2,.75,.1,1) forwards}
+.hero h1 span:nth-child(2) i{animation-delay:.12s}.hero h1 span:nth-child(3) i{animation-delay:.24s}
+@keyframes up{to{transform:none}}
+.hero .row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-top:28px;opacity:0;animation:fade 1.4s .9s forwards}
+.hero p{margin:0;font-size:clamp(17px,1.5vw,20px);color:var(--isoft);max-width:30ch}
+@keyframes fade{to{opacity:1}}
 
-/* выбор филиала */
-.pick h2{font-size:clamp(32px,4.5vw,52px);margin-bottom:10px}
-.pick p.sub{color:var(--soft);margin:0 0 32px;max-width:60ch}
-.stones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.stone{position:relative;display:flex;flex-direction:column;gap:6px;padding:28px 26px 24px;border-radius:44% 56% 48% 52%/56% 46% 54% 44%;background:var(--card);text-decoration:none;min-height:240px;justify-content:center;text-align:center;align-items:center;transition:border-radius .8s,transform .4s,box-shadow .4s;box-shadow:0 18px 40px -24px color-mix(in srgb,var(--ink) 50%,transparent),inset 0 2px 0 color-mix(in srgb,white 50%,transparent)}
-.stone:hover,.stone:focus-visible{border-radius:52% 48% 44% 56%/46% 56% 44% 54%;transform:translateY(-6px)}
-.stone h3{font-size:30px}
-.stone .addr{color:var(--soft)}
-.stone .go{margin-top:10px;font-weight:600;color:var(--oil)}
-.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:48px;padding-top:32px;border-top:1px solid var(--line)}
-.facts b{display:block;font-family:"Prosto One";font-weight:400;font-size:22px;margin-bottom:4px}
-.facts p{margin:0;color:var(--soft)}
+/* молочная секция */
+.intro h2{font-size:clamp(40px,6.5vw,96px);max-width:12ch;margin-bottom:clamp(40px,6vw,80px)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,28px)}
+.card .liquid{aspect-ratio:3/4;border-radius:20px}
+.card h3{font-size:clamp(24px,2.4vw,32px);margin:22px 0 8px}
+.card p{margin:0;color:var(--soft);max-width:34ch}
+.card:nth-child(2){margin-top:clamp(0px,6vw,90px)}
+
+/* FIX PRICE */
+.fix{position:relative;overflow:hidden}
+.fix .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:end}
+.fix .k{font-size:15px;color:var(--isoft);margin:0 0 12px}
+.fix .big{font-family:Geologica;font-weight:200;font-size:clamp(88px,17vw,260px);line-height:.85;letter-spacing:-.05em;white-space:nowrap}
+.fix .big small{font-size:.32em;letter-spacing:0;margin-left:.15em;color:var(--isoft)}
+.fix h2{font-size:clamp(30px,3.6vw,52px);margin:28px 0 0;max-width:14ch}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px;padding:0;list-style:none}
+.chips li{padding:10px 18px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(241,236,226,.25);font-size:15px}
+.fix .meta{color:var(--isoft);margin:0 0 28px}
+
+/* филиалы */
+.places h2{font-size:clamp(40px,6vw,88px);margin-bottom:40px}
+.place{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) auto;gap:24px;align-items:center;padding:28px 0;border-top:1px solid #d6cdbb;text-decoration:none;transition:padding .5s}
+.place:last-child{border-bottom:1px solid #d6cdbb}
+.place:hover{padding-left:14px}
+.place h3{font-size:clamp(32px,4vw,56px)}
+.place .addr{color:var(--soft)}
+.place .go{font-weight:500;white-space:nowrap}
 
 /* страница филиала */
 .branch{display:none}
 body.inbranch .home{display:none}
 body.inbranch .branch.on{display:block}
-.bhead{background:var(--skin);padding-top:96px}
-.back{display:inline-flex;align-items:center;min-height:44px;font-weight:500;text-decoration:none;color:var(--soft);margin-bottom:12px}
-.bhead h1{font-size:clamp(40px,7vw,84px)}
-.bhead .addr{font-size:19px;margin:10px 0 24px;color:var(--soft)}
-.row{display:flex;gap:12px;flex-wrap:wrap}
+.bhead{padding-top:clamp(110px,14vw,170px)}
+.back{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:var(--isoft);margin-bottom:10px}
+.bhead h1{font-size:clamp(60px,11vw,160px);font-weight:200}
+.bhead .addr{font-size:19px;margin:14px 0 32px;color:var(--isoft)}
+.brow{display:flex;gap:12px;flex-wrap:wrap}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 28px}
-.tab{min-height:44px;padding:0 18px;border-radius:99px;border:2px solid var(--line);background:transparent;color:var(--ink);font:500 16px Onest;cursor:pointer}
-.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.price-big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:28px}
-.price-big .n{font-family:"Prosto One";font-size:clamp(44px,8vw,88px);line-height:1;white-space:nowrap}
-.price-big .u{color:var(--soft);font-size:18px}
-.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;list-style:none;padding:0;margin:0}
-.list li{padding:18px 0;border-bottom:1px solid var(--line)}
-.list b{display:block;font-weight:600;font-size:18px;margin-bottom:4px}
+.tab{min-height:44px;padding:0 20px;border-radius:99px;border:1px solid #cfc5b2;background:transparent;color:var(--ink);font:400 16px Onest;cursor:pointer}
+.tab[aria-pressed=true]{background:var(--forest);color:var(--ivory);border-color:var(--forest)}
+.price{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:36px}
+.price .n{font-family:Geologica;font-weight:200;font-size:clamp(64px,10vw,128px);line-height:1;letter-spacing:-.04em;white-space:nowrap}
+.price .u{color:var(--soft)}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px;list-style:none;padding:0;margin:0}
+.list li{padding:22px 0;border-top:1px solid #d6cdbb}
+.list b{display:block;font-family:Geologica;font-weight:400;font-size:22px;margin-bottom:4px}
 .list span{color:var(--soft)}
-.spa{margin-top:44px;padding:clamp(24px,4vw,44px);border-radius:32px;background:var(--ink);color:var(--bg);display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center}
-.spa h3{font-size:clamp(28px,4vw,44px);margin-bottom:10px}
-.spa p{margin:0;opacity:.85}
-.spa .n{font-family:"Prosto One";font-size:clamp(36px,5vw,56px);white-space:nowrap}
-.spa .btn{background:var(--oil);color:#2a0f0a}
-.note{font-size:14px;color:var(--soft);margin-top:20px}
+.spa{margin-top:56px;padding:clamp(28px,4vw,56px);border-radius:24px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:center}
+.spa h3{font-size:clamp(32px,4vw,52px);margin-bottom:12px}
+.spa p{margin:0;color:var(--isoft)}
+.spa .n{font-family:Geologica;font-weight:200;font-size:clamp(48px,6vw,80px);letter-spacing:-.03em;white-space:nowrap;margin-bottom:14px}
+.note{font-size:14px;color:var(--soft);margin-top:24px}
 
-footer{background:var(--ink);color:var(--bg)}
 footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+footer .logo{font-size:clamp(40px,8vw,110px);font-weight:200;letter-spacing:.06em;display:block;margin-bottom:24px}
+footer p{margin:4px 0;color:var(--isoft)}
 footer a{text-decoration:none}
-footer p{margin:4px 0;opacity:.85}
 
-@media(max-width:820px){.stones,.facts{grid-template-columns:minmax(0,1fr)}.stone{min-height:180px}.list,.spa{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.top nav a{padding:8px 10px;font-size:15px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:860px){.cards,.fix .grid{grid-template-columns:minmax(0,1fr)}.card:nth-child(2){margin-top:0}.card .liquid{aspect-ratio:4/3}
+  .place{grid-template-columns:minmax(0,1fr) auto}.place .addr{grid-column:1;grid-row:2}.place .go{grid-row:1/3;grid-column:2}
+  .list,.spa{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top nav a:not(.cta){display:none}.hero .row .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 
 <header class="top">
-  <a class="logo" href="#">Чувствуй</a>
-  <nav aria-label="Филиалы">
-    <a href="#reutov">Реутов</a><a href="#vesennyaya">Люберцы</a><a href="#nekrasovka">Некрасовка</a>
-  </nav>
+  <a class="logo" href="#">ЧУВСТВУЙ</a>
+  <nav aria-label="Разделы"><a href="#price">Услуги</a><a href="#places">Филиалы</a><a class="cta" href="#places">Записаться</a></nav>
 </header>
 
 <main>
 <div class="home">
-  <section class="hero" id="hero">
-    <canvas id="skin" aria-hidden="true"></canvas>
+  <section class="hero dark">
+    <div class="liquid" data-src="img/oak.jpg" data-kind="oak" data-power="1"><span class="ph">Здесь будет фото: древний дуб в тумане</span></div>
     <div class="in">
-      <p class="pre">Просто</p>
-      <h1 class="word" id="word" aria-label="Чувствуй"></h1>
-      <p class="lead">Массаж 50 минут по единой цене. Технику выбираете в день визита — вместе с мастером.</p>
-      <a class="btn" href="#pick">Выбрать филиал</a>
-      <p class="hint" id="hint">Проведите пальцем по экрану</p>
-    </div>
-  </section>
-
-  <section class="band pick" id="pick">
-    <div class="wrap">
-      <h2>Где вам удобнее?</h2>
-      <p class="sub">Цены в филиалах немного отличаются, поэтому сначала выберите свой — покажем прайс и запись именно туда.</p>
-      <div class="stones" id="stones"></div>
-      <div class="facts">
-        <div><b>Единая цена</b><p>Любой массаж из списка стоит одинаково — не нужно выбирать заранее.</p></div>
-        <div><b>50 минут</b><p>Полноценный сеанс, без спешки и сокращённых «экспресс» версий.</p></div>
-        <div><b>Без навязывания</b><p>Мастер не будет уговаривать на курсы и дополнительные процедуры.</p></div>
+      <h1 aria-label="Верните себя в своё тело"><span><i>Верните себя</i></span><span><i>в своё</i></span><span><i>тело</i></span></h1>
+      <div class="row">
+        <p>Массаж, после которого становится легче.</p>
+        <a class="btn line" href="#price">Выбрать массаж</a>
       </div>
     </div>
   </section>
-</div>
 
+  <section class="band intro">
+    <div class="wrap">
+      <h2>Меньше напряжения. Больше жизни.</h2>
+      <div class="cards">
+        <div class="card"><div class="liquid" data-src="img/bark.jpg" data-kind="bark"><span class="ph">Фото: макро коры дуба</span></div>
+          <h3>Одна цена</h3><p>Любой массаж из списка стоит одинаково. Технику выбираете в день визита вместе с мастером.</p></div>
+        <div class="card"><div class="liquid" data-src="img/water.jpg" data-kind="water"><span class="ph">Фото: тёмная вода с бликами</span></div>
+          <h3>Пятьдесят минут</h3><p>Полноценный сеанс без спешки и сокращённых «экспресс» версий.</p></div>
+        <div class="card"><div class="liquid" data-src="img/wood.jpg" data-kind="wood"><span class="ph">Фото: текстура дерева</span></div>
+          <h3>Без навязывания</h3><p>Мастер не будет уговаривать на курсы и дополнительные процедуры.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band dark fix" id="price">
+    <div class="wrap grid">
+      <div>
+        <p class="k">Fix price</p>
+        <div class="big">2 500<small>₽</small></div>
+        <h2>Любой массаж. Одна цена.</h2>
+      </div>
+      <div>
+        <ul class="chips" id="chips"></ul>
+        <p class="meta">50 минут. Цена для Реутова и Люберец может отличаться — точная цена на странице филиала.</p>
+        <a class="btn light" href="#places">Выбрать филиал</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band places" id="places">
+    <div class="wrap">
+      <h2>Три филиала рядом с домом</h2>
+      <div id="placelist"></div>
+    </div>
+  </section>
+</div>
 <div id="branches"></div>
 </main>
 
-<footer class="band">
+<footer class="band dark">
   <div class="wrap">
-    <div><p style="font-family:'Prosto One';font-size:22px;opacity:1">Чувствуй</p><p>Центры массажа в Реутове, Люберцах и Москве</p></div>
-    <div><p>Администратор</p><p><a href="tel:+79955015872">+7 995 501-58-72</a></p></div>
+    <div><a class="logo" href="#">ЧУВСТВУЙ</a><p>Центры массажа в Реутове, Люберцах и Москве</p></div>
+    <div><p>Администратор</p><p style="color:var(--ivory)"><a href="tel:+79955015872">+7 995 501-58-72</a></p></div>
   </div>
 </footer>
 
 <script>
 {
-const BOOK = '#'; // сюда ссылка на запись Dikidi
-const services = [
-  ['Антицеллюлитный','Работа по зонам с целлюлитом, локальными отложениями и отёками. Тонус мышц и более гладкая кожа.'],
+const BOOK='#'; // ссылка на запись Dikidi
+const services=[
+  ['Антицеллюлитный','Работа по зонам с целлюлитом, локальными отложениями и отёками.'],
   ['Медовый','Подтягивает кожу, снимает отёки, тонизирует бёдра и ягодицы.'],
-  ['Лимфодренажный','Мягкая техника, которая разгоняет лимфу: уходят отёки и тяжесть в ногах.'],
-  ['Общий оздоравливающий','Всё тело: расслабляет мышцы, улучшает кровообращение, возвращает бодрость.'],
-  ['Спортивный','Глубокое давление для забитых мышц и зажимов. Хорош после тренировок.'],
-  ['Нейрорелаксация','Медленный расслабляющий массаж. Можно взять наушники с любимой музыкой.'],
-  ['Массаж лица классический','Расслабляет и подтягивает лицо, уменьшает отёчность и тёмные круги.'],
-  ['Массаж лица лимфодренажный','Чётче овал, меньше отёков, лицо выглядит свежее.']
+  ['Лимфодренажный','Мягкая техника, которая разгоняет лимфу: уходят отёки и тяжесть.'],
+  ['Общий оздоравливающий','Всё тело: расслабляет мышцы, возвращает бодрость.'],
+  ['Спортивный','Глубокое давление для забитых мышц и зажимов.'],
+  ['Нейрорелаксация','Медленный расслабляющий массаж. Можно взять наушники с музыкой.'],
+  ['Лица классический','Расслабляет и подтягивает лицо, уменьшает отёчность.'],
+  ['Лица лимфодренажный','Чётче овал, меньше отёков, лицо выглядит свежее.']
 ];
-// цены: 30 и 100 мин — заполнить; 50 мин — текущая цена с сайта
-const branches = [
+const branches=[
   {id:'reutov',name:'Реутов',addr:'ул. Октября, 52',prices:{30:null,50:2500,100:null},spa:3900},
   {id:'vesennyaya',name:'Люберцы',addr:'Весенняя ул., 10',prices:{30:null,50:2500,100:null},spa:3900},
   {id:'nekrasovka',name:'Некрасовка',addr:'Москва, ул. Вертолётчиков, 4 к1',prices:{30:null,50:2500,100:null},spa:3900}
 ];
-const rub = n => n==null ? 'скоро' : n.toLocaleString('ru-RU')+' ₽';
+const rub=n=>n==null?'скоро':n.toLocaleString('ru-RU')+' ₽';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-document.getElementById('stones').innerHTML = branches.map(b=>`
-  <a class="stone" href="#${b.id}"><h3>${b.name}</h3><span class="addr">${b.addr}</span><span class="go">Цены и запись</span></a>`).join('');
-
-document.getElementById('branches').innerHTML = branches.map(b=>`
-  <section class="branch" id="b-${b.id}" data-id="${b.id}">
-    <div class="band bhead"><div class="wrap">
-      <a class="back" href="#pick">← Все филиалы</a>
-      <h1>${b.name}</h1>
-      <p class="addr">${b.addr}</p>
-      <div class="row"><a class="btn" href="${BOOK}">Записаться</a><a class="btn ghost" href="tel:+79955015872">+7 995 501-58-72</a></div>
+document.getElementById('chips').innerHTML=services.map(s=>`<li>${s[0]}</li>`).join('');
+document.getElementById('placelist').innerHTML=branches.map(b=>`
+  <a class="place" href="#${b.id}"><h3>${b.name}</h3><span class="addr">${b.addr}</span><span class="go">Цены и запись</span></a>`).join('');
+document.getElementById('branches').innerHTML=branches.map(b=>`
+  <section class="branch" data-id="${b.id}">
+    <div class="band dark bhead"><div class="wrap">
+      <a class="back" href="#places">← Все филиалы</a>
+      <h1>${b.name}</h1><p class="addr">${b.addr}</p>
+      <div class="brow"><a class="btn light" href="${BOOK}">Записаться</a><a class="btn line" href="tel:+79955015872">+7 995 501-58-72</a></div>
     </div></div>
     <div class="band"><div class="wrap">
-      <div class="tabs" role="group" aria-label="Длительность">
-        ${[30,50,100].map(m=>`<button class="tab" data-m="${m}" aria-pressed="${m===50}">${m} минут</button>`).join('')}
-      </div>
-      <div class="price-big"><span class="n" data-price>${rub(b.prices[50])}</span><span class="u" data-u>любой массаж, 50 минут</span></div>
-      <ul class="list">${services.map(s=>`<li><b>${s[0]}</b><span>${s[1]}</span></li>`).join('')}</ul>
-      <div class="spa">
-        <div><h3>SPA для лица «Baby face»</h3>
+      <div class="tabs" role="group" aria-label="Длительность">${[30,50,100].map(m=>`<button class="tab" data-m="${m}" aria-pressed="${m===50}">${m} минут</button>`).join('')}</div>
+      <div class="price"><span class="n" data-price>${rub(b.prices[50])}</span><span class="u" data-u>любой массаж, 50 минут</span></div>
+      <ul class="list">${services.map(s=>`<li><b>${s[0].startsWith('Лица')?'Массаж '+s[0].toLowerCase():s[0]}</b><span>${s[1]}</span></li>`).join('')}</ul>
+      <div class="spa dark"><div><h3>SPA для лица «Baby face»</h3>
         <p>Полтора часа ухода: очищение, массаж с косметикой под ваш тип кожи, LED-терапия, альгинатная маска и парафин для рук.</p></div>
-        <div><div class="n">${rub(b.spa)}</div><a class="btn" href="${BOOK}">Записаться на Baby face</a></div>
-      </div>
+        <div><div class="n">${rub(b.spa)}</div><a class="btn light" href="${BOOK}">Записаться</a></div></div>
       <p class="note">Цены на 30 и 100 минут появятся после обновления прайса.</p>
     </div></div>
   </section>`).join('');
-
 document.querySelectorAll('.branch').forEach(sec=>{
-  const b = branches.find(x=>x.id===sec.dataset.id);
+  const b=branches.find(x=>x.id===sec.dataset.id);
   sec.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
     sec.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-pressed',x===t));
-    const m = +t.dataset.m;
-    sec.querySelector('[data-price]').textContent = rub(b.prices[m]);
-    sec.querySelector('[data-u]').textContent = 'любой массаж, '+m+' минут';
+    const m=+t.dataset.m;sec.querySelector('[data-price]').textContent=rub(b.prices[m]);
+    sec.querySelector('[data-u]').textContent='любой массаж, '+m+' минут';
   }));
 });
-
-function route(){
-  const id = location.hash.slice(1);
-  const b = branches.find(x=>x.id===id);
+function route(){const id=location.hash.slice(1),b=branches.find(x=>x.id===id);
   document.body.classList.toggle('inbranch',!!b);
-  document.querySelectorAll('.branch').forEach(s=>s.classList.toggle('on',b&&s.dataset.id===id));
-  if(b) window.scrollTo(0,0);
-}
-addEventListener('hashchange',route); route();
+  document.querySelectorAll('.branch').forEach(s=>s.classList.toggle('on',!!b&&s.dataset.id===id));
+  if(b)scrollTo(0,0);}
+addEventListener('hashchange',route);route();
 
-/* слово, которое прогибается под касанием */
-const word = document.getElementById('word');
-const letters = [...'ЧУВСТВУЙ'];
-word.innerHTML = letters.map(l=>`<span aria-hidden="true">${l}</span>`).join('');
-const spans = [...word.children];
-
-/* «кожа», которая помнит прикосновение */
-const hero = document.getElementById('hero'), cv = document.getElementById('skin'), ctx = cv.getContext('2d');
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let W=0,H=0,dpr=1,marks=[],t=0,last=null,touched=false;
-function size(){dpr=Math.min(devicePixelRatio||1,2);W=hero.clientWidth;H=hero.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
-new ResizeObserver(size).observe(hero); size();
-const css = getComputedStyle(document.documentElement);
-function col(){const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
-  return dark?{a:'240,140,90',b:'190,70,80'}:{a:'255,170,120',b:'230,120,130'}}
-function press(x,y,f){marks.push({x,y,r:0,max:60+f*90,life:1,k:Math.random()});if(marks.length>90)marks.shift()}
-function bend(x){
-  const r=word.getBoundingClientRect(), hr=hero.getBoundingClientRect();
-  spans.forEach(s=>{const b=s.getBoundingClientRect();const cx=b.left+b.width/2-hr.left;const d=Math.abs(cx-x);const f=Math.max(0,1-d/(r.width/3.2));
-    s.style.transform=`scaleY(${1-f*.14}) scaleX(${1+f*.08}) translateY(${f*6}px)`;s.style.color=f>.4?'var(--oil)':''});
+/* заглушки, пока нет фото: мягкие текстуры в палитре бренда */
+function placeholder(kind){
+  const c=document.createElement('canvas');c.width=900;c.height=1200;const x=c.getContext('2d');
+  const pal={oak:['#0b140e','#1f3324','#3b4a33'],bark:['#1c1a15','#3a3227','#5c4d3a'],water:['#070c0b','#14221f','#3d524b'],wood:['#3a2a1c','#7a5a3d','#a3825e']}[kind]||['#111','#333','#555'];
+  const g=x.createLinearGradient(0,0,0,1200);g.addColorStop(0,pal[0]);g.addColorStop(.6,pal[1]);g.addColorStop(1,pal[0]);x.fillStyle=g;x.fillRect(0,0,900,1200);
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<220;i++){
+    x.strokeStyle=pal[2]+(kind==='water'?'55':'66');x.lineWidth=1+rnd()*(kind==='oak'?14:5);x.beginPath();
+    let px=rnd()*900,py=kind==='water'?rnd()*1200:-20;x.moveTo(px,py);
+    for(let k=0;k<12;k++){
+      if(kind==='water'){px+=40+rnd()*40;py+=Math.sin(k+i)*8}
+      else if(kind==='oak'){px+=(rnd()-.5)*90;py+=110}
+      else{px+=Math.sin(k*.6+i*.05)*18;py+=110}
+      x.lineTo(px,py)}
+    x.stroke();
+  }
+  if(kind==='oak'){const r=x.createRadialGradient(450,520,40,450,520,620);r.addColorStop(0,'rgba(170,190,140,.35)');r.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=r;x.fillRect(0,0,900,1200)}
+  return c;
 }
-function rest(){spans.forEach(s=>{s.style.transform='';s.style.color=''})}
-function move(e){
-  const r=hero.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;
-  const sp=last?Math.hypot(x-last.x,y-last.y):0;
-  if(!last||sp>14){press(x,y,Math.min(sp/60,1));last={x,y}}
-  bend(x);
-  if(!touched){touched=true;document.getElementById('hint').style.opacity=0}
-}
-hero.addEventListener('pointermove',move);
-hero.addEventListener('pointerdown',e=>{move(e);const r=hero.getBoundingClientRect();press(e.clientX-r.left,e.clientY-r.top,1)});
-hero.addEventListener('pointerleave',()=>{last=null;rest()});
 
+/* жидкая деформация изображений (WebGL) */
+const VS='attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
+const FS=`precision mediump float;varying vec2 v;uniform sampler2D tx;uniform vec2 res,img,m;uniform float t,p,base;
+void main(){
+  vec2 uv=v;float ra=res.x/res.y,ia=img.x/img.y;vec2 sc=ra>ia?vec2(1.,ia/ra):vec2(ra/ia,1.);
+  vec2 cv=(uv-.5)*sc+.5;cv.y=1.-cv.y;
+  vec2 q=uv-m;q.x*=ra;float d=length(q);
+  float wave=sin(d*26.-t*3.)*exp(-d*3.2)*p;
+  vec2 off=normalize(q+1e-4)*wave*.012;
+  off+=vec2(sin(uv.y*7.+t*.6),cos(uv.x*6.-t*.5))*.0035*(base+p*.8);
+  vec2 s=cv+off;
+  vec3 col=vec3(texture2D(tx,s+off*.6).r,texture2D(tx,s).g,texture2D(tx,s-off*.6).b);
+  col+=vec3(1.,.9,.7)*max(wave,0.)*.08;
+  gl_FragColor=vec4(col,1.);
+}`;
+const items=[];
+document.querySelectorAll('.liquid').forEach(el=>{
+  const cv=document.createElement('canvas');el.prepend(cv);
+  const gl=cv.getContext('webgl',{premultipliedAlpha:false});if(!gl)return;
+  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);return s};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;gl.useProgram(pr);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  const U=n=>gl.getUniformLocation(pr,n);
+  const it={el,cv,gl,U:{res:U('res'),img:U('img'),m:U('m'),t:U('t'),p:U('p'),base:U('base')},iw:1,ih:1,mx:.5,my:.5,tx:.5,ty:.5,p:0,tp:0,vis:false,base:+(el.dataset.power||0)*.6+.15};
+  const setImg=src=>{gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);it.iw=src.width;it.ih=src.height};
+  setImg(placeholder(el.dataset.kind));
+  const im=new Image();im.onload=()=>{setImg(im);const ph=el.querySelector('.ph');if(ph)ph.remove()};im.src=el.dataset.src;
+  const fit=()=>{const d=Math.min(devicePixelRatio||1,1.5);cv.width=Math.round(el.clientWidth*d);cv.height=Math.round(el.clientHeight*d);gl.viewport(0,0,cv.width,cv.height)};
+  new ResizeObserver(fit).observe(el);fit();
+  new IntersectionObserver(es=>it.vis=es[0].isIntersecting).observe(el);
+  const host=el.closest('.hero')||el;
+  host.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();it.tx=(e.clientX-r.left)/r.width;it.ty=1-(e.clientY-r.top)/r.height;it.tp=1});
+  host.addEventListener('pointerleave',()=>it.tp=0);
+  host.addEventListener('pointerdown',e=>{const r=el.getBoundingClientRect();it.tx=it.mx=(e.clientX-r.left)/r.width;it.ty=it.my=1-(e.clientY-r.top)/r.height;it.p=1.4;it.tp=0});
+  items.push(it);
+});
+const t0=performance.now();
 function frame(){
-  t+=.006;const c=col();
-  ctx.clearRect(0,0,W,H);
-  // медленно «дышащие» тёплые пятна — как свет на коже
-  if(!reduce){for(let i=0;i<3;i++){const x=W*(.25+.5*(.5+.5*Math.sin(t*(1+i*.3)+i*2))),y=H*(.3+.4*(.5+.5*Math.cos(t*(.8+i*.2)+i)));
-    const g=ctx.createRadialGradient(x,y,0,x,y,Math.max(W,H)*.45);g.addColorStop(0,`rgba(${i%2?c.b:c.a},.35)`);g.addColorStop(1,`rgba(${c.a},0)`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}}
-  // отпечатки касаний: тёплое пятно расплывается и остывает
-  marks.forEach(m=>{m.r+=(m.max-m.r)*.06;m.life-=.007;
-    const g=ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,m.r+1);g.addColorStop(0,`rgba(${m.k>.5?c.a:c.b},${.55*m.life})`);g.addColorStop(1,`rgba(${c.a},0)`);
-    ctx.fillStyle=g;ctx.beginPath();ctx.arc(m.x,m.y,m.r+1,0,Math.PI*2);ctx.fill()});
-  marks=marks.filter(m=>m.life>0);
+  const t=reduce?0:(performance.now()-t0)/1000;
+  items.forEach(it=>{
+    if(!it.vis)return;const g=it.gl;
+    it.mx+=(it.tx-it.mx)*.08;it.my+=(it.ty-it.my)*.08;it.p+=(it.tp-it.p)*.04;
+    g.uniform2f(it.U.res,it.cv.width,it.cv.height);g.uniform2f(it.U.img,it.iw,it.ih);g.uniform2f(it.U.m,it.mx,it.my);
+    g.uniform1f(it.U.t,t);g.uniform1f(it.U.p,reduce?0:it.p);g.uniform1f(it.U.base,reduce?0:it.base);
+    g.drawArrays(g.TRIANGLE_STRIP,0,4);
+  });
   requestAnimationFrame(frame);
 }
-// приветственное «касание» при загрузке
-if(!reduce){[[.3,.45],[.5,.55],[.7,.42]].forEach((p,i)=>setTimeout(()=>press(W*p[0],H*p[1],1),300+i*350))}
 frame();
 }
 </script>
