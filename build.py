@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "36"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "37"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -36,7 +36,7 @@ def metrika():
     return f"<script>window.METRIKA_ID={int(mid)};</script>" if mid else ""
 
 
-def head(title, desc, path, pre, extra="", home=False):
+def head(title, desc, path, pre, extra="", home=False, image=None, noindex=False):
     return f"""<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -48,6 +48,16 @@ def head(title, desc, path, pre, extra="", home=False):
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:type" content="website">
+<meta property="og:url" content="{S['domain']}{path}">
+<meta property="og:site_name" content="Центр массажа «Чувствуй»">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:image" content="{S['domain']}/img/{image or 'reutov-2'}-1600.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="{'noindex, nofollow' if noindex else 'index, follow, max-image-preview:large'}">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="{pre}favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="{pre}img/icon-192.png">
+<link rel="apple-touch-icon" href="{pre}apple-touch-icon.png">
 <meta name="theme-color" content="#0d1210">
 <link rel="preload" href="{pre}assets/fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
@@ -371,6 +381,216 @@ def cert_make_page():
 """
 
 
+# ---------- SEO: цены, FAQ, разметка, страницы техник ----------
+TECH_SLUG = {"general": "obshchiy", "sport": "sportivnyy", "relax": "neyrorelaksatsiya", "lymph": "limfodrenazhnyy",
+             "anti": "antitsellyulitnyy", "honey": "medovyy", "back_neck": "spiny-i-shei", "back": "spiny", "neck": "shei",
+             "head": "golovy", "hands": "ruk", "face_classic": "litsa-klassicheskiy", "face_lymph": "litsa-limfodrenazhnyy"}
+
+
+def tech_title(t):
+    """Название техники для заголовков и поиска: «Антицеллюлитный массаж», «Массаж спины»."""
+    n = t["name"]
+    if n.startswith("Массаж"):
+        return n
+    if t["id"] == "relax":
+        return "Массаж нейрорелаксация"
+    return f"{n} массаж"
+
+
+def bprices(b):
+    """Цены сеансов филиала: {'30': {'first','regular'}, ...}."""
+    if b.get("sess_prices"):
+        return b["sess_prices"]
+    flat = {r["label"].split()[0]: r["price"] for r in b["price_rows"]}
+    return {k: {"first": v, "regular": v} for k, v in flat.items()}
+
+
+def where(b):
+    return b["h1"].replace("Массаж ", "")  # «в Реутове»
+
+
+def branch_faq(b):
+    sp = bprices(b)
+    menu = D["menu"]
+    w = where(b)
+    pr = ", ".join(f"{m} минут {rub(sp[m]['regular'])}" for m in ("30", "50", "100") if m in sp)
+    items = [
+        (f"Сколько стоит массаж {w}?",
+         f"Цена зависит только от длительности, техника любая: {pr}."
+         + (f" Первый визит на 50 минут стоит {rub(sp['50']['first'])}." if sp.get("50", {}).get("first") != sp.get("50", {}).get("regular") else "")),
+        (f"Где находится центр массажа «Чувствуй» {w}?",
+         f"{b['address_full']}{', ' + b['address_note'] if b.get('address_note') else ''}. {b['hours']}."),
+        ("Как записаться на массаж?",
+         "Онлайн на этой странице: выберите длительность и технику и нажмите «Записаться онлайн», откроется свободное время мастеров. "
+         f"Или напишите администратору в WhatsApp, Telegram или MAX, или позвоните: {S['phone_text']}."),
+        ("Какие виды массажа можно выбрать?",
+         "Массаж тела: " + ", ".join(TECH[i]["name"].lower() for i in menu["50"]["body"]) + ". "
+         "Массаж лица: " + ", ".join(TECH[i]["name"].lower().replace("массаж лица ", "") for i in menu["50"]["face"]) + ". "
+         "За 30 минут делаем массаж спины, шеи, головы или рук."),
+        ("Можно ли совместить массаж тела и лица?",
+         "Да, в сеансе 100 минут можно выбрать до трёх техник, в том числе тело и лицо. В сеансе 50 минут выбирается до двух техник тела или до двух техник лица."),
+        ("Есть ли подарочные сертификаты?",
+         f"Да. Сертификат на любую сумму от {rub(D['cert']['min'][b['slug']])} или на любые процедуры. Оформить можно прямо на сайте, администратор пришлёт ссылку на оплату и готовый сертификат."),
+    ]
+    if b.get("happy"):
+        h = b["happy"]
+        items.append(("Есть ли скидки?",
+                      f"Счастливые часы с {h['from']} до {h['to']}: {h['mins']} минут за {rub(h['price'])} вместо {rub(h['old'])}. Есть абонементы и скидка в день рождения."))
+    return items
+
+
+def faq_html(items, title="Частые вопросы"):
+    qs = "".join(f"<details class=\"faq-i\"><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in items)
+    return f"""<section class="band faq" aria-label="{e(title)}">
+    <div class="wrap">
+      <h2 class="h">{e(title)}</h2>
+      <div class="faq-l">{qs}</div>
+    </div>
+  </section>"""
+
+
+def faq_ld(items):
+    return {"@context": "https://schema.org", "@type": "FAQPage",
+            "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
+
+
+def crumbs_ld(items):
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": f"{S['domain']}{u}"} for i, (n, u) in enumerate(items)]}
+
+
+def org_id():
+    return f"{S['domain']}/#org"
+
+
+def branch_ld(b):
+    sp = bprices(b)
+    reg = "Москва" if b["city"] == "Москва" else "Московская область"
+    offers = []
+    for m in ("30", "50", "100"):
+        if m in sp:
+            offers.append({"@type": "Offer", "price": sp[m]["regular"], "priceCurrency": "RUB",
+                           "itemOffered": {"@type": "Service", "name": f"Массаж {m} минут, любая техника"}})
+    for t in D["techniques"]:
+        offers.append({"@type": "Offer", "priceCurrency": "RUB", "price": sp["50"]["regular"] if t["id"] in D["menu"]["50"]["body"] + D["menu"]["50"]["face"] else sp["30"]["regular"],
+                       "url": f"{S['domain']}/massazh/{TECH_SLUG[t['id']]}/",
+                       "itemOffered": {"@type": "Service", "name": tech_title(t), "description": t["short"]}})
+    ld = {
+        "@context": "https://schema.org", "@type": ["HealthAndBeautyBusiness", "DaySpa"],
+        "@id": f"{S['domain']}/{b['slug']}/#place",
+        "name": f"Центр массажа «Чувствуй» {where(b)}", "alternateName": ["Чувствуй", "Chuvstvuy", f"Чувствуй {b['name']}"],
+        "description": f"Массаж {where(b)}: 30, 50 и 100 минут, любая техника по одной цене. Антицеллюлитный, лимфодренажный, спортивный, медовый массаж, нейрорелаксация, массаж лица.",
+        "url": f"{S['domain']}/{b['slug']}/", "telephone": S["phone"],
+        "priceRange": f"{rub(min(v['first'] for v in sp.values()))} – {rub(max(v['regular'] for v in sp.values()))}",
+        "currenciesAccepted": "RUB", "paymentAccepted": "Наличные, банковская карта, СБП",
+        "image": [f"{S['domain']}/img/{p}-1600.jpg" for p in [b["cover"]] + [x for x in b.get("photos", []) if x != b["cover"]][:4]],
+        "logo": f"{S['domain']}/img/icon-512.png",
+        "address": {"@type": "PostalAddress", "streetAddress": b["address"], "addressLocality": b["city"], "addressRegion": reg, "addressCountry": "RU"},
+        "areaServed": [b["city"], reg],
+        "parentOrganization": {"@id": org_id()},
+        "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Массаж", "itemListElement": offers},
+    }
+    if b["hours"] == "Ежедневно 10:00–22:00":
+        ld["openingHoursSpecification"] = [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "10:00", "closes": "22:00"}]
+    if b.get("maps"):
+        ld["hasMap"] = b["maps"]
+        ld["sameAs"] = [b["maps"]]
+    return ld
+
+
+def org_ld():
+    return {"@context": "https://schema.org", "@type": "Organization", "@id": org_id(), "name": "Центр массажа «Чувствуй»",
+            "alternateName": ["Чувствуй", "Chuvstvuy"], "url": f"{S['domain']}/", "logo": f"{S['domain']}/img/icon-512.png",
+            "telephone": S["phone"], "slogan": "Не ищи смысл. Просто чувствуй",
+            "subOrganization": [{"@id": f"{S['domain']}/{b['slug']}/#place"} for b in B]}
+
+
+def lds(*objs):
+    return "".join(f'<script type="application/ld+json">{json.dumps(o, ensure_ascii=False)}</script>\n' for o in objs)
+
+
+def tech_durs(t):
+    return [k for k, v in D["menu"].items() if t["id"] in v["body"] + v["face"]]
+
+
+def tech_page(t):
+    pre = "../../"
+    name = tech_title(t)
+    durs = tech_durs(t)
+    best = "50" if "50" in durs else durs[0]
+    rows = ""
+    for b in B:
+        sp = bprices(b)
+        cells = "".join(f"<td>{rub(sp[m]['regular']) if m in durs and m in sp else '—'}</td>" for m in ("30", "50", "100"))
+        rows += f'<tr><th><a href="{pre}{b["slug"]}/" data-pick=\'{json.dumps({"mins": best, "ids": [t["id"]]})}\'>{e(b["name"])}</a><span>{e(b["address"])}</span></th>{cells}</tr>'
+    pairs = "".join(f'<li><a href="{pre}massazh/{TECH_SLUG[p]}/">{e(tech_title(TECH[p]))}</a></li>' for p in t["pairs"])
+    others = "".join(f'<a href="{pre}massazh/{TECH_SLUG[o["id"]]}/">{e(tech_title(o))}</a>' for o in D["techniques"] if o is not t)
+    places = "".join(
+        f'<a class="place" href="{pre}{b["slug"]}/" data-pick=\'{json.dumps({"mins": best, "ids": [t["id"]]})}\'><div class="ph">{pic(b["cover"], "Центр массажа «Чувствуй», " + b["name"], "(max-width:900px) 100vw, 33vw", pre=pre)}</div>'
+        f'<div class="tx"><h3>{e(name)} {e(where(b))}</h3><span class="addr">{e(b["address"])}</span><span class="go">Выбрать время</span></div></a>' for b in B)
+    low = min(bprices(b)[m]["regular"] for b in B for m in durs if m in bprices(b))
+    faq = [
+        (f"Сколько стоит {name.lower()}?", f"От {rub(low)}. Цена зависит только от длительности сеанса: " + ", ".join(f"{m} минут" for m in durs) + ". Точные цены по филиалам в таблице выше."),
+        (f"Где сделать {name.lower()}?", "В центрах «Чувствуй» в Реутове (ул. Октября, 52), в Люберцах (Весенняя ул., 10) и в Некрасовке (ул. Вертолётчиков, 4к1). Ежедневно с 10:00 до 22:00."),
+        ("Кому подойдёт?", t["for"]),
+        ("Какие ощущения?", t["feel"]),
+        ("С чем сочетать?", "Хорошо сочетается с: " + ", ".join(tech_title(TECH[p]).lower() for p in t["pairs"]) + ". Совместить техники тела и лица можно в сеансе 100 минут."),
+    ]
+    title = f"{name} в Реутове, Люберцах и Некрасовке: цены от {rub(low)}, запись онлайн | Чувствуй"
+    desc = f"{name} в центрах «Чувствуй». {t['short']} Цена от {rub(low)}, " + ", ".join(f"{m}" for m in durs) + " минут. Запись онлайн, ежедневно 10:00–22:00."
+    crumbs = [("Главная", "/"), ("Виды массажа", "/massazh/"), (name, f"/massazh/{TECH_SLUG[t['id']]}/")]
+    svc = {"@context": "https://schema.org", "@type": "Service", "name": name, "serviceType": "Массаж", "description": t["long"],
+           "provider": [{"@id": f"{S['domain']}/{b['slug']}/#place"} for b in B],
+           "areaServed": ["Реутов", "Люберцы", "Москва", "Московская область"],
+           "offers": {"@type": "AggregateOffer", "priceCurrency": "RUB", "lowPrice": low,
+                      "highPrice": max(bprices(b)[m]["regular"] for b in B for m in durs if m in bprices(b))}}
+    extra = lds(svc, faq_ld(faq), crumbs_ld(crumbs))
+    return head(title, desc, f"/massazh/{TECH_SLUG[t['id']]}/", pre, extra, image=t["img"]) + '<body class="docpage tpage">\n' + loader(pre) + header(pre, "massazh", "#where", "book_header") + f"""<main>
+  <section class="mhero">
+    <div class="wrap">
+      <nav class="crumb" aria-label="Навигация"><a href="{pre}">Главная</a> / <a href="{pre}massazh/">Виды массажа</a></nav>
+      <h1>{e(name)}</h1>
+      <p class="lead">{e(t['short'])} В Реутове, Люберцах и Некрасовке, от {rub(low)}.</p>
+      <div class="row"><a class="btn lamp" href="#where" data-goal="tech_book">Выбрать филиал и время</a><a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap tp-grid">
+      <div class="ph">{pic(t['img'], name, "(max-width:900px) 100vw, 40vw", pre=pre)}</div>
+      <div class="doc">
+        <h2>Что это за массаж</h2>
+        <p>{e(t['long'])}</p>
+        <h2>Кому подойдёт</h2>
+        <p>{e(t['for'])}</p>
+        <h2>Ощущения</h2>
+        <p>{e(t['feel'])}</p>
+        <h2>Длительность</h2>
+        <p>{', '.join(m + ' минут' for m in durs)}. {"Можно совместить с другими техниками в одном сеансе." if len(durs) > 1 else ""}</p>
+        <h2>Хорошо сочетается с</h2>
+        <ul>{pairs}</ul>
+      </div>
+    </div>
+  </section>
+  <section class="band" id="where">
+    <div class="wrap">
+      <h2 class="h">Цены и где сделать</h2>
+      <div class="ptab-w"><table class="ptab"><thead><tr><th>Филиал</th><th>30 мин</th><th>50 мин</th><th>100 мин</th></tr></thead><tbody>{rows}</tbody></table></div>
+      <p class="ptab-n">Цена не зависит от техники: любой массаж по цене длительности. Нажмите на филиал, и массаж уже будет выбран в записи.</p>
+      <div class="places">{places}</div>
+    </div>
+  </section>
+  {faq_html(faq)}
+  <section class="band">
+    <div class="wrap">
+      <p class="k">Другие виды массажа</p>
+      <div class="tlinks">{others}</div>
+      <p><a class="f-more" href="{pre}massazh/">Все виды массажа и тест<i aria-hidden="true"></i></a></p>
+    </div>
+  </section>
+</main>
+""" + footer(pre)
+
+
 def home():
     cards = "".join(
         f'<a class="bcard" href="{b["slug"]}/" style="--i:{i}" data-goal="to_branch">'
@@ -380,9 +600,10 @@ def home():
         f'<p class="meta">{e(b["hours"])}</p>'
         f'<div class="foot"><span class="price">{rub(b["lead_price"])}<small>{e(b["lead_label"])}</small></span><span class="go">Цены и запись<i aria-hidden="true"></i></span></div></div></a>'
         for i, b in enumerate(B))
-    title = "Массаж в Реутове, Люберцах и Некрасовке — любой массаж по одной цене | Чувствуй"
+    title = "Массаж в Реутове, Люберцах и Некрасовке: любой массаж по одной цене, запись онлайн | Чувствуй"
     desc = "Центры массажа «Чувствуй»: любой массаж по единой цене филиала, сеансы 30, 50 и 100 минут. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Подарочные сертификаты."
-    return head(title, desc, "/", "", home=True) + "<body class=\"home\">\n" + loader() + header("", cta_href=f"tel:{S['phone']}", cta_goal="call", cta_text="Позвонить") + f"""<main class="choose" id="choose">
+    site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": "Центр массажа «Чувствуй»", "url": f"{S['domain']}/", "inLanguage": "ru"}
+    return head(title, desc, "/", "", lds(org_ld(), site_ld) + "".join(lds(branch_ld(x)) for x in B), home=True) + "<body class=\"home\">\n" + loader() + header("", cta_href=f"tel:{S['phone']}", cta_goal="call", cta_text="Позвонить") + f"""<main class="choose" id="choose">
   <div class="c-head">
     <p class="k">Центры массажа «Чувствуй»</p>
     <h1>Выберите филиал<span class="sr"> центра массажа в Реутове, Люберцах или Некрасовке</span></h1>
@@ -416,18 +637,8 @@ def branch(b):
     note = f"Вместо {rub(long_row['old'])}." if long_row and long_row.get("old") else "Выгоднее двух сеансов по 50 минут."
     title = f"{b['h1']} — любой массаж, {b['lead_label']} {lead} | Чувствуй"
     desc = f"Центр массажа «Чувствуй» — {b['city']}, {b['address']}. Любой массаж по одной цене: {b['lead_label']} — {lead}. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Онлайн-запись."
-    ld = {
-        "@context": "https://schema.org", "@type": "HealthAndBeautyBusiness",
-        "name": f"Центр массажа «Чувствуй» — {b['name']}",
-        "url": f"{S['domain']}/{b['slug']}/", "telephone": S["phone"], "priceRange": lead,
-        "image": f"{S['domain']}/img/{b['cover']}-1600.jpg",
-        "address": {"@type": "PostalAddress", "streetAddress": b["address"], "addressLocality": b["city"], "addressCountry": "RU"},
-    }
-    if b["hours"] == "Ежедневно 10:00–22:00":
-        ld["openingHours"] = "Mo-Su 10:00-22:00"
-    if b["rating"]:
-        ld["aggregateRating"] = {"@type": "AggregateRating", "ratingValue": b["rating"].replace(",", "."), "reviewCount": b["reviews"]}
-    extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
+    faq = branch_faq(b)
+    extra = lds(branch_ld(b), faq_ld(faq), crumbs_ld([("Главная", "/"), (b["h1"], f"/{b['slug']}/")]))
     return head(title, desc, f"/{b['slug']}/", pre, extra) + '<body class="branch-page">\n' + loader(pre) + header(pre, b["slug"], book, "book_header") + f"""<main>
   <section class="bhero">
     <div class="liquid" style="view-transition-name:ph-{b['slug']}">{pic(b["cover"], "", "100vw", lazy=False, pre=pre)}</div>
@@ -651,21 +862,11 @@ def branch_menu(b):
     if b.get("spa"):
         spa = f"""<div class="spa"><div><b>SPA для лица Baby face</b><span>1,5 часа ухода за лицом</span></div><span class="s-p">{rub(b['spa'])}</span>{spa_online}<a class="btn ink" href="{e(book)}" data-goal="book_spa" data-text="SPA для лица Baby face, 1,5 часа ({rub(b['spa'])})">{"Через администратора" if spa_online else "Записаться"}</a></div>"""
     others = "".join(f'<a href="{pre}{o["slug"]}/"><b>{e(o["name"])}</b><span>{e(o["address"])}</span></a>' for o in B if o is not b)
-    title = f"{b['h1']} — любой массаж, {b['lead_label']} {lead} | Чувствуй"
-    desc = f"Центр массажа «Чувствуй» — {b['city']}, {b['address']}. Массаж 30, 50 и 100 минут: выберите технику и запишитесь онлайн. От {rub(price['30'])} за 30 минут."
-    ld = {
-        "@context": "https://schema.org", "@type": "HealthAndBeautyBusiness",
-        "name": f"Центр массажа «Чувствуй» — {b['name']}",
-        "url": f"{S['domain']}/{b['slug']}/", "telephone": S["phone"], "priceRange": f"{rub(price['30'])} – {rub(price['100'])}",
-        "image": f"{S['domain']}/img/{b['cover']}-1600.jpg",
-        "address": {"@type": "PostalAddress", "streetAddress": b["address"], "addressLocality": b["city"], "addressCountry": "RU"},
-    }
-    if b["hours"] == "Ежедневно 10:00–22:00":
-        ld["openingHours"] = "Mo-Su 10:00-22:00"
-    if b["rating"]:
-        ld["aggregateRating"] = {"@type": "AggregateRating", "ratingValue": b["rating"].replace(",", "."), "reviewCount": b["reviews"]}
-    extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
-    return head(title, desc, f"/{b['slug']}/", pre, extra) + '<body class="branch-page">\n' + loader(pre) + header(pre, b["slug"], "#sess", "book_header") + f"""<main>
+    title = f"{b['h1']}, {b['address']}: цены от {rub(min(price.values()))}, запись онлайн | Чувствуй"
+    desc = f"Центр массажа «Чувствуй» {where(b)}, {b['address']}. Любой массаж по одной цене: 30 минут {rub(price['30'])}, 50 минут {rub(price['50'])}, 100 минут {rub(price['100'])}. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Ежедневно 10:00–22:00, запись онлайн."
+    faq = branch_faq(b)
+    extra = lds(branch_ld(b), faq_ld(faq), crumbs_ld([("Главная", "/"), (b["h1"], f"/{b['slug']}/")]))
+    return head(title, desc, f"/{b['slug']}/", pre, extra, image=b['cover']) + '<body class="branch-page">\n' + loader(pre) + header(pre, b["slug"], "#sess", "book_header") + f"""<main>
   <section class="bhero gal" aria-label="Как у нас внутри">
     <div class="slides" style="view-transition-name:ph-{b['slug']}" tabindex="0">{slides}</div>
     <div class="in">
@@ -702,9 +903,13 @@ def branch_menu(b):
 
   {cert_block(pre, b)}
 
+  {faq_html(faq, "Частые вопросы о массаже " + where(b))}
+
   <section class="band" style="padding-top:clamp(40px,6vw,72px)">
     <div class="wrap">
-      <p class="k">Другие филиалы</p>
+      <p class="k">Виды массажа</p>
+      <div class="tlinks">{"".join(f'<a href="{pre}massazh/{TECH_SLUG[t["id"]]}/">{e(tech_title(t))} {e(where(b))}</a>' for t in D["techniques"])}</div>
+      <p class="k" style="margin-top:28px">Другие филиалы</p>
       <div class="others">{others}</div>
     </div>
   </section>
@@ -733,7 +938,7 @@ def massage_page():
         return f"""<article class="tech" id="{t['id']}">
         <div class="ph">{pic(t['img'], t['name'], "(max-width:900px) 100vw, 40vw", pre=pre)}</div>
         <div class="tx">
-          <h3>{e(t['name'])}</h3>
+          <h3><a href="{TECH_SLUG[t['id']]}/">{e(t['name'])}</a></h3>
           <p class="t-short">{e(t['short'])}</p>
           <p>{e(t['long'])}</p>
           <dl>
@@ -743,6 +948,7 @@ def massage_page():
           </dl>
           <p class="pairs-l">Хорошо сочетается с</p>
           <ul class="pairs">{pair_html(t)}</ul>
+          <p><a class="t-more" href="{TECH_SLUG[t['id']]}/">Подробнее, цены и запись<i aria-hidden="true"></i></a></p>
         </div>
       </article>"""
 
@@ -757,9 +963,9 @@ def massage_page():
     combo_html = "".join(f"<li><b>{e(a)} + {e(c)}</b><span>{e(w)}</span></li>" for a, c, w in combos)
     branches = "".join(f'<a class="place" href="{pre}{b["slug"]}/"><div class="ph">{pic(b["cover"], "Центр массажа «Чувствуй», " + b["name"], "(max-width:900px) 100vw, 33vw", pre=pre)}</div>'
                        f'<div class="tx"><h3>{e(b["name"])}</h3><span class="addr">{e(b["address"])}</span><span class="go">Цены и запись</span></div></a>' for b in B)
-    title = "Виды массажа: описание техник и как их совмещать | Чувствуй"
+    title = "Виды массажа: антицеллюлитный, лимфодренажный, спортивный, массаж лица. Цены | Чувствуй"
     desc = "Спортивный, лимфодренажный, антицеллюлитный, медовый, нейрорелаксация, массаж лица. Кому подходит каждая техника, ощущения и удачные сочетания. Тест: какой массаж нужен вам."
-    return head(title, desc, "/massazh/", pre) + '<body class="mpage">\n' + loader(pre) + header(pre, "massazh", "#branches", "book_header") + f"""<main>
+    return head(title, desc, "/massazh/", pre, lds(crumbs_ld([("Главная", "/"), ("Виды массажа", "/massazh/")])), image="hands") + '<body class="mpage">\n' + loader(pre) + header(pre, "massazh", "#branches", "book_header") + f"""<main>
   <section class="mhero">
     <div class="wrap">
       <a class="crumb" href="{pre}">← Все филиалы</a>
@@ -961,12 +1167,17 @@ write("index.html", home())
 for b in B:
     write(f"{b['slug']}/index.html", branch_menu(b) if b.get("menu") else branch(b))
 write("massazh/index.html", massage_page())
+for t in D["techniques"]:
+    write(f"massazh/{TECH_SLUG[t['id']]}/index.html", tech_page(t))
 write("privacy/index.html", privacy_page())
 write("soglasie/index.html", consent_page())
 write("sertifikat/index.html", cert_rules_page())
 write("sertifikat/sdelat/index.html", cert_make_page())
-urls = ["/"] + [f"/{b['slug']}/" for b in B] + ["/massazh/", "/sertifikat/", "/privacy/", "/soglasie/"]
+import datetime
+TODAY = datetime.date.today().isoformat()
+urls = [("/", "1.0"), *[(f"/{x['slug']}/", "0.9") for x in B], ("/massazh/", "0.8"),
+        *[(f"/massazh/{TECH_SLUG[t['id']]}/", "0.7") for t in D["techniques"]], ("/sertifikat/", "0.5"), ("/privacy/", "0.2"), ("/soglasie/", "0.2")]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-      + "".join(f"  <url><loc>{S['domain']}{u}</loc></url>\n" for u in urls) + "</urlset>\n")
+      + "".join(f"  <url><loc>{S['domain']}{u}</loc><lastmod>{TODAY}</lastmod><priority>{p}</priority></url>\n" for u, p in urls) + "</urlset>\n")
 write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /sertifikat/sdelat/\nSitemap: {S['domain']}/sitemap.xml\n")
 print("Готово:", ", ".join(["index.html"] + [f"{b['slug']}/index.html" for b in B] + ["massazh/index.html", "privacy/index.html", "soglasie/index.html", "sertifikat/index.html"]))

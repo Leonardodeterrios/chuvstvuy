@@ -221,6 +221,9 @@ if(gal){
   addEventListener('pointerup',e=>{if(!down)return;const dx=e.clientX-down.x;const i=Math.round(down.l/sl.clientWidth)+(dx<-40?1:dx>40?-1:0);down=null;sl.style.scrollSnapType='';go(i)});
 }
 
+/* со страницы техники: массаж сразу выбран в карточке филиала */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-pick]');if(a)try{sessionStorage.setItem('cv_pick',a.dataset.pick)}catch(_){}});
+
 /* связь с администратором: WhatsApp, Telegram или MAX.
    Все ссылки wa.me на сайте открывают маленькое окно выбора. WhatsApp получает текст сам,
    в Telegram и MAX текст копируется, клиент вставляет его в чат. Последний выбор стоит первым. */

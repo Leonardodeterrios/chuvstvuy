@@ -597,3 +597,33 @@ body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;ma
 .cookie p{margin:0;flex:1}.cookie a{color:var(--lamp)}
 .cookie div{display:flex;gap:8px;flex:none}
 @media(max-width:600px){.cookie{flex-direction:column;align-items:stretch;bottom:calc(84px + env(safe-area-inset-bottom))}.cookie div .btn{flex:1}}
+/* частые вопросы */
+.faq .faq-l{max-width:860px;display:grid;gap:10px}
+.faq-i{border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);padding:0 20px}
+.faq-i summary{cursor:pointer;list-style:none;padding:18px 28px 18px 0;font:600 17px/1.35 Montserrat,sans-serif;position:relative}
+.faq-i summary::-webkit-details-marker{display:none}
+.faq-i summary::after{content:"";position:absolute;right:4px;top:24px;width:9px;height:9px;border:solid var(--lamp);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .3s}
+.faq-i[open] summary::after{transform:rotate(-135deg);top:28px}
+.faq-i p{margin:0 0 18px;color:var(--soft);line-height:1.55}
+.dark .faq-i{background:rgba(244,240,232,.06);box-shadow:inset 0 0 0 1px rgba(244,240,232,.12)}.dark .faq-i p{color:var(--dsoft)}
+/* ссылки на виды массажа */
+.tlinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tlinks a{padding:9px 14px;border-radius:99px;font-size:14px;text-decoration:none;color:inherit;box-shadow:inset 0 0 0 1px currentColor;opacity:.85;transition:opacity .2s}
+.tlinks a:hover{opacity:1}
+/* страница техники */
+.tpage .mhero .crumb{color:var(--dsoft);font-size:14px}.tpage .mhero .crumb a{color:inherit}
+.tpage .mhero .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.tp-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:start}
+.tp-grid .ph img{width:100%;border-radius:24px;aspect-ratio:4/5;object-fit:cover}
+.tp-grid .doc h2:first-child{margin-top:0}
+.ptab-w{overflow-x:auto;margin-top:16px}
+.ptab{width:100%;border-collapse:collapse;min-width:520px;font-size:16px}
+.ptab th,.ptab td{padding:14px 12px;text-align:left;border-bottom:1px solid var(--line)}
+.ptab thead th{font:600 13px Montserrat,sans-serif;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.ptab tbody th a{font:600 17px Montserrat,sans-serif;color:var(--em)}.ptab tbody th span{display:block;font:400 13px Roboto,sans-serif;color:var(--soft)}
+.ptab td{font:600 17px Montserrat,sans-serif;white-space:nowrap}
+.ptab-n{color:var(--soft);font-size:14px}
+.tpage .places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.t-more{display:inline-flex;align-items:center;gap:8px;font-weight:500;color:var(--em)}
+.tech h3 a{color:inherit;text-decoration:none}
+@media(max-width:900px){.tp-grid{grid-template-columns:1fr}.tp-grid .ph img{aspect-ratio:16/10}.tpage .places{grid-template-columns:1fr}}
