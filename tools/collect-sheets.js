@@ -46,11 +46,17 @@
     return csv(t);
   }
   const money = (s) => { const v = parseFloat(String(s || "").replace(/\s/g, "").replace(",", ".")); return isFinite(v) ? v : 0; };
+  // дата вида «3.12»: вкладка месяца иногда захватывает 1–2 число следующего месяца, поэтому месяц берём из самой даты
   const dateOf = (s, month) => { const m = String(s || "").trim().match(/^(\d{1,2})[.,](\d{1,2})/); if (!m) return null;
-    if (+m[2] !== +month.slice(5)) return null; return month + "-" + m[1].padStart(2, "0"); };
+    const mo = +m[2]; const tm = +month.slice(5); let y = +month.slice(0, 4);
+    if (Math.abs(mo - tm) > 1 && !(tm === 12 && mo === 1) && !(tm === 1 && mo === 12)) return null;
+    if (tm === 12 && mo === 1) y += 1; if (tm === 1 && mo === 12) y -= 1;
+    return y + "-" + String(mo).padStart(2, "0") + "-" + m[1].padStart(2, "0"); };
 
   const report = [];
-  for (const month of months) {
+  const acc = {};  // месяц -> строки (из вкладок соседних месяцев тоже)
+  const look = [...new Set(months.flatMap((m) => { const d = new Date(m + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() - 1); return [d.toISOString().slice(0, 7), m]; }))];
+  for (const month of look) {
     // касса: строка дня с датой, затем строки оплат, затем строка итога: сумма в колонке «итог/итого», рядом буква администратора
     const ft = here === "fin" ? pick(tabNames, month) : null; const days = [];
     if (ft) {
@@ -77,10 +83,12 @@
         subs.push([day, letter, String(row[3] || "").trim().toLowerCase(), sum, String(row[2] || "").trim().slice(0, 30)]);
       }
     }
-    for (const [kind, rows] of [["fin", days], ["subs", subs]].filter((x) => x[0] === here)) {
-      const res = await send(kind, { month, rows });
-      report.push(kind + " " + month + " (" + (kind === "fin" ? ft : st) + "): " + rows.length + (res.error ? ", ошибка: " + res.error : ""));
-    }
+    for (const r of (here === "fin" ? days : subs)) (acc[r[0].slice(0, 7)] = acc[r[0].slice(0, 7)] || []).push(r);
+  }
+  for (const month of months) {
+    const rows = acc[month] || [];
+    const res = await send(here, { month, rows });
+    report.push(here + " " + month + ": " + rows.length + (res.error ? ", ошибка: " + res.error : ""));
   }
   return report.join("; ");
 })();
