@@ -43,15 +43,15 @@
       "passes": [],
       "offers": [],
       "photos": [
-        "reutov-1",
-        "master-3",
-        "reutov-2",
-        "reutov-3",
         "master-2",
+        "reutov-1",
+        "reutov-2",
+        "master-3",
+        "reutov-3",
         "reutov-4",
         "reutov-5"
       ],
-      "cover": "reutov-1"
+      "cover": "master-2"
     },
     {
       "slug": "lyubertsy",
