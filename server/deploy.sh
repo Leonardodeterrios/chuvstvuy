@@ -37,10 +37,16 @@ if ! yc lockbox secret get --name $SECRET_NAME >/dev/null 2>&1; then
 fi
 SECRET_ID=$(yc lockbox secret get --name $SECRET_NAME --format json | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])')
 
+# 3б. Токен Telegram-бота: секрет cabinet-tg с ключом TG_TOKEN владелец создаёт сам в консоли (Lockbox)
+TG_ARGS=()
+TG_ID=$(yc lockbox secret get --name cabinet-tg --format json 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])' 2>/dev/null || true)
+if [ -n "$TG_ID" ]; then TG_ARGS=(--secret id=$TG_ID,key=TG_TOKEN,environment-variable=TG_TOKEN); echo "Бот: токен найден"; fi
+
 # 4. Права сервисного аккаунта: только этот бакет и этот секрет
 yc storage bucket update --name "$BUCKET" --grants grant-type=grant-type-account,grantee-id=$SA_ID,permission=permission-full-control >/dev/null 2>&1 || true
 yc resource-manager folder add-access-binding "$FOLDER" --role storage.editor --subject serviceAccount:$SA_ID >/dev/null 2>&1 || true
 yc lockbox secret add-access-binding --id $SECRET_ID --role lockbox.payloadViewer --subject serviceAccount:$SA_ID >/dev/null 2>&1 || true
+[ -n "$TG_ID" ] && { yc lockbox secret add-access-binding --id $TG_ID --role lockbox.payloadViewer --subject serviceAccount:$SA_ID >/dev/null 2>&1 || true; }
 
 # 5. Функция
 if ! yc serverless function get --name $FN >/dev/null 2>&1; then
@@ -50,7 +56,7 @@ FN_ID=$(yc serverless function get --name $FN --format json | python3 -c 'import
 yc serverless function version create --function-name $FN --runtime python312 --entrypoint index.handler \
   --memory 128m --execution-timeout 10s --source-path ./cabinet --service-account-id $SA_ID \
   --environment STORE=/function/storage/cab \
-  --secret id=$SECRET_ID,key=SECRET,environment-variable=SECRET \
+  --secret id=$SECRET_ID,key=SECRET,environment-variable=SECRET "${TG_ARGS[@]}" \
   --mount type=object-storage,mount-point=cab,bucket=$BUCKET,mode=rw >/dev/null
 echo "Функция: $FN_ID"
 
@@ -80,3 +86,14 @@ rm -f "$SPEC"
 DOMAIN=$(yc serverless api-gateway get --name $GW --format json | python3 -c 'import json,sys;print(json.load(sys.stdin)["domain"])')
 echo "API: https://$DOMAIN"
 echo "$BUCKET" > "$BUCKET_FILE"
+
+# 7. Таймеры бота (время UTC): 18:00 = 21:00 Москвы вопрос о расходах, 06:00 = 09:00 Москвы отчёт владельцам
+if [ -n "$TG_ID" ]; then
+  for T in "ask 0 18" "report 0 6"; do
+    set -- $T
+    yc serverless trigger get --name cabinet-$1 >/dev/null 2>&1 || yc serverless trigger create timer --name cabinet-$1 \
+      --cron-expression "$2 $3 ? * * *" --payload "$1" --invoke-function-id $FN_ID \
+      --invoke-function-service-account-id $SA_ID >/dev/null
+  done
+  echo "Таймеры бота: есть"
+fi

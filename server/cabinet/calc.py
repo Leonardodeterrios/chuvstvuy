@@ -67,7 +67,7 @@ def compute(month, raw, users, pay, today):
 
     def acc(uid):
         return out.setdefault(uid, {"n": 0, "min": 0, "male": 0, "clients": set(), "days": set(), "earn": 0.0,
-                                    "periods": defaultdict(float), "parts": defaultdict(float), "cnt": defaultdict(int)})
+                                    "periods": defaultdict(float), "byday": defaultdict(float), "parts": defaultdict(float), "cnt": defaultdict(int)})
 
     # --- мастера: записи DIKIDI ---
     for br, rows in (raw.get("dikidi") or {}).items():
@@ -95,6 +95,7 @@ def compute(month, raw, users, pay, today):
             a["days"].add(day)
             a["earn"] += money
             a["periods"][period_of(day)] += money
+            a["byday"][day] += money
             a["parts"]["Сеансы с мужчинами" if male else "Сеансы с девушками"] += money
             a["cnt"]["Сеансы с мужчинами" if male else "Сеансы с девушками"] += 1
 
@@ -122,6 +123,7 @@ def compute(month, raw, users, pay, today):
         a["min"] += t  # для администратора: выручка в смены
         a["earn"] += shift + kpi
         a["periods"][period_of(day)] += shift + kpi
+        a["byday"][day] += shift + kpi
         a["parts"]["Смены"] += shift
         a["cnt"]["Смены"] += 1
         a["parts"]["KPI дня"] += kpi
@@ -137,6 +139,7 @@ def compute(month, raw, users, pay, today):
             a = acc(u["id"])
             a["earn"] += v
             a["periods"][period_of(day)] += v
+            a["byday"][day] += v
             a["parts"]["3% с абонементов"] += v
             a["cnt"]["Абонементов"] += 1
         m = [x for x in first.get((to or "").strip().split(" ")[0].lower(), []) if x["role"] == "master" and "nekrasovka" in x.get("branches", [])]
@@ -145,6 +148,7 @@ def compute(month, raw, users, pay, today):
             a = acc(m[0]["id"])
             a["earn"] += v
             a["periods"][period_of(day)] += v
+            a["byday"][day] += v
             a["parts"]["3% с абонементов и сертификатов"] += v
             a["cnt"]["3% с абонементов и сертификатов"] += 1
 
@@ -166,7 +170,7 @@ def compute(month, raw, users, pay, today):
                      ["Клиентов", str(len(cl))], ["Постоянных", f"{round(100 * back / len(cl)) if cl else 0}%", "были у вас раньше"],
                      ["Мужчин", str(a["male"])]]
         parts = [[f"{k}, {a['cnt'][k]}" if a["cnt"].get(k) else k, round(v)] for k, v in a["parts"].items() if v]
-        res[uid] = {"cards": cards, "earn": round(a["earn"]), "periods": {k: round(v) for k, v in a["periods"].items()},
+        res[uid] = {"cards": cards, "earn": round(a["earn"]), "periods": {k: round(v) for k, v in a["periods"].items()}, "days": {k: round(v) for k, v in sorted(a["byday"].items())},
                     "proj": round(proj / 100) * 100 if proj else None,
                     "proj_hint": f"Ещё 2 рабочих дня дадут около {fmt_rub(round(per_day * 2 / 100) * 100)}" if per_day and today[:7] == month else "",
                     "parts": parts, "clients": sorted(a["clients"])}

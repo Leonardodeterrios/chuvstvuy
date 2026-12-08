@@ -16,6 +16,9 @@
   income/<YYYY-MM>.json    {"updated", "days": {"<YYYY-MM-DD>": {"<филиал>": сумма}}}  доходы из DIKIDI и таблиц
   payroll/<YYYY-MM>-<a|b>.json  {"by", "at", "amounts": {"<uid>": сумма}}  подтверждённая зарплата за период:
                     a: с 3 по 16 число (выплата 17-го), b: с 17 числа по 2 число следующего месяца (выплата 3-го)
+  paydays/<YYYY-MM>.json  {"<YYYY-MM-DD>": {"by", "at", "amounts": {"<uid>": сумма}}}  зарплата, подтверждённая за день
+                    (не обязательно: управляющая может подтверждать по дням, тогда сумма за период собирается из них)
+  users.json → tg   id чата в Telegram-боте (сотрудник сам поделился номером)
 
 Переменные окружения: SECRET (ключ подписи, из Lockbox), STORE (путь монтирования), ORIGIN (адрес сайта для CORS).
 """
@@ -28,6 +31,7 @@ import re
 import secrets
 import time
 
+import bot
 import calc
 
 SECRET = os.environ.get("SECRET", "").encode()
@@ -190,6 +194,17 @@ def payroll_for(uid=None):
     return res
 
 
+def paydays_for(uid=None):
+    res = {}
+    for m in month_keys():
+        for d, v in load(f"paydays/{m}.json", {}).items():
+            am = v.get("amounts", {})
+            am = am if uid is None else ({uid: am[uid]} if uid in am else {})
+            if am:
+                res[d] = {"at": v.get("at"), "by": v.get("by"), "amounts": am}
+    return res
+
+
 def prev_month(m):
     y, mo = int(m[:4]), int(m[5:7])
     return f"{y}-{mo - 1:02d}" if mo > 1 else f"{y - 1}-12"
@@ -222,6 +237,12 @@ def route(event):
         body = json.loads(base64.b64decode(event["body"]).decode() if event.get("isBase64Encoded") else (event.get("body") or "{}"))
     except Exception:
         body = {}
+
+    if path == "/tg" and method == "POST":
+        ok, _ = bot.secret_ok({k.lower(): v for k, v in (event.get("headers") or {}).items()}.get("x-telegram-bot-api-secret-token"), SECRET)
+        if ok:
+            bot.handle_update(body, BOT_CTX)
+        return {"statusCode": 200, "body": "ok"}
 
     if path in ("/login", "/setpin") and method == "POST":
         phone, pin = norm_phone(body.get("phone")), str(body.get("pin", ""))
@@ -290,9 +311,9 @@ def route(event):
         st = load("settings.json", {})
         if me["role"] in STAFF_VIEW:
             return out(event, 200, {"user": public(me), "stats": stats_for(), "people": [public(u) for u in users()],
-                                    "settings": st, "payroll": payroll_for()})
+                                    "settings": st, "payroll": payroll_for(), "paydays": paydays_for()})
         return out(event, 200, {"user": public(me), "stats": stats_for(me["id"]), "rules": st.get("rules", ""),
-                                "pay": st.get("pay_text", ""), "payroll": payroll_for(me["id"])})
+                                "pay": st.get("pay_text", ""), "payroll": payroll_for(me["id"]), "paydays": paydays_for(me["id"])})
 
     if me["role"] in STAFF_VIEW:
         if path == "/view" and method == "GET":
@@ -303,7 +324,7 @@ def route(event):
                 return out(event, 403, {"error": "Этот кабинет открыть нельзя"})
             st = load("settings.json", {})
             return out(event, 200, {"user": public(u), "stats": stats_for(u["id"]), "rules": st.get("rules", ""),
-                                    "pay": st.get("pay_text", ""), "payroll": payroll_for(u["id"]), "view": True})
+                                    "pay": st.get("pay_text", ""), "payroll": payroll_for(u["id"]), "paydays": paydays_for(u["id"]), "view": True})
         if path == "/expenses" and method == "POST":
             day = str(body.get("date", ""))
             if not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
@@ -336,6 +357,26 @@ def route(event):
                     except (TypeError, ValueError):
                         return out(event, 400, {"error": "Суммы должны быть числами"})
             save(f"payroll/{period}.json", {"by": me["name"], "at": msk(), "amounts": am})
+            return out(event, 200, {"ok": True})
+        if path == "/payroll/day" and method == "POST":
+            # подтверждение за один день (по желанию); пустые amounts снимают подтверждение
+            day = str(body.get("date", ""))
+            if not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
+                return out(event, 400, {"error": "Дата: ГГГГ-ММ-ДД"})
+            ids = {u["id"] for u in users()}
+            am = {}
+            for k, v in (body.get("amounts") or {}).items():
+                if k in ids:
+                    try:
+                        am[k] = round(float(v))
+                    except (TypeError, ValueError):
+                        return out(event, 400, {"error": "Суммы должны быть числами"})
+            pd = load(f"paydays/{day[:7]}.json", {})
+            if am:
+                pd[day] = {"by": me["name"], "at": msk(), "amounts": am}
+            else:
+                pd.pop(day, None)
+            save(f"paydays/{day[:7]}.json", pd)
             return out(event, 200, {"ok": True})
 
     if me["role"] != "owner":
@@ -392,6 +433,13 @@ def route(event):
     if path == "/admin/ingest-key" and method == "POST":
         return out(event, 200, {"key": sign({"t": "i", "exp": time.time() + 400 * 86400})})
 
+    if path == "/admin/tg-setup" and method == "POST":
+        # привязка бота к адресу шлюза; токен знает только функция
+        host = (event.get("headers") or {}).get("Host") or (event.get("headers") or {}).get("host") or ""
+        r = tg_setup(f"https://{host}/tg") if host else {}
+        linked = [u["name"] for u in users() if u.get("tg")]
+        return out(event, 200, {"ok": bool(r.get("ok")), "bot": bool(bot.TOKEN), "linked": linked})
+
     if path == "/admin/recompute" and method == "POST":
         return out(event, 200, {"people": recompute(str(body.get("month") or month_keys()[0]))})
 
@@ -418,11 +466,24 @@ def route(event):
 def handler(event, context):
     if not SECRET:
         return {"statusCode": 500, "body": "SECRET not set"}
+    if event.get("messages"):  # таймер: payload "ask" (вечерний вопрос о расходах) или "report" (утренний отчёт)
+        for m in event["messages"]:
+            bot.timer(((m.get("details") or {}).get("payload") or "").strip(), BOT_CTX)
+        return {"statusCode": 200, "body": "ok"}
     try:
         return route(event)
     except Exception as ex:  # без подробностей наружу
         print("error", repr(ex))
         return out(event, 500, {"error": "Ошибка сервера"})
+
+
+BOT_CTX = {"load": load, "save": save, "ph_key": ph_key, "norm_phone": norm_phone, "msk": msk}
+
+
+def tg_setup(url):
+    """Из Cloud Shell: привязать бота к адресу <шлюз>/tg с секретом, который знает только функция."""
+    _, good = bot.secret_ok("", SECRET)
+    return bot.api("setWebhook", url=url, secret_token=good, allowed_updates=["message"])
 
 
 def bootstrap(name, phone, uid="owner", role="owner"):

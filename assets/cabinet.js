@@ -53,11 +53,28 @@
     var m = per.slice(0, 7), mi = +m.slice(5) - 1;
     return per.slice(8) === "a" ? "17 " + MON[mi] : "3 " + MON[+addMonth(m, 1).slice(5) - 1];
   }
+  function periodDates(per) {
+    var m = per.slice(0, 7), a = per.slice(8) === "a", res = [], d = new Date(m + "-" + (a ? "03" : "17") + "T00:00:00Z");
+    var end = a ? m + "-16" : addMonth(m, 1) + "-02";
+    while (d.toISOString().slice(0, 10) <= end) { res.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 1); }
+    return res;
+  }
+  function yesterday() { var d = new Date(today() + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
+  // заработок за день: подтверждённый управляющей, иначе по расчёту
+  function dayCalc(data, uid, d) { var s = (data.stats || {})[d.slice(0, 7)]; var v = s && (s.masters || {})[uid]; return v && v.days ? v.days[d] : undefined; }
+  function dayConf(data, uid, d) { var c = (data.paydays || {})[d]; return c ? (c.amounts || {})[uid] : undefined; }
+  function dayVal(data, uid, d) { var c = dayConf(data, uid, d); return c != null ? c : dayCalc(data, uid, d); }
   function estimate(data, uid, per) {
-    var v = null;
-    Object.keys(data.stats || {}).forEach(function (m) {
-      var s = ((data.stats[m].masters || {})[uid] || {}).periods || {};
-      if (s[per] != null) v = s[per];
+    var v = null, byDay = false;
+    periodDates(per).forEach(function (d) {
+      var s = (data.stats || {})[d.slice(0, 7)], x = s && (s.masters || {})[uid];
+      if (x && x.days) byDay = true;
+      var dv = dayVal(data, uid, d); if (dv != null) v = (v || 0) + dv;
+    });
+    if (byDay || v != null) return v;
+    Object.keys(data.stats || {}).forEach(function (m) {  // старый расчёт без дней
+      var p = ((data.stats[m].masters || {})[uid] || {}).periods || {};
+      if (p[per] != null) v = p[per];
     });
     return v;
   }
@@ -145,6 +162,16 @@
       $(".cb-prog").innerHTML = '<div class="cb-goal"><p>Если работать в том же темпе, за ' + esc(monthName(m).split(" ")[0]) + " выйдет около <b>" + rub(s.proj) + '</b></p><div class="cb-bar"><i style="width:' + pct + '%"></i></div>' +
         '<p class="cb-goal-s"><span>' + rub(s.earn) + " сейчас</span><span>" + rub(s.proj) + " прогноз</span></p>" + (s.proj_hint ? '<p class="cb-tip">' + esc(s.proj_hint) + "</p>" : "") + "</div>";
     } else $(".cb-prog").innerHTML = "";
+    var y = yesterday(), ds = periodsNow().reduce(function (a, p) { return a.concat(periodDates(p)); }, []).filter(function (d) { return d <= y && dayVal(data, uid, d) != null; }).sort().reverse();
+    if (est != null) {
+      var upto = periodDates(per).filter(function (d) { return d <= y; }).reduce(function (a, d) { return a + (dayVal(data, uid, d) || 0); }, 0);
+      cards = card("Заработано на вчера, " + dm(y), rub(upto), periodName(per) + ", выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot") + (s && s.earn != null ? card("За " + monthName(m).split(" ")[0] + ", примерно", rub(s.earn)) : "");
+      $(".cb-earn").innerHTML = '<div class="cb-cards">' + cards + "</div>";
+    }
+    $(".cb-days").innerHTML = ds.length ? "<h2>По дням</h2>" + '<ul class="cb-list">' + ds.slice(0, 16).map(function (d) {
+      var ok = dayConf(data, uid, d) != null;
+      return "<li><span>" + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "примерно") + "</small></span><b>" + rub(dayVal(data, uid, d)) + "</b></li>";
+    }).join("") + "</ul>" : "";
     $(".cb-parts").innerHTML = s && s.parts && s.parts.length ? "<h2>Из чего складывается за месяц</h2>" + list(s.parts.map(function (p) { return [p[0], rub(p[1])]; })) : "";
     var keys = Object.keys(conf).sort().reverse().filter(function (k) { return conf[k].amounts[uid] != null; });
     $(".cb-conf").innerHTML = keys.length ? "<h2>Подтверждено управляющей</h2>" + list(keys.map(function (k) { return [periodName(k), rub(conf[k].amounts[uid])]; })) : "";
@@ -215,6 +242,7 @@
 
   // ---------- зарплата: проверка и подтверждение ----------
   function renderSalary(data) {
+    renderDay(data);
     var people = (data.people || []).filter(function (p) { return p.role === "master" || p.role === "admin"; });
     var pers = periodsNow().reverse(); // сначала прошедший период: его проверяют к выплате
     switcher($(".cb-sal-m"), pers.map(function (p) { return [p, periodName(p) + ", выплата " + payDay(p)]; }), function (per) {
@@ -232,6 +260,28 @@
         }).catch(function (e) { $(".cb-sal-err").textContent = e.message; });
       };
     });
+  }
+
+  function renderDay(data) {
+    var people = (data.people || []).filter(function (p) { return p.role === "master" || p.role === "admin"; }), inp = $("#cb-day-d");
+    if (!inp) return;
+    if (!inp.value) inp.value = yesterday();
+    function fill() {
+      var d = inp.value, c = (data.paydays || {})[d] || {};
+      var rows = people.filter(function (p) { return dayVal(data, p.id, d) != null; });
+      $(".cb-day").innerHTML = rows.length ? '<div class="cb-scroll"><table class="cb-tbl"><tr><th>Сотрудник</th><th>По расчёту</th><th>За день</th></tr>' + rows.map(function (p) {
+        var calc = dayCalc(data, p.id, d), cf = dayConf(data, p.id, d);
+        return '<tr data-id="' + esc(p.id) + '"><td>' + esc(p.name) + "</td><td>" + (calc == null ? "" : rub(calc)) + '</td><td><input class="c-in-f cb-day-in" inputmode="numeric" value="' + esc(cf != null ? cf : (calc != null ? calc : "")) + '"></td></tr>';
+      }).join("") + "</table></div>" + (c.at ? '<p class="mr-upd">День проверен ' + esc(c.at) + (c.by ? ", " + esc(c.by) : "") + ".</p>" : "") : '<p class="c-hint">За этот день записей нет.</p>';
+      $(".cb-day-ok").hidden = !rows.length;
+    }
+    inp.onchange = fill; fill();
+    $(".cb-day-ok").onclick = function () {
+      var am = {}; $$(".cb-day tr[data-id]").forEach(function (tr) { var v = $(".cb-day-in", tr).value.replace(/\s/g, ""); if (v !== "") am[tr.dataset.id] = v; });
+      api("/payroll/day", "POST", { date: inp.value, amounts: am }).then(function () {
+        return api("/me").then(function (j) { state.data = j; renderSalary(j); $(".cb-day-err").textContent = "День подтверждён."; });
+      }).catch(function (e) { $(".cb-day-err").textContent = e.message; });
+    };
   }
 
   // ---------- команда ----------
@@ -388,12 +438,18 @@
         : { cards: [["Сеансов", String(39 - i * 3)], ["Часов массажа", String(42 - i * 3)], ["Загрузка смен", (78 - i * 5) + "%"], ["Клиентов", String(33 - i * 2)], ["Вернулись", (48 - i * 4) + "%"], ["Мужчин", String(5 - i % 3)]],
           earn: earn, periods: pp, proj: Math.round(earn * 31 / 8 / 100) * 100, proj_hint: "Ещё 2 смены дадут около 8 000 ₽ (тестовая цифра)",
           parts: [["Сеансы (тест)", 30000], ["Доплаты (тест)", 5000]] };
+      var dd = {}, y = yesterday();
+      per.forEach(function (q) { periodDates(q).forEach(function (d, k) { if (d <= y && k % 3 !== 2) dd[d] = 4400 - i * 300 + (k % 2) * 1100; }); });
+      st[p.id].days = dd;
     });
     var pr = {}; pr[per[1]] = { at: "03.12.2026 12:10", by: "Мария", amounts: { d1: 31200 } };
-    var data = { user: me, stats: { "2026-12": { updated: "08.12.2026 03:00", masters: st } }, people: [me].concat(people),
+    var data = { user: me, stats: {}, people: [me].concat(people),
       pay: "Здесь будет описание, как считается заработок.",
       rules: "# Тестовые правила\n\nСтандарты работы, как встречать клиента, как просить отзыв.\n\n- Пункт один\n- Пункт два",
-      settings: { pay_text: "Формула зарплаты.", rules: "# Тестовые правила\n\nТекст правил." }, payroll: pr };
+      settings: { pay_text: "Формула зарплаты.", rules: "# Тестовые правила\n\nТекст правил." }, payroll: pr, paydays: {} };
+    data.stats[yesterday().slice(0, 7)] = { updated: "тест", masters: st };
+    if (today().slice(0, 7) !== yesterday().slice(0, 7)) data.stats[today().slice(0, 7)] = { updated: "тест", masters: st };
+    data.paydays[yesterday()] = { at: "тест", by: "Мария", amounts: { d1: 5000 } };
     screenCabinet(data);
     var note = document.createElement("p"); note.className = "cb-demo"; note.textContent = "Демо на тестовых цифрах. Настоящие данные появятся после первой ночной загрузки.";
     $(".cb-top").after(note);

@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "44"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "45"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -424,6 +424,7 @@ def master_page():
   <section class="cb-p" data-p="pay" hidden>
     <div class="cb-earn"></div>
     <div class="cb-prog"></div>
+    <div class="cb-days"></div>
     <div class="cb-parts"></div>
     <div class="cb-conf"></div>
     <div class="cb-text cb-paytext"></div>
@@ -453,6 +454,13 @@ def master_page():
     <div class="cb-sal"></div>
     <p class="mk-err cb-sal-err" role="alert"></p>
     <button type="button" class="btn lamp cb-sal-ok">Подтвердить зарплату</button>
+    <h2>Проверить один день</h2>
+    <p class="c-hint">По желанию. Подтверждённые дни сотрудники видят как точные, а сумма за период собирается из них сама.</p>
+    <label class="c-l" for="cb-day-d">Дата</label>
+    <input id="cb-day-d" class="c-in-f" type="date">
+    <div class="cb-day"></div>
+    <p class="mk-err cb-day-err" role="alert"></p>
+    <button type="button" class="btn line cb-day-ok">Подтвердить день</button>
   </section>
 
   <section class="cb-p" data-p="team" hidden>
