@@ -205,6 +205,17 @@ def paydays_for(uid=None):
     return res
 
 
+def history_for(uid, n=12):
+    """Заработок по месяцам за последний год (кроме текущего и прошлого, они в stats)."""
+    m, res = month_keys()[1], {}
+    for _ in range(n):
+        m = prev_month(m)
+        v = (load(f"stats/{m}.json", {}).get("masters") or {}).get(uid)
+        if v and v.get("earn") is not None:
+            res[m] = {"earn": v["earn"], "n": next((c[1] for c in v.get("cards", []) if c[0] in ("Сеансов", "Смен")), "")}
+    return res
+
+
 def pay_text_for(u, text):
     """Каждый видит только свой расчёт: раздел «# Мастера» только мастерам, «# Администраторы» только администраторам,
     остальные разделы всем. Строки про Некрасовку только тем, кто работает в Некрасовке."""
@@ -327,7 +338,7 @@ def route(event):
             return out(event, 200, {"user": public(me), "stats": stats_for(), "people": [public(u) for u in users()],
                                     "settings": st, "payroll": payroll_for(), "paydays": paydays_for()})
         return out(event, 200, {"user": public(me), "stats": stats_for(me["id"]), "rules": st.get("rules", ""),
-                                "pay": pay_text_for(me, st.get("pay_text", "")), "payroll": payroll_for(me["id"]), "paydays": paydays_for(me["id"])})
+                                "pay": pay_text_for(me, st.get("pay_text", "")), "payroll": payroll_for(me["id"]), "paydays": paydays_for(me["id"]), "history": history_for(me["id"])})
 
     if me["role"] in STAFF_VIEW:
         if path == "/view" and method == "GET":
@@ -338,7 +349,7 @@ def route(event):
                 return out(event, 403, {"error": "Этот кабинет открыть нельзя"})
             st = load("settings.json", {})
             return out(event, 200, {"user": public(u), "stats": stats_for(u["id"]), "rules": st.get("rules", ""),
-                                    "pay": pay_text_for(u, st.get("pay_text", "")), "payroll": payroll_for(u["id"]), "paydays": paydays_for(u["id"]), "view": True})
+                                    "pay": pay_text_for(u, st.get("pay_text", "")), "payroll": payroll_for(u["id"]), "paydays": paydays_for(u["id"]), "history": history_for(u["id"]), "view": True})
         if path == "/expenses" and method == "POST":
             day = str(body.get("date", ""))
             if not re.fullmatch(r"20\d\d-\d\d-\d\d", day):

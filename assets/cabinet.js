@@ -173,6 +173,13 @@
       return "<li><span>" + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "примерно") + "</small></span><b>" + rub(dayVal(data, uid, d)) + "</b></li>";
     }).join("") + "</ul>" : "";
     $(".cb-parts").innerHTML = s && s.parts && s.parts.length ? "<h2>Из чего складывается за месяц</h2>" + list(s.parts.map(function (p) { return [p[0], rub(p[1])]; })) : "";
+    var hist = [];
+    ms.forEach(function (k) { var x = (data.stats[k].masters || {})[uid]; if (k !== m && x && x.earn != null) hist.push([k, x.earn, (x.cards || []).filter(function (c) { return c[0] === "Сеансов" || c[0] === "Смен"; }).map(function (c) { return c[0].toLowerCase() + " " + c[1]; })[0] || ""]); });
+    Object.keys(data.history || {}).forEach(function (k) { var x = data.history[k]; hist.push([k, x.earn, x.n ? "сеансов " + x.n : ""]); });
+    hist.sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
+    $(".cb-hist").innerHTML = hist.length ? "<h2>Прошлые месяцы</h2>" + '<ul class="cb-list">' + hist.map(function (h) {
+      return "<li><span>" + esc(monthName(h[0])) + (h[2] ? "<small>" + esc(h[2]) + "</small>" : "") + "</span><b>" + rub(h[1]) + "</b></li>";
+    }).join("") + "</ul>" : "";
     var keys = Object.keys(conf).sort().reverse().filter(function (k) { return conf[k].amounts[uid] != null; });
     $(".cb-conf").innerHTML = keys.length ? "<h2>Подтверждено управляющей</h2>" + list(keys.map(function (k) { return [periodName(k), rub(conf[k].amounts[uid])]; })) : "";
   }
