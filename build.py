@@ -34,7 +34,7 @@ def metrika():
     return f"""<script>window.METRIKA_ID={mid};(function(m,e,t,r,i,k,a){{m[i]=m[i]||function(){{(m[i].a=m[i].a||[]).push(arguments)}};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)}})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym({mid},"init",{{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true}});</script>"""
 
 
-def head(title, desc, path, pre, extra=""):
+def head(title, desc, path, pre, extra="", home=False):
     return f"""<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -51,7 +51,7 @@ def head(title, desc, path, pre, extra=""):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Onest:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
-<script>(function(d){{d.className+=" js";try{{if(!sessionStorage.getItem("cv_seen"))d.className+=" loading"}}catch(_){{}}}})(document.documentElement)</script>
+<script>(function(d){{d.className+=" js";try{{if(!sessionStorage.getItem("cv_seen"))d.className+=" loading"}}catch(_){{{'d.className+=" loading"' if home else ''}}}}})(document.documentElement)</script>
 {extra}{metrika()}
 </head>
 """
@@ -184,7 +184,7 @@ def home():
         for i, b in enumerate(B))
     title = "Массаж в Реутове, Люберцах и Некрасовке — любой массаж по одной цене | Чувствуй"
     desc = "Центры массажа «Чувствуй»: любой массаж по единой цене филиала, сеансы 30, 50 и 100 минут. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Подарочные сертификаты."
-    return head(title, desc, "/", "") + "<body class=\"home\">\n" + loader() + header("", cta_href=f"tel:{S['phone']}", cta_goal="call", cta_text="Позвонить") + f"""<main class="choose" id="choose">
+    return head(title, desc, "/", "", home=True) + "<body class=\"home\">\n" + loader() + header("", cta_href=f"tel:{S['phone']}", cta_goal="call", cta_text="Позвонить") + f"""<main class="choose" id="choose">
   <div class="c-head">
     <p class="k">Центры массажа «Чувствуй»</p>
     <h1>Выберите филиал<span class="sr"> центра массажа в Реутове, Люберцах или Некрасовке</span></h1>
