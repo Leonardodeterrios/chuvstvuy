@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "23"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "24"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -90,7 +90,7 @@ def footer(pre, slug=None):
     return f"""<footer class="band dark">
   <div class="wrap">
     <div><a class="flogo" href="{pre}">ЧУВСТВУЙ</a><p>Центры массажа в Реутове, Люберцах и Москве</p></div>
-    <div><p>Филиалы</p><ul>{br}<li><a href="{pre}massazh/">Виды массажа</a></li></ul></div>
+    <div><p>Филиалы</p><ul>{br}</ul><a class="f-more" href="{pre}massazh/">Виды массажа<i aria-hidden="true"></i></a></div>
     <div><p>Администратор</p><ul>
       <li><a href="tel:{S['phone']}" data-goal="call">{S['phone_text']}</a></li>
       <li><a href="{e(S['whatsapp'])}" data-goal="whatsapp">WhatsApp</a></li>{tg}
