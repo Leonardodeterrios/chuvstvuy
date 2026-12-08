@@ -170,6 +170,7 @@ await pg.goto("http://localhost:8765/reutov/")
    - Метрика грузится **только после** «Хорошо» в баннере cookie (`localStorage cv_cookie`: `yes` или `no`). Вебвизор, карта кликов, точный отказ включены.
    - Цели (JavaScript-события, в Метрике заводятся с теми же идентификаторами): все `data-goal` на кнопках (`book_*`, `dikidi_*`, `call`, `write`, `route`, `msg_wa`, `msg_tg`, `msg_max`, `cert_open`, `quiz_open`, `quiz_book`, `quiz_dikidi`, `quiz_self`, `pass_*`, `to_sess`, `to_branch`) и шаги воронок из `app.js`: `quiz_start`, `quiz_q2`…`quiz_q4`, `quiz_done`, `cert_step2`, `cert_step3`, `cert_order` (с параметрами mode, amount), `dikidi_copy`, `cookie_yes`. Функция `goal(name, params)`.
    - В политике ПД (раздел 6 и 9) Метрика уже упомянута.
+   - **Цели заведены в счётчике (08.12.2026)**, все «JS-событие, содержит»: Запись онлайн (DIKIDI) `dikidi`; Написали администратору `msg_`; Звонок `call`; Маршрут `route`; Сертификат: заказ отправлен `cert_order`; Тест пройден `quiz_done`; Абонемент: хотят купить `pass_`. Составные (воронки): «Воронка: сертификат» `cert_open` → `cert_step2` → `cert_step3` → `cert_order`; «Воронка: тест» `quiz_start` → `quiz_q2` → `quiz_q3` → `quiz_q4` → `quiz_done`. Отчёт: Метрика → Цели / Конверсии, вебвизор: Поведение → Вебвизор.
 
 ## 9. Хронология решений (08.12.2026)
 
