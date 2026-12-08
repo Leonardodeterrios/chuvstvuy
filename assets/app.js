@@ -108,10 +108,29 @@ $$('[data-consent]').forEach(cb=>{
   cb.addEventListener('change',sync);sync();
 });
 
-/* цели Метрики: клики по записи, телефону, мессенджерам */
+/* Яндекс Метрика: грузится только после согласия на cookie. Без номера счётчика ничего не происходит */
+const MID=window.METRIKA_ID;
+const goal=(n,p)=>{if(MID&&window.ym)try{ym(MID,'reachGoal',n,p)}catch(_){}};
+const ymLoad=()=>{
+  if(!MID||window.ym)return;
+  (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
+  ym(MID,'init',{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});
+};
+if(MID){
+  let ck='';try{ck=localStorage.getItem('cv_cookie')||''}catch(_){}
+  if(ck==='yes')ymLoad();
+  else if(!ck){
+    const pre=(document.querySelector('link[rel=stylesheet]').getAttribute('href').split('assets/')[0])||'';
+    const bn=document.createElement('div');bn.className='cookie';bn.setAttribute('role','dialog');bn.setAttribute('aria-label','Cookie');
+    bn.innerHTML=`<p>Мы используем cookie и Яндекс Метрику, чтобы делать сайт удобнее. <a href="${pre}privacy/">Подробнее</a></p><div><button type="button" class="btn lamp sm" data-c="yes">Хорошо</button><button type="button" class="btn line sm" data-c="no">Только нужные</button></div>`;
+    document.body.appendChild(bn);requestAnimationFrame(()=>bn.classList.add('on'));
+    bn.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;try{localStorage.setItem('cv_cookie',b.dataset.c)}catch(_){}bn.remove();if(b.dataset.c==='yes'){ymLoad();goal('cookie_yes')}});
+  }
+}
+/* цели: любые элементы с data-goal (запись, телефон, мессенджеры, сертификаты) */
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-goal]');
-  if(a&&window.ym&&window.METRIKA_ID) try{ym(window.METRIKA_ID,'reachGoal',a.dataset.goal)}catch(_){}
+  if(a)goal(a.dataset.goal);
 });
 
 /* шапка темнеет после первого экрана */
@@ -268,6 +287,7 @@ const dkResolve=(card,ids)=>{
 };
 let dkm=null;
 const dkModal=(url,text)=>{
+  goal('dikidi_copy');
   if(!dkm){
     dkm=document.createElement('div');dkm.className='qmodal dkm';dkm.hidden=true;dkm.setAttribute('role','dialog');dkm.setAttribute('aria-modal','true');
     dkm.innerHTML='<div class="qm-in"><button type="button" class="qm-x" aria-label="Закрыть"></button><p class="k">Запись онлайн</p><h3 class="dk-h">Ваш выбор скопирован</h3><p class="dk-t"></p><div class="dk-box"></div><a class="btn lamp dk-go" target="_blank" rel="noopener">Перейти к выбору времени</a><p class="dk-small">Окно записи откроется в новой вкладке.</p></div>';
@@ -394,14 +414,14 @@ $$('.quiz').forEach(qz=>{
   const show=el=>[intro,run,res].forEach(x=>x.hidden=x!==el);
   const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const ask=()=>{
-    const q=Q[step];
+    const q=Q[step];goal(step?`quiz_q${step+1}`:'quiz_start');
     run.innerHTML=`<div class="q-top"><span>Вопрос ${step+1} из ${Q.length}</span>${step?'<button type="button" class="q-back">Назад</button>':''}</div><div class="q-bar"><i style="width:${(step/Q.length)*100}%"></i></div><h3>${esc(q.q)}</h3><div class="q-opts">${q.a.map((a,i)=>`<button type="button" data-i="${i}">${esc(a[0])}</button>`).join('')}</div>`;
     requestAnimationFrame(()=>{const b=run.querySelector('.q-bar i');if(b)b.style.width=((step+.4)/Q.length*100)+'%'});
     run.querySelectorAll('.q-opts button').forEach(b=>b.addEventListener('click',()=>{ans[step]=+b.dataset.i;step++;step<Q.length?ask():result()}));
     const bk=run.querySelector('.q-back');if(bk)bk.addEventListener('click',()=>{step--;ask()});
   };
   const result=()=>{
-    const sc={};
+    goal('quiz_done');const sc={};
     for(let i=0;i<3;i++)Object.entries(Q[i].a[ans[i]][1]).forEach(([k,v])=>sc[k]=(sc[k]||0)+v);
     const mins=Q[3].a[ans[3]][1],m=CV.menu[mins];
     const ok=Object.keys(sc).filter(k=>m.ids.includes(k)).sort((a,b)=>sc[b]-sc[a]);
@@ -513,10 +533,10 @@ if(cm&&CD){
   f.querySelector('.st-m').addEventListener('click',()=>{if(count>1){count--;render()}});
   f.querySelector('.st-p').addEventListener('click',()=>{if(count<CD.maxCount){count++;render()}});
   [amt,to,msg].forEach(x=>x.addEventListener('input',render));
-  next.addEventListener('click',()=>{if(check(step))show(step+1)});
+  next.addEventListener('click',()=>{if(check(step)){show(step+1);goal(`cert_step${step+1}`)}});
   back.addEventListener('click',()=>show(step-1));
   f.addEventListener('submit',e=>{
-    e.preventDefault();if(!check(2))return;
+    e.preventDefault();if(!check(2))return;goal('cert_order',{mode,amount:total()});
     const order={branch:CD.branch,mode,amount:total(),what:what(),term:until(),to:to.value.trim(),msg:msg.value.trim(),name:nm.value.trim(),phone:ph.value.trim(),email:ml.value.trim()};
     if(CD.pay){/* сюда подключится сервер оплаты: POST заказа, ответ с ссылкой на оплату */return}
     const t=`Здравствуйте! Хочу купить подарочный сертификат в филиале ${order.branch}: ${order.what}${mode==='proc'?` (${rub(order.amount)})`:''}, срок действия: ${order.term}.`+

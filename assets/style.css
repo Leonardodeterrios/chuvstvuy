@@ -591,3 +591,9 @@ body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;ma
 .ms-note{margin:14px 0 0;font-size:13px;color:var(--soft)}.ms-note:empty{display:none}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));width:max-content;transform:translate(-50%,30px);opacity:0;z-index:200;max-width:min(92vw,420px);padding:14px 18px;border-radius:16px;background:var(--ink);color:var(--milk);font-size:14.5px;line-height:1.35;box-shadow:0 18px 40px -16px rgba(0,0,0,.6);transition:opacity .3s,transform .3s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+/* баннер cookie */
+.cookie{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:150;width:min(560px,calc(100% - 24px));transform:translate(-50%,20px);opacity:0;transition:opacity .4s,transform .4s;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;background:var(--ink);color:var(--milk);box-shadow:0 20px 50px -20px rgba(0,0,0,.7);font-size:14px;line-height:1.4}
+.cookie.on{opacity:1;transform:translate(-50%,0)}
+.cookie p{margin:0;flex:1}.cookie a{color:var(--lamp)}
+.cookie div{display:flex;gap:8px;flex:none}
+@media(max-width:600px){.cookie{flex-direction:column;align-items:stretch;bottom:calc(84px + env(safe-area-inset-bottom))}.cookie div .btn{flex:1}}
