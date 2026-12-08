@@ -179,6 +179,15 @@ if(gal){
   gal.querySelector('.prev').addEventListener('click',()=>go(cur()-1));
   gal.querySelector('.next').addEventListener('click',()=>go(cur()+1));
   sl.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(cur()+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(cur()-1)}});
+  /* фото листаются сами, пока человек не тронул листалку */
+  let auto=null;
+  const stop=()=>{gal.classList.add('touched');clearInterval(auto);auto=null};
+  if(!reduce&&slides.length>1){
+    const start=()=>{auto=setInterval(()=>{if(!document.hidden&&scrollY<gal.offsetHeight)go(cur()+1)},4000)};
+    html.classList.contains('ready')?start():addEventListener('cv:ready',start,{once:true});
+  }
+  ['pointerdown','wheel','keydown'].forEach(t=>gal.addEventListener(t,e=>{if(!e.target.closest('.in a'))stop()},{passive:true}));
+  sl.addEventListener('touchstart',stop,{passive:true});
   /* на компьютере листаем мышью: тянем фото */
   let down=null;
   sl.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){down={x:e.clientX,l:sl.scrollLeft};sl.style.scrollSnapType='none'}});

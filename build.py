@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "14"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "15"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -348,7 +348,7 @@ def branch_menu(b):
     <div class="slides" style="view-transition-name:ph-{b['slug']}" tabindex="0">{slides}</div>
     <div class="in">
       <a class="crumb" href="{pre}">← Все филиалы</a>
-      <p class="gal-k"><span>Как у нас внутри</span><span class="cnt"><b>1</b> / {n}</span></p>
+      <p class="gal-k"><span>Как у нас внутри</span><span class="cnt"><b>1</b> / {n}</span><span class="gal-hint">листайте фото<i aria-hidden="true"></i><i aria-hidden="true"></i></span></p>
       <h1>{e(b['h1'])}</h1>
       <ul class="facts">{''.join(facts)}</ul>
       <div class="row">
@@ -359,15 +359,6 @@ def branch_menu(b):
       </div>
     </div>
     <div class="gal-nav"><button type="button" class="prev" aria-label="Предыдущее фото"></button><div class="dots">{dots}</div><button type="button" class="next" aria-label="Следующее фото"></button></div>
-  </section>
-
-  <section class="band" id="kinds">
-    <div class="wrap">
-      <p class="k">Виды массажа</p>
-      <h2 class="h">Любой массаж по одной цене</h2>
-      <p class="lead">Цена зависит только от длительности. Технику выбираете сами, мастер подскажет на месте.</p>
-      <ul class="svc">{services_list()}</ul>
-    </div>
   </section>
 
   <section class="band dark" id="sess">
