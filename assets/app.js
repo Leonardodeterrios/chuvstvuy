@@ -2,7 +2,8 @@
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 
-/* живая вода на экране загрузки: картинка течёт, преломляется, блики как свет сквозь воду, рябь от касания */
+/* экран загрузки: фото проявляется из размытия по мере загрузки, камера медленно подъезжает, касание даёт тёплый свет, как от свечи */
+let LP=0;
 function water(box){
   if(!box)return;
   const im=box.querySelector('img');
@@ -12,26 +13,23 @@ function water(box){
   const cv=document.createElement('canvas');box.prepend(cv);
   const gl=cv.getContext('webgl',{antialias:false});if(!gl){cv.remove();return}
   const VS='attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
-  const FS=`precision mediump float;varying vec2 v;uniform sampler2D tx;uniform vec2 res,img,m,f;uniform float t,p;
-float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
-float fbm(vec2 q){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(q);q=q*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+  const FS=`precision mediump float;varying vec2 v;uniform sampler2D tx;uniform vec2 res,img,m,f;uniform float t,p,b;
+vec3 at(vec2 c){return texture2D(tx,c).rgb;}
 void main(){
   vec2 uv=vec2(v.x,1.-v.y);float ra=res.x/res.y,ia=img.x/img.y;
   vec2 sc=ra>ia?vec2(1.,ia/ra):vec2(ra/ia,1.);
-  float T=t*.07;
-  vec2 q=uv*vec2(ra,1.)*2.4;
-  vec2 w=vec2(fbm(q+vec2(T,-T*.6)),fbm(q+vec2(5.2,1.3)-T*.8));
-  vec2 off=(w-.5)*.018;
-  vec2 d=uv-m;d.x*=ra;float dl=length(d);
-  float rip=sin(dl*38.-t*4.2)*exp(-dl*4.5)*p;
-  off+=normalize(d+1e-4)*rip*.014;
-  vec2 c=((uv-.5)*(.94+.02*sin(t*.13))+.5)*sc+(1.-sc)*f+vec2(sin(t*.045),cos(t*.037))*.008+off;
-  vec3 col=vec3(texture2D(tx,c+off*.15).r,texture2D(tx,c).g,texture2D(tx,c-off*.15).b);
-  float k=fbm(q*1.7+w*2.6+vec2(-T*1.6,T));
-  float caus=pow(smoothstep(.5,.82,k),3.);
-  col+=vec3(1.,.95,.85)*caus*.06+vec3(1.)*max(rip,0.)*.08;
-  col*=.92+.14*fbm(q*.7-vec2(T*1.4,0.));
+  float z=1.-.1*(1.-exp(-t*.55))-.004*t;
+  vec2 c=((uv-.5)*z+.5)*sc+(1.-sc)*f;
+  vec3 col=at(c);
+  if(b>.002){
+    float r=b*.018;vec3 s=col;
+    for(int i=0;i<12;i++){float a=float(i)*2.39996;float k=sqrt((float(i)+.5)/12.);s+=at(c+vec2(cos(a),sin(a)*ra)*r*k*sc);}
+    col=s/13.;
+  }
+  vec2 d=uv-m;d.x*=ra;
+  float g=exp(-dot(d,d)*6.);
+  col+=vec3(1.,.76,.48)*g*p*.55;
+  col=mix(col,col*vec3(1.06,.98,.9),g*p*.5);
   gl_FragColor=vec4(col,1.);
 }`;
   const sh=(ty,src)=>{const o=gl.createShader(ty);gl.shaderSource(o,src);gl.compileShader(o);return o};
@@ -43,7 +41,7 @@ void main(){
   const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
   [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  const U=k=>gl.getUniformLocation(pr,k),u={res:U('res'),img:U('img'),m:U('m'),f:U('f'),t:U('t'),p:U('p')};
+  const U=k=>gl.getUniformLocation(pr,k),u={res:U('res'),img:U('img'),m:U('m'),f:U('f'),t:U('t'),p:U('p'),b:U('b')};
   const fx=+(box.dataset.fx||.5),fy=+(box.dataset.fy||.5);
   let ok=false,alive=true,mx=.5,my=.5,tx=.5,ty=.5,pw=0,tp=0;
   const load=()=>{try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.uniform2f(u.img,im.naturalWidth,im.naturalHeight);ok=true;box.classList.add('gl');cv.classList.add('on')}catch(_){cv.remove();alive=false}};
@@ -51,16 +49,17 @@ void main(){
   const fit=()=>{const k=Math.min(devicePixelRatio||1,1);cv.width=Math.round(innerWidth*k);cv.height=Math.round(innerHeight*k);gl.viewport(0,0,cv.width,cv.height)};
   addEventListener('resize',fit);fit();
   const pos=e=>[e.clientX/innerWidth,e.clientY/innerHeight];
-  ld.addEventListener('pointermove',e=>{[tx,ty]=pos(e);tp=.8});
-  ld.addEventListener('pointerdown',e=>{[tx,ty]=pos(e);mx=tx;my=ty;pw=1.6;tp=0});
+  ld.addEventListener('pointermove',e=>{[tx,ty]=pos(e);tp=1});
+  ld.addEventListener('pointerdown',e=>{[tx,ty]=pos(e);mx=tx;my=ty;tp=1});
+  ld.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')tp=0});
+  ld.addEventListener('pointerleave',()=>tp=0);
   const t0=performance.now();
-  setTimeout(()=>{if(pw<.2){mx=tx=.5;my=ty=.42;pw=1.2}},600);
   const draw=()=>{
     if(!alive||!ld.isConnected)return;
     if(ok){
-      mx+=(tx-mx)*.07;my+=(ty-my)*.07;pw+=(tp-pw)*.025;
+      mx+=(tx-mx)*.12;my+=(ty-my)*.12;pw+=(tp-pw)*.06;
       gl.uniform2f(u.res,cv.width,cv.height);gl.uniform2f(u.m,mx,my);gl.uniform2f(u.f,fx,fy);
-      gl.uniform1f(u.t,(performance.now()-t0)/1000);gl.uniform1f(u.p,pw);
+      gl.uniform1f(u.t,(performance.now()-t0)/1000);gl.uniform1f(u.p,pw);gl.uniform1f(u.b,1.-LP);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     }
     requestAnimationFrame(draw);
@@ -86,7 +85,7 @@ if(ld&&html.classList.contains('loading')){
     const time=Math.min(1,el/MIN);
     let goal=el>MAX?1:Math.min(real,time);
     shown+=(goal-shown)*.09;if(goal===1&&shown>.995)shown=1;
-    bar.style.setProperty('--p',shown.toFixed(4));
+    bar.style.setProperty('--p',shown.toFixed(4));LP=shown;ld.style.setProperty('--lp',shown.toFixed(3));
     if(shown<1)return requestAnimationFrame(step);
     setTimeout(()=>{
       ld.classList.add('out');ready();
@@ -140,7 +139,7 @@ $$('.liquid').forEach(el=>{
   const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
   [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  const U=n=>gl.getUniformLocation(pr,n),u={res:U('res'),img:U('img'),m:U('m'),f:U('f'),t:U('t'),p:U('p')};
+  const U=n=>gl.getUniformLocation(pr,n),u={res:U('res'),img:U('img'),m:U('m'),f:U('f'),t:U('t'),p:U('p'),b:U('b')};
   const fx=+((innerWidth<=700&&el.dataset.fxm)||el.dataset.fx||.5),fy=+(el.dataset.fy||.5);
   let ready=false,vis=true,mx=.5,my=.5,tx=.5,ty=.5,p=0,tp=0;
   const load=()=>{try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.uniform2f(u.img,im.naturalWidth,im.naturalHeight);ready=true;cv.classList.add('on')}catch(_){cv.remove()}};
