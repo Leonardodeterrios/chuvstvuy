@@ -43,15 +43,15 @@
       "passes": [],
       "offers": [],
       "photos": [
+        "reutov-2",
         "reutov-1",
         "master-3",
-        "reutov-2",
         "reutov-3",
         "master-2",
         "reutov-4",
         "reutov-5"
       ],
-      "cover": "reutov-1"
+      "cover": "reutov-2"
     },
     {
       "slug": "lyubertsy",
@@ -85,13 +85,13 @@
       "passes": [],
       "offers": [],
       "photos": [
+        "lyub-3",
         "lyub-1",
         "lyub-2",
-        "lyub-3",
         "lyub-4",
         "t-face"
       ],
-      "cover": "lyub-1"
+      "cover": "lyub-3"
     },
     {
       "slug": "nekrasovka",
@@ -172,14 +172,14 @@
         "Скидка 15% в день рождения: 3 дня до и 3 дня после"
       ],
       "photos": [
-        "nekr-1",
         "nekr-2",
+        "nekr-1",
         "nekr-3",
         "nekr-4",
         "nekr-5",
         "nekr-6"
       ],
-      "cover": "nekr-1"
+      "cover": "nekr-2"
     }
   ],
   "services": [
