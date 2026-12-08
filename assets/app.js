@@ -197,7 +197,7 @@ if(gal){
 
 /* сеансы 30 / 50 / 100 минут: тело или лицо, выбор массажа и запись в WhatsApp с готовым текстом */
 const waText=(href,txt)=>href.startsWith('https://wa.me/')?href.split('?')[0]+'?text='+encodeURIComponent(txt):href;
-const cardApi={};
+const cardApi={},VISIT={v:'first'};
 $$('.sess').forEach(card=>{
   const btn=card.querySelector('.pick-btn'),label=btn.querySelector('span'),chips=[...card.querySelectorAll('.chip')],go=card.querySelector('.s-go'),hint=card.querySelector('.s-hint');
   const tabs=[...card.querySelectorAll('.seg button')],groups=[...card.querySelectorAll('.chips')];
@@ -206,8 +206,10 @@ $$('.sess').forEach(card=>{
   const render=()=>{
     const s=on().map(c=>c.textContent);
     label.textContent=s.length?s.join(' + '):'Выберите массаж';btn.classList.toggle('on',s.length>0);
-    go.href=waText(go.href,`Здравствуйте! Хочу записаться в филиал ${branch}: ${dur}${s.length?', '+s.join(', '):''} (${price}).`);
+    const fv=card.dataset.first&&VISIT.v==='first'?', первый визит':'';
+    go.href=waText(go.href,`Здравствуйте! Хочу записаться в филиал ${branch}: ${dur}${s.length?', '+s.join(', '):''} (${card.dataset.price}${fv}).`);
   };
+  card._render=render;
   const tab=g=>{
     if(!tabs.length)return;
     tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.g===g)));
@@ -237,6 +239,15 @@ $$('.sess').forEach(card=>{
   };
   render();
 });
+/* первый визит или уже были: цены в карточках меняются */
+const vbtns=$$('.vseg button');
+vbtns.forEach(b=>b.addEventListener('click',()=>{
+  VISIT.v=b.dataset.v;
+  vbtns.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  $$('.sess[data-first]').forEach(c=>{const p=c.dataset[VISIT.v];c.dataset.price=p;const pv=c.querySelector('.pv');pv.textContent=p;pv.classList.remove('bump');void pv.offsetWidth;pv.classList.add('bump');c._render&&c._render()});
+}));
+/* абонементы: покупка в WhatsApp с готовым текстом */
+$$('#passes [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Здравствуйте! Хочу купить в филиале ${b?b.dataset.branch:''}: ${a.dataset.text}.`)});
 $$('.spa [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Здравствуйте! Хочу записаться в филиал ${b?b.dataset.branch:''}: ${a.dataset.text}.`)});
 /* выбор пришёл из теста на другой странице */
 try{const p=JSON.parse(sessionStorage.getItem('cv_pick')||'null');if(p&&cardApi[p.mins]){sessionStorage.removeItem('cv_pick');setTimeout(()=>cardApi[p.mins](p.ids),html.classList.contains('ready')?300:1200)}}catch(_){}

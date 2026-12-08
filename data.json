@@ -181,7 +181,24 @@
         "nekr-5",
         "nekr-6"
       ],
-      "cover": "nekr-2"
+      "cover": "nekr-2",
+      "menu": true,
+      "sess_prices": {
+        "30": {
+          "first": 2000,
+          "regular": 2000
+        },
+        "50": {
+          "first": 2500,
+          "regular": 3500
+        },
+        "100": {
+          "first": 5500,
+          "regular": 5500,
+          "old": 7000,
+          "tag": "акция"
+        }
+      }
     }
   ],
   "services": [

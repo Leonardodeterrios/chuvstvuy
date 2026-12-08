@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "17"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "18"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -301,8 +301,13 @@ def chips_html(ids):
     return "".join(f'<button type="button" class="chip" aria-pressed="false" data-id="{x}">{e(TECH[x]["name"])}</button>' for x in ids)
 
 
-def session_card(b, mins, price, note, best=False, pre="../"):
+def session_card(b, mins, pr, note, best=False, pre="../"):
     m = D["menu"][mins]
+    first, regular = pr["first"], pr["regular"]
+    price = first
+    old = f'<s>{rub(pr["old"])}</s>' if pr.get("old") else ""
+    tag = f'<em>{e(pr["tag"])}</em>' if pr.get("tag") else ""
+    var = ' data-first="%s" data-regular="%s"' % (rub(first), rub(regular)) if first != regular else ""
     sid = f"s{mins}"
     if not m["face"]:
         groups = f'<div class="chips" data-g="body">{chips_html(m["body"])}</div>'
@@ -317,8 +322,9 @@ def session_card(b, mins, price, note, best=False, pre="../"):
                   f'<div class="chips" data-g="body">{chips_html(m["body"])}</div><div class="chips" data-g="face" hidden>{chips_html(m["face"])}</div>')
         hint = f"До {m['max']} техник тела или до {m['max']} техник лица. Тело и лицо в одном сеансе не совмещаются."
     extra = ' best' if best else ''
-    return f"""<div class="sess{extra}" data-mins="{mins}" data-branch="{e(b['name'])}" data-dur="{mins} минут" data-price="{rub(price)}" data-max="{m['max']}" data-mix="{1 if m['mix'] else 0}">
-        <div class="s-head"><b>{mins} минут</b><span class="s-p">{rub(price)}</span></div>
+    return f"""<div class="sess{extra}" data-mins="{mins}" data-branch="{e(b['name'])}" data-dur="{mins} минут" data-price="{rub(price)}"{var} data-max="{m['max']}" data-mix="{1 if m['mix'] else 0}">
+        <div class="s-head"><b>{mins} минут</b><span class="s-p"><span class="pv">{rub(price)}</span>{old}</span></div>
+        {f'<p class="s-tag">{tag}</p>' if tag else ''}
         <p class="s-note">{e(note)}</p>
         <button type="button" class="pick-btn" aria-expanded="false" aria-controls="{sid}"><span>Выберите массаж</span><i aria-hidden="true"></i></button>
         <div class="s-body" id="{sid}"><div>
@@ -378,11 +384,44 @@ def branch_menu(b):
     if b["rating"]:
         facts.append(f"<li>Рейтинг <b>{e(b['rating'])}</b> на Яндекс Картах, {plural(b['reviews'], 'оценка', 'оценки', 'оценок')}</li>")
     slides, dots, n = gallery(b, pre)
-    price = {r["label"].split()[0]: r["price"] for r in b["price_rows"]}
+    if b.get("sess_prices"):
+        sp = b["sess_prices"]
+    else:
+        flat = {r["label"].split()[0]: r["price"] for r in b["price_rows"]}
+        sp = {k: {"first": v, "regular": v} for k, v in flat.items()}
+    price = {k: v["regular"] for k, v in sp.items()}
+    price["30"] = min(sp["30"]["first"], sp["30"]["regular"])
     m = D["menu"]
-    cards = (session_card(b, "30", price["30"], m["30"]["note"])
-             + session_card(b, "50", price["50"], m["50"]["note"])
-             + session_card(b, "100", price["100"], m["100"]["note"] + ". Выгоднее двух сеансов по 50 минут.", best=True))
+    cards = (session_card(b, "30", sp["30"], m["30"]["note"])
+             + session_card(b, "50", sp["50"], m["50"]["note"])
+             + session_card(b, "100", sp["100"], m["100"]["note"] + ". Выгоднее двух сеансов по 50 минут.", best=True))
+    has_first = any(v["first"] != v["regular"] for v in sp.values())
+    visit = ""
+    if has_first:
+        visit = """<div class="visit"><p>Вы у нас впервые?</p><div class="vseg" role="group" aria-label="Вы у нас впервые?">
+          <button type="button" aria-pressed="true" data-v="first">Да, первый визит</button><button type="button" aria-pressed="false" data-v="regular">Уже были у нас</button></div>
+          <p class="v-note">Для первого визита особая цена на 50 минут.</p></div>"""
+    passes = ""
+    if b.get("passes"):
+        groups = []
+        for g in b["passes"]:
+            mins = g["title"].split(",")[1].split()[0]
+            single = sp[mins]["regular"]
+            rows = "".join(
+                f'<li><div><b>{sessions(i["n"])}</b><span>{rub(round(i["price"] / i["n"]))} за сеанс</span></div>'
+                f'<div class="p-r"><b>{rub(i["price"])}</b><small>экономия {rub(single * i["n"] - i["price"])}</small></div>'
+                f'<a class="btn lamp sm" href="{e(book)}" data-goal="pass_{mins}_{i["n"]}" data-text="абонемент {mins} минут, {sessions(i["n"])} ({rub(i["price"])})">Купить</a></li>' for i in g["items"])
+            groups.append(f'<div class="pass"><h3>{mins} минут</h3><p class="p-base">Разовый визит {rub(single)}</p><ul>{rows}</ul></div>')
+        offers = "".join(f"<li>{e(o)}</li>" for o in b["offers"])
+        passes = f"""<section class="band" id="passes">
+    <div class="wrap">
+      <p class="k">Абонементы</p>
+      <h2 class="h">Ходите регулярно? Так выгоднее</h2>
+      <p class="lead">Абонемент на несколько сеансов одной длительности. Массаж в каждый визит можно выбирать заново.</p>
+      <div class="passes">{''.join(groups)}</div>
+      {f'<ul class="offers big">{offers}</ul>' if offers else ''}
+    </div>
+  </section>"""
     spa = ""
     if b.get("spa"):
         spa = f"""<div class="spa"><div><b>SPA для лица Baby face</b><span>1,5 часа ухода за лицом</span></div><span class="s-p">{rub(b['spa'])}</span><a class="btn ink" href="{e(book)}" data-goal="book_spa" data-text="SPA для лица Baby face, 1,5 часа ({rub(b['spa'])})">Записаться</a></div>"""
@@ -424,10 +463,13 @@ def branch_menu(b):
     <div class="wrap">
       <p class="k">Запись</p>
       <h2 class="h">Выберите время и массаж</h2>
+      {visit}
       <div class="sessions">{cards}</div>
       {spa}
     </div>
   </section>
+
+  {passes}
 
   {cert_block(pre)}
 
