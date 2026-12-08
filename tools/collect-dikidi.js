@@ -1,12 +1,20 @@
 // Ночной сбор для кабинета: записи DIKIDI трёх филиалов за месяц.
 // Выполнять на любой странице кабинета владельца DIKIDI (https://dikidi.ru/ru/owner/...), где выполнен вход.
-// Ключ сбора лежит в localStorage этого сайта (cv_ingest), его один раз кладёт туда владелец (tools/cabinet.md).
+// Страницу открывает кабинет владельца (кнопка «Собрать данные»), данные уходят через него, ключей здесь нет.
 // В облако уходят только: дата, мастер, длительность, мужчина ли, свой ли сеанс, стоимость, хеш id клиента, название услуги.
 // Имена и телефоны клиентов не уходят. Результат: строка с числом записей по филиалам.
 (async () => {
-  const API = "https://d5dniefgu6mmr949ck0n.uvah0e6r.apigw.yandexcloud.net";
-  const KEY = localStorage.getItem("cv_ingest");
-  if (!KEY) return "Нет ключа сбора cv_ingest";
+  // отправка через вкладку кабинета, которая открыла эту страницу (вход владельца там, ключей здесь нет)
+  const opener = window.opener;
+  if (!opener) return "Откройте эту страницу кнопкой «Собрать данные» из кабинета владельца";
+  const send = (kind, payload) => new Promise((ok) => {
+    const id = Math.random().toString(36).slice(2);
+    const on = (ev) => { if (ev.data && ev.data.id === id) { window.removeEventListener("message", on); ok(ev.data); } };
+    window.addEventListener("message", on);
+    const msg = Object.assign({ cv: "ingest", id, kind }, payload);
+    for (const o of ["https://chuvstvuy.com", "http://chuvstvuy.com"]) opener.postMessage(msg, o);
+    setTimeout(() => ok({ error: "кабинет не ответил" }), 30000);
+  });
   const B = { reutov: 2088607, lyubertsy: 1702252, nekrasovka: 774793 };
   const msk = new Date(Date.now() + 3 * 3600e3);
   const months = [msk.toISOString().slice(0, 7)];
@@ -41,8 +49,7 @@
         const cost = (x.services || []).reduce((a, s) => a + (+s.cost || 0), 0);
         rows.push([r.date, x.master_username || "", mins, male, staff, cost, x.client_id ? await sha(x.client_id) : "", (x.services || []).map((s) => s.title).join(" + ").slice(0, 80)]);
       }
-      const res = await fetch(API + "/ingest/dikidi", { method: "POST", headers: { "Content-Type": "application/json", "X-Ingest": KEY },
-        body: JSON.stringify({ month, branch: br, rows }) }).then((r) => r.json()).catch(() => ({ error: "нет связи с облаком" }));
+      const res = await send("dikidi", { month, branch: br, rows });
       report.push(br + " " + month + ": " + rows.length + " записей" + (res.error ? ", ошибка: " + res.error : ""));
     }
   }

@@ -263,8 +263,9 @@ def route(event):
         # ночной сбор: страницы DIKIDI и Google Таблиц отправляют сырые данные без персональных данных клиентов
         h = event.get("headers") or {}
         p = verify(h.get("X-Ingest") or h.get("x-ingest") or "")
-        if not p or p.get("t") != "i":
-            return out(event, 401, {"error": "Нужен ключ сбора"})
+        who = current_user(event)
+        if not (p and p.get("t") == "i") and not (who and who["role"] == "owner"):
+            return out(event, 401, {"error": "Нужен вход владельца"})
         month = str(body.get("month", ""))
         if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", month):
             return out(event, 400, {"error": "month: YYYY-MM"})

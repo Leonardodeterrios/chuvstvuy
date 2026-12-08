@@ -237,7 +237,8 @@
   // ---------- команда ----------
   function renderTeam(data) {
     var people = data.people || [], owner = data.user.role === "owner";
-    $(".cb-add").hidden = !owner; $(".cb-own-texts").hidden = !owner; $(".cb-team-hint").hidden = !owner;
+    $(".cb-add").hidden = !owner; $(".cb-own-texts").hidden = !owner; $(".cb-team-hint").hidden = !owner; $(".cb-collect").hidden = !owner;
+    $$("[data-open]").forEach(function (b) { b.onclick = function () { window.cabinetOpen(b.dataset.open); }; });
     $(".cb-people").innerHTML = people.map(function (p) {
       return '<li data-id="' + esc(p.id) + '"><div><b>' + esc(p.name) + "</b><small>" + esc(ROLE[p.role] || "") +
         ((p.branches || []).length && p.role !== "owner" && p.role !== "manager" ? ", " + p.branches.map(function (b) { return BN[b]; }).join(", ") : "") +
@@ -289,6 +290,20 @@
   window.cabinetUpload = function (month, masters, updated) { return api("/admin/stats", "POST", { month: month, masters: masters, updated: updated }); };
   window.cabinetIncome = function (month, days, updated) { return api("/admin/income", "POST", { month: month, days: days, updated: updated }); };
   window.cabinetMonth = function (month) { return api("/expenses?month=" + month); };
+
+  // ---------- мост ночного сбора ----------
+  // Владелец, вошедший в кабинет, нажимает «Собрать данные»: кабинет открывает DIKIDI или таблицу во вкладке,
+  // скрипт сбора там (tools/collect-*.js) присылает строки сюда через postMessage, а кабинет отправляет их на сервер
+  // от имени владельца. Ключи и токены никуда не копируются.
+  var ALLOW = { "https://dikidi.ru": 1, "https://docs.google.com": 1 };
+  window.addEventListener("message", function (ev) {
+    if (!ALLOW[ev.origin] || !ev.data || ev.data.cv !== "ingest" || !state.token) return;
+    var d = ev.data;
+    api("/ingest/" + d.kind, "POST", { month: d.month, branch: d.branch, rows: d.rows })
+      .then(function (j) { ev.source.postMessage({ cv: "ingest-ok", id: d.id, people: j.people }, ev.origin); })
+      .catch(function (e) { ev.source.postMessage({ cv: "ingest-err", id: d.id, error: e.message }, ev.origin); });
+  });
+  window.cabinetOpen = function (url) { return window.open(url, "_blank"); };
 
   // ---------- вход и выход ----------
   $(".cb-out").onclick = function () { state.token = null; store(null); screenLogin(); };

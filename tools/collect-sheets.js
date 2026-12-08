@@ -1,13 +1,21 @@
 // Ночной сбор для кабинета: таблицы Некрасовки «фин за день» и «аб и серт».
 // Выполнять по очереди на странице каждой из двух таблиц в Google Таблицах (docs.google.com), где открыт аккаунт владельца:
 // скрипт сам понимает по адресу, какая таблица открыта, и берёт список вкладок со страницы.
-// Ключ сбора лежит в localStorage docs.google.com (cv_ingest).
+// Страницу открывает кабинет владельца (кнопка «Собрать данные»), данные уходят через него, ключей здесь нет.
 // В облако уходят только: дата, выручка дня и буква администратора; дата, буква администратора, к какому мастеру, сумма, что куплено.
 // Имена клиентов не уходят.
 (async () => {
-  const API = "https://d5dniefgu6mmr949ck0n.uvah0e6r.apigw.yandexcloud.net";
-  const KEY = localStorage.getItem("cv_ingest");
-  if (!KEY) return "Нет ключа сбора cv_ingest";
+  // отправка через вкладку кабинета, которая открыла эту страницу (вход владельца там, ключей здесь нет)
+  const opener = window.opener;
+  if (!opener) return "Откройте эту страницу кнопкой «Собрать данные» из кабинета владельца";
+  const send = (kind, payload) => new Promise((ok) => {
+    const id = Math.random().toString(36).slice(2);
+    const on = (ev) => { if (ev.data && ev.data.id === id) { window.removeEventListener("message", on); ok(ev.data); } };
+    window.addEventListener("message", on);
+    const msg = Object.assign({ cv: "ingest", id, kind }, payload);
+    for (const o of ["https://chuvstvuy.com", "http://chuvstvuy.com"]) opener.postMessage(msg, o);
+    setTimeout(() => ok({ error: "кабинет не ответил" }), 30000);
+  });
   const FIN = "1KAqwUpJID0nhyvDSrWdetRezkqifVjnJQuK844j_MsQ";
   const SUBS = "1tBIL0D8YO5ed22FRG48Yc3vVVE4aPNQ6byHfWmhNH-Y";
   const MON = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
@@ -70,8 +78,7 @@
       }
     }
     for (const [kind, rows] of [["fin", days], ["subs", subs]].filter((x) => x[0] === here)) {
-      const res = await fetch(API + "/ingest/" + kind, { method: "POST", headers: { "Content-Type": "application/json", "X-Ingest": KEY },
-        body: JSON.stringify({ month, rows }) }).then((x) => x.json()).catch(() => ({ error: "нет связи с облаком" }));
+      const res = await send(kind, { month, rows });
       report.push(kind + " " + month + " (" + (kind === "fin" ? ft : st) + "): " + rows.length + (res.error ? ", ошибка: " + res.error : ""));
     }
   }

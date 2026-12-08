@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "41"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "42"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -466,6 +466,13 @@ def master_page():
       <button type="button" class="btn line cb-add-go">Добавить</button>
     </div>
     <p class="mk-err cb-oerr" role="alert"></p>
+    <div class="cb-collect">
+      <h2>Ночной сбор данных</h2>
+      <p class="c-hint">Каждую ночь цифры собираются сами. Если нужно обновить сейчас, откройте по очереди: страница откроется в новой вкладке, данные заберёт помощник.</p>
+      <div class="cb-collect-b"><button type="button" class="btn line" data-open="https://dikidi.ru/ru/owner/journal/?company=774793">DIKIDI</button>
+      <button type="button" class="btn line" data-open="https://docs.google.com/spreadsheets/d/1KAqwUpJID0nhyvDSrWdetRezkqifVjnJQuK844j_MsQ/edit">Касса Некрасовки</button>
+      <button type="button" class="btn line" data-open="https://docs.google.com/spreadsheets/d/1tBIL0D8YO5ed22FRG48Yc3vVVE4aPNQ6byHfWmhNH-Y/edit">Абонементы</button></div>
+    </div>
     <div class="cb-own-texts">
       <h2>Как считается заработок</h2>
       <textarea class="c-in-f cb-ed-pay" rows="6" placeholder="Текст для сотрудников: как считается зарплата"></textarea>
