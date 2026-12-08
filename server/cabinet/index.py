@@ -359,14 +359,14 @@ def handler(event, context):
         return out(event, 500, {"error": "Ошибка сервера"})
 
 
-def bootstrap(name, phone, uid="owner"):
-    """Запуск из Cloud Shell: создаёт владельца с номером телефона. PIN он задаёт сам при первом входе."""
+def bootstrap(name, phone, uid="owner", role="owner"):
+    """Запуск из Cloud Shell: создаёт сотрудника (по умолчанию владельца) с номером телефона. PIN он задаёт сам."""
     ph = norm_phone(phone)
     assert ph, "номер телефона"
     data = load("users.json", {"users": []})
     u = next((x for x in data["users"] if x["id"] == uid), None)
     if not u:
-        u = {"id": uid, "role": "owner", "branches": ["reutov", "lyubertsy", "nekrasovka"]}
+        u = {"id": uid, "role": role, "branches": ["reutov", "lyubertsy", "nekrasovka"]}
         data["users"].append(u)
     u.update({"name": name, "ph": ph_key(ph), "ph4": ph[-4:]})
     save("users.json", data)
