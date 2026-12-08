@@ -304,7 +304,10 @@ def chips_html(ids):
 def session_card(b, mins, price, note, best=False, pre="../"):
     m = D["menu"][mins]
     sid = f"s{mins}"
-    if m["mix"]:
+    if not m["face"]:
+        groups = f'<div class="chips" data-g="body">{chips_html(m["body"])}</div>'
+        hint = f"До {m['max']} техник. Массаж лица делаем в сеансах 50 и 100 минут."
+    elif m["mix"]:
         groups = (f'<p class="g-l">Тело</p><div class="chips" data-g="body">{chips_html(m["body"])}</div>'
                   f'<p class="g-l">Лицо</p><div class="chips" data-g="face">{chips_html(m["face"])}</div>')
         hint = f"До {m['max']} техник, можно совместить тело и лицо."
@@ -487,9 +490,10 @@ def massage_page():
       <p class="k">Как совмещать</p>
       <h2 class="h">Правила сеанса</h2>
       <div class="rules">
-        <div><b>30 и 50 минут</b><p>Выберите массаж тела или массаж лица, до двух техник. Тело и лицо в одном таком сеансе не совмещаются.</p></div>
+        <div><b>30 минут</b><p>Только массаж тела, до двух техник. На массаж лица за это время не хватает.</p></div>
+        <div><b>50 минут</b><p>Массаж тела или массаж лица, до двух техник. Тело и лицо в одном сеансе не совмещаются.</p></div>
         <div><b>100 минут</b><p>До трёх техник, можно совместить тело и лицо. Например, спортивный, массаж головы и массаж лица.</p></div>
-        <div><b>Цена не меняется</b><p>Цена зависит только от длительности. Окончательно технику можно выбрать вместе с мастером.</p></div>
+        
       </div>
       <h3 class="sub">Удачные сочетания</h3>
       <ul class="combos">{combo_html}</ul>

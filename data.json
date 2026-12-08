@@ -274,10 +274,7 @@
         "head",
         "hands"
       ],
-      "face": [
-        "face_classic",
-        "face_lymph"
-      ]
+      "face": []
     },
     "50": {
       "note": "Любой массаж",
