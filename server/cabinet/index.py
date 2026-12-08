@@ -295,6 +295,15 @@ def route(event):
                                 "pay": st.get("pay_text", ""), "payroll": payroll_for(me["id"])})
 
     if me["role"] in STAFF_VIEW:
+        if path == "/view" and method == "GET":
+            # кабинет сотрудника глазами владельца или управляющей; кабинет владельца не открывает никто
+            uid = (event.get("queryStringParameters") or {}).get("id", "")
+            u = find(uid)
+            if not u or u["role"] in ("owner", "manager") or u["id"] == me["id"]:
+                return out(event, 403, {"error": "Этот кабинет открыть нельзя"})
+            st = load("settings.json", {})
+            return out(event, 200, {"user": public(u), "stats": stats_for(u["id"]), "rules": st.get("rules", ""),
+                                    "pay": st.get("pay_text", ""), "payroll": payroll_for(u["id"]), "view": True})
         if path == "/expenses" and method == "POST":
             day = str(body.get("date", ""))
             if not re.fullmatch(r"20\d\d-\d\d-\d\d", day):

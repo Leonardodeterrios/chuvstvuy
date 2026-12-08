@@ -243,9 +243,16 @@
       return '<li data-id="' + esc(p.id) + '"><div><b>' + esc(p.name) + "</b><small>" + esc(ROLE[p.role] || "") +
         ((p.branches || []).length && p.role !== "owner" && p.role !== "manager" ? ", " + p.branches.map(function (b) { return BN[b]; }).join(", ") : "") +
         (p.ph4 ? " · номер …" + esc(p.ph4) : "") + (p.has_pin ? " · PIN задан" : " · ещё не входил") + "</small></div>" +
-        (owner ? '<div class="cb-pbtn">' + (p.has_pin && p.id !== data.user.id ? '<button type="button" class="btn line cb-reset">Сбросить PIN</button>' : "") +
-          (p.id !== data.user.id ? '<button type="button" class="btn line cb-del">Удалить</button>' : "") + "</div>" : "") + "</li>";
+        '<div class="cb-pbtn">' + (p.role === "master" || p.role === "admin" ? '<button type="button" class="btn line cb-view">Открыть кабинет</button>' : "") + (owner ? "" + (p.has_pin && p.id !== data.user.id ? '<button type="button" class="btn line cb-reset">Сбросить PIN</button>' : "") +
+          (p.id !== data.user.id ? '<button type="button" class="btn line cb-del">Удалить</button>' : "") : "") + "</div></li>";
     }).join("");
+    $$(".cb-view").forEach(function (b) {
+      b.onclick = function () {
+        var id = b.closest("li").dataset.id;
+        if (DEMO) { var d = Object.assign({}, data, { user: people.filter(function (p) { return p.id === id; })[0], view: true }); delete d.settings; viewAs(d); return; }
+        api("/view?id=" + encodeURIComponent(id)).then(viewAs).catch(function (e) { $(".cb-oerr").textContent = e.message; });
+      };
+    });
     if (!owner) return;
     $(".cb-add-br").innerHTML = Object.keys(BN).map(function (b) { return '<label class="cb-chk"><input type="checkbox" name="cb-nb" value="' + b + '"> ' + esc(BN[b]) + "</label>"; }).join("");
     function base() { return people.map(function (p) { return { id: p.id, name: p.name, role: p.role, branches: p.branches }; }); }
@@ -283,6 +290,18 @@
       api("/admin/settings", "POST", body).then(function () { data.settings = Object.assign(st, body); renderRules(data); $(".cb-oerr").textContent = "Сохранено"; })
         .catch(function (e) { $(".cb-oerr").textContent = e.message; });
     };
+  }
+
+  // просмотр кабинета сотрудника владельцем или управляющей
+  var home = null;
+  function viewAs(d) {
+    home = home || state.data;
+    screenCabinet(d);
+    var bar = document.createElement("p"); bar.className = "cb-demo cb-viewbar";
+    bar.innerHTML = "Вы смотрите кабинет: <b>" + esc(d.user.name) + '</b>. <button type="button" class="cb-back">Вернуться в свой</button>';
+    $(".cb-top").after(bar);
+    $(".cb-back").onclick = function () { bar.remove(); var h = home; home = null; screenCabinet(h); tab("team"); };
+    window.scrollTo(0, 0);
   }
 
   // ---------- для ночного сбора (страница, где вошёл владелец) ----------

@@ -698,3 +698,5 @@ body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;ma
 .cb-add select{appearance:auto}
 .cb-sal .cb-tbl,.cb-reptbl .cb-tbl{min-width:0}
 .cb-sal .cb-tbl td:first-child{position:static;white-space:normal}
+
+.cb-back{background:none;border:0;padding:0;font:inherit;color:var(--em);text-decoration:underline;cursor:pointer}
