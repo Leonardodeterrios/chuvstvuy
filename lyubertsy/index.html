@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0d1210">
 <link rel="preload" href="../assets/fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=24">
+<link rel="stylesheet" href="../assets/style.css?v=25">
 <script>(function(d){d.className+=" js";var k=0;try{var n=performance.getEntriesByType("navigation")[0];k=sessionStorage.getItem("cv_nav")&&!(n&&n.type==="reload")||(n&&n.type==="back_forward");sessionStorage.removeItem("cv_nav")}catch(_){}if(!k)d.className+=" loading"})(document.documentElement)</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "HealthAndBeautyBusiness", "name": "Центр массажа «Чувствуй» — Люберцы", "url": "https://chuvstvuy.com/lyubertsy/", "telephone": "+79955015872", "priceRange": "1 900 ₽ – 5 500 ₽", "image": "https://chuvstvuy.com/img/lyub-3-1600.jpg", "address": {"@type": "PostalAddress", "streetAddress": "Весенняя ул., 10", "addressLocality": "Люберцы", "addressCountry": "RU"}, "openingHours": "Mo-Su 10:00-22:00"}</script>
 
@@ -101,8 +101,9 @@
       <div>
         <p class="k">Подарочные сертификаты</p>
         <h2 class="h">Подарите время для себя</h2>
-        <p class="lead">Сертификат на массаж — подарок, который точно пригодится. Подскажем номинал и оформим за пару минут.</p>
-        <div class="row"><a class="btn ink" href="https://wa.me/79955015872" data-goal="certificate">Купить сертификат</a><a class="btn line" href="tel:+79955015872" data-goal="call">Позвонить</a></div>
+        <p class="lead">Сертификат на массаж: подарок, который точно пригодится. Выберите сумму или процедуры, впишите имя получателя и пожелание.</p>
+        <ul class="c-facts"><li>На любую сумму от 2 900 ₽ или на процедуры</li><li>Действует 12 месяцев</li><li>Принимают филиалы: Реутов, Люберцы</li></ul><p class="c-rules"><a href="../sertifikat/">Правила сертификатов</a></p>
+        <div class="row"><button type="button" class="btn ink c-open" data-goal="cert_open">Купить сертификат</button><a class="btn line" href="tel:+79955015872" data-goal="call">Позвонить</a></div>
       </div>
       <div class="ph"><img src="../img/master-1-800.jpg" srcset="../img/master-1-800.jpg 800w, ../img/master-1-1600.jpg 1600w" sizes="(max-width:900px) 100vw, 50vw" alt="Мастер центра «Чувствуй» за работой" loading="lazy" decoding="async"></div>
     </div>
@@ -127,6 +128,57 @@
     </div>
   </div>
 </div>
+<div class="qmodal cmodal" hidden role="dialog" aria-modal="true" aria-label="Подарочный сертификат">
+  <div class="qm-in c-in">
+    <button type="button" class="qm-x" aria-label="Закрыть"></button>
+    <p class="k">Подарочный сертификат · Люберцы</p>
+    <ol class="c-steps" aria-label="Шаги"><li class="on">Что дарим</li><li>Кому</li><li>Контакты</li></ol>
+    <div class="c-preview" aria-hidden="true"><div class="cp-bg"></div><div class="cp-in">
+      <p class="cp-brand">ЧУВСТВУЙ</p><p class="cp-k">Подарочный сертификат</p>
+      <p class="cp-val">5 000 ₽</p><p class="cp-to"></p><p class="cp-msg"></p>
+      <p class="cp-foot"><span>Номер присвоим после оплаты</span><span class="cp-term"></span></p></div></div>
+    <form class="c-form" novalidate>
+      <fieldset class="c-step" data-step="0">
+        <div class="seg c-mode" role="tablist"><button type="button" role="tab" aria-selected="true" data-m="sum">Сумма</button><button type="button" role="tab" aria-selected="false" data-m="proc">Процедуры</button></div>
+        <div class="c-sum">
+          <label class="c-l" for="c-amount">Сумма, ₽</label>
+          <input id="c-amount" class="c-in-f" type="number" inputmode="numeric" min="2900" max="100000" step="100" value="5000">
+          <div class="chips c-chips"></div>
+          <p class="c-hint">От 2 900 ₽. Сертификат можно тратить частями.</p>
+        </div>
+        <div class="c-proc" hidden>
+          <div class="c-plist"></div>
+          <div class="c-count"><span class="c-l">Количество</span><div class="stepper"><button type="button" class="st-m" aria-label="Меньше"></button><b>1</b><button type="button" class="st-p" aria-label="Больше"></button></div></div>
+        </div>
+      </fieldset>
+      <fieldset class="c-step" data-step="1" hidden>
+        <label class="c-l" for="c-to">Имя получателя</label>
+        <input id="c-to" class="c-in-f" type="text" maxlength="40" placeholder="Например, Анна" autocomplete="off">
+        <label class="c-l" for="c-msg">Пожелание на сертификате</label>
+        <textarea id="c-msg" class="c-in-f" maxlength="140" rows="3" placeholder="Например, С днём рождения! Отдохни как следует"></textarea>
+        <p class="c-hint"><span class="c-left">140</span> символов. Можно оставить пустым.</p>
+      </fieldset>
+      <fieldset class="c-step" data-step="2" hidden>
+        <label class="c-l" for="c-name">Ваше имя</label>
+        <input id="c-name" class="c-in-f" type="text" maxlength="60" autocomplete="name" required>
+        <label class="c-l" for="c-phone">Телефон</label>
+        <input id="c-phone" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7" required>
+        <label class="c-l" for="c-mail">Почта, на неё придёт сертификат</label>
+        <input id="c-mail" class="c-in-f" type="email" inputmode="email" autocomplete="email" required>
+        <label class="consent"><input type="checkbox" data-consent="cert"><span>Я даю <a href="../soglasie/" target="_blank">согласие на обработку персональных данных</a> и ознакомлен(а) с <a href="../privacy/" target="_blank">политикой обработки персональных данных</a></span></label>
+      </fieldset>
+      <p class="c-err" role="alert"></p>
+      <div class="c-nav">
+        <button type="button" class="btn line c-back" hidden>Назад</button>
+        <div class="c-total"><span>Итого</span><b>5 000 ₽</b></div>
+        <button type="button" class="btn lamp c-next">Дальше</button>
+        <button type="submit" class="btn lamp c-pay" data-needs-consent="cert" hidden>Оформить заказ</button>
+      </div>
+      <p class="c-small">Онлайн-оплата скоро появится. Сейчас заказ уйдёт администратору в WhatsApp, он пришлёт ссылку на оплату.</p>
+    </form>
+  </div>
+</div>
+<script type="application/json" id="certdata">{"branch": "Люберцы", "min": 2900, "max": 100000, "chips": [3000, 5000, 7000, 10000], "procs": [{"id": "m50", "name": "Массаж 50 минут", "price": 2900}, {"id": "m100", "name": "Массаж 100 минут", "price": 5500}, {"id": "spa", "name": "SPA для лица Baby face", "price": 3900}], "maxCount": 10, "months": 12, "where": ["Реутов", "Люберцы"], "pay": "", "wa": "https://wa.me/79955015872", "cover": "../img/lyub-3-800.jpg"}</script>
 <script type="application/json" id="cvdata">{"t": {"general": {"n": "Общий оздоравливающий", "s": "Массаж всего тела: расслабляет мышцы и возвращает бодрость.", "g": "body"}, "sport": {"n": "Спортивный", "s": "Глубокая проработка забитых мышц и зажимов.", "g": "body"}, "relax": {"n": "Нейрорелаксация", "s": "Медленный массаж, который снимает стресс.", "g": "body"}, "lymph": {"n": "Лимфодренажный", "s": "Уходят отёки и тяжесть в ногах.", "g": "body"}, "anti": {"n": "Антицеллюлитный", "s": "Работа по зонам: бёдра, ягодицы, живот.", "g": "body"}, "honey": {"n": "Медовый", "s": "Подтягивает кожу и тонизирует.", "g": "body"}, "back_neck": {"n": "Массаж спины и шеи", "s": "Спина, плечи и шея: зоны, которые страдают от сидячей работы.", "g": "body"}, "back": {"n": "Массаж спины", "s": "Только спина, спокойно и подробно.", "g": "body"}, "neck": {"n": "Массаж шеи", "s": "Шея и воротниковая зона.", "g": "body"}, "head": {"n": "Массаж головы", "s": "Кожа головы, затылок и виски.", "g": "body"}, "hands": {"n": "Массаж рук", "s": "Кисти, предплечья и плечи.", "g": "body"}, "face_classic": {"n": "Массаж лица классический", "s": "Расслабляет и подтягивает лицо.", "g": "face"}, "face_lymph": {"n": "Массаж лица лимфодренажный", "s": "Чётче овал, меньше отёков.", "g": "face"}}, "menu": {"30": {"max": 2, "mix": false, "ids": ["back_neck", "back", "neck", "head", "hands"]}, "50": {"max": 2, "mix": false, "ids": ["general", "sport", "relax", "lymph", "anti", "honey", "back_neck", "head", "hands", "face_classic", "face_lymph"]}, "100": {"max": 3, "mix": true, "ids": ["general", "sport", "relax", "lymph", "anti", "honey", "back_neck", "head", "hands", "face_classic", "face_lymph"]}}, "br": [{"slug": "reutov", "name": "Реутов", "menu": true}, {"slug": "lyubertsy", "name": "Люберцы", "menu": true}, {"slug": "nekrasovka", "name": "Некрасовка", "menu": true}], "dk": {"company": 1702252, "s": {"30:neck": 18031879, "50:anti": 17933866, "50:honey": 17926652, "50:lymph": 17933849, "50:general": 17926643, "50:relax": 17926621, "50:sport": 17926608, "50:face_classic": 17933906, "50:face_lymph": 17933917, "50:any_body": 19788931, "100:body": 17933978, "100:mix": 17933985, "spa": 18515573}}}</script><footer class="band dark">
   <div class="wrap">
     <div><a class="flogo" href="../">ЧУВСТВУЙ</a><p>Центры массажа в Реутове, Люберцах и Москве</p></div>
@@ -138,9 +190,9 @@
   </div>
   <div class="wrap legal">
     <p>Индивидуальный предприниматель Афанасьева Римма Анатольевна, ИНН 254000225866, ОГРНИП 326253600063399</p>
-    <p><a href="../privacy/">Политика обработки персональных данных</a><a href="../soglasie/">Согласие на обработку персональных данных</a></p>
+    <p><a href="../sertifikat/">Правила подарочных сертификатов</a><a href="../privacy/">Политика обработки персональных данных</a><a href="../soglasie/">Согласие на обработку персональных данных</a></p>
   </div>
 </footer>
-<script src="../assets/app.js?v=24" defer></script>
+<script src="../assets/app.js?v=25" defer></script>
 </body>
 </html>

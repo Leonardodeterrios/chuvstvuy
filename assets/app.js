@@ -402,6 +402,84 @@ $$('.quiz').forEach(qz=>{
   qz.querySelector('.q-start').addEventListener('click',()=>{show(run);ask()});
 });
 
+/* подарочный сертификат: 3 шага, живое превью, отправка */
+const cm=$('.cmodal'),CD=(()=>{try{return JSON.parse($('#certdata').textContent)}catch(_){return null}})();
+if(cm&&CD){
+  const f=cm.querySelector('.c-form'),steps=[...f.querySelectorAll('.c-step')],marks=[...cm.querySelectorAll('.c-steps li')];
+  const next=f.querySelector('.c-next'),back=f.querySelector('.c-back'),pay=f.querySelector('.c-pay'),err=f.querySelector('.c-err'),tot=f.querySelector('.c-total b');
+  const amt=f.querySelector('#c-amount'),chipsBox=f.querySelector('.c-chips'),plist=f.querySelector('.c-plist'),cnt=f.querySelector('.stepper b');
+  const to=f.querySelector('#c-to'),msg=f.querySelector('#c-msg'),left=f.querySelector('.c-left');
+  const nm=f.querySelector('#c-name'),ph=f.querySelector('#c-phone'),ml=f.querySelector('#c-mail'),agree=f.querySelector('[data-consent="cert"]');
+  const P={val:cm.querySelector('.cp-val'),to:cm.querySelector('.cp-to'),msg:cm.querySelector('.cp-msg'),term:cm.querySelector('.cp-term'),bg:cm.querySelector('.cp-bg')};
+  const rub=n=>n.toLocaleString('ru-RU').replace(/\u00a0/g,' ')+' ₽';
+  const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c};
+  let step=0,mode='sum',proc=CD.procs[0],count=1;
+  P.bg.style.backgroundImage=`url("${CD.cover}")`;
+  const until=new Date();until.setMonth(until.getMonth()+CD.months);
+  P.term.textContent='до '+until.toLocaleDateString('ru-RU');
+  chipsBox.innerHTML=CD.chips.map(c=>`<button type="button" class="chip" aria-pressed="false" data-v="${c}">${rub(c)}</button>`).join('');
+  plist.innerHTML=CD.procs.map((p,i)=>`<button type="button" aria-pressed="${i?'false':'true'}" data-i="${i}">${p.name}<span>${rub(p.price)}</span></button>`).join('');
+  const total=()=>mode==='sum'?(+amt.value||0):proc.price*count;
+  const what=()=>mode==='sum'?rub(+amt.value||0):`${proc.name}${count>1?' × '+count:''}`;
+  const render=()=>{
+    const t=total();tot.textContent=rub(t);
+    P.val.textContent=mode==='sum'?rub(+amt.value||0):(count>1?`${count} × `:'')+proc.name.replace('Массаж ','массаж ');
+    P.val.style.fontSize=mode==='sum'?'':'clamp(18px,4.6vw,24px)';
+    P.to.textContent=to.value.trim();
+    P.msg.textContent=msg.value.trim();
+    left.textContent=140-msg.value.length;
+    chipsBox.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.v===+amt.value)));
+    cnt.textContent=count;
+    f.querySelector('.st-m').disabled=count<=1;f.querySelector('.st-p').disabled=count>=CD.maxCount;
+  };
+  const show=i=>{
+    step=i;steps.forEach((s,k)=>s.hidden=k!==i);
+    marks.forEach((m,k)=>{m.classList.toggle('on',k===i);m.classList.toggle('done',k<i)});
+    back.hidden=i===0;next.hidden=i===2;pay.hidden=i!==2;err.textContent='';
+    const box=cm.querySelector('.qm-in');if(box)box.scrollTop=0;
+  };
+  const bad=(el,t)=>{el.classList.add('bad');err.textContent=t;el.focus();return false};
+  const check=i=>{
+    f.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));
+    if(i===0&&mode==='sum'){const v=+amt.value;if(!v||v<CD.min)return bad(amt,`Минимальная сумма ${rub(CD.min)}`);if(v>CD.max)return bad(amt,`Максимальная сумма ${rub(CD.max)}`)}
+    if(i===2){
+      if(nm.value.trim().length<2)return bad(nm,'Напишите ваше имя');
+      if(ph.value.replace(/\D/g,'').length<10)return bad(ph,'Проверьте номер телефона');
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ml.value.trim()))return bad(ml,'Проверьте адрес почты');
+      if(!agree.checked){err.textContent='Нужно согласие на обработку персональных данных';return false}
+    }
+    return true;
+  };
+  f.querySelectorAll('.c-mode button').forEach(b=>b.addEventListener('click',()=>{
+    mode=b.dataset.m;f.querySelectorAll('.c-mode button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
+    f.querySelector('.c-sum').hidden=mode!=='sum';f.querySelector('.c-proc').hidden=mode!=='proc';err.textContent='';render();
+  }));
+  chipsBox.addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){amt.value=c.dataset.v;amt.classList.remove('bad');err.textContent='';render()}});
+  plist.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;proc=CD.procs[+b.dataset.i];plist.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()});
+  f.querySelector('.st-m').addEventListener('click',()=>{if(count>1){count--;render()}});
+  f.querySelector('.st-p').addEventListener('click',()=>{if(count<CD.maxCount){count++;render()}});
+  [amt,to,msg].forEach(x=>x.addEventListener('input',render));
+  next.addEventListener('click',()=>{if(check(step))show(step+1)});
+  back.addEventListener('click',()=>show(step-1));
+  f.addEventListener('submit',e=>{
+    e.preventDefault();if(!check(2))return;
+    const order={branch:CD.branch,mode,amount:total(),what:what(),to:to.value.trim(),msg:msg.value.trim(),name:nm.value.trim(),phone:ph.value.trim(),email:ml.value.trim()};
+    if(CD.pay){/* сюда подключится сервер оплаты: POST заказа, ответ с ссылкой на оплату */return}
+    const t=`Здравствуйте! Хочу купить подарочный сертификат в филиале ${order.branch}: ${order.what} (${rub(order.amount)}).`+
+      (order.to?` Получатель: ${order.to}.`:'')+(order.msg?` Пожелание: «${order.msg}».`:'')+` Меня зовут ${order.name}, почта для сертификата: ${order.email}.`;
+    const a=document.createElement('a');a.href=waText(CD.wa,t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+    err.textContent='';f.querySelector('.c-small').textContent='Заказ открылся в WhatsApp. Отправьте сообщение, и администратор пришлёт ссылку на оплату.';
+  });
+  const open=()=>{lastC=document.activeElement;cm.hidden=false;html.classList.add('modal');show(0);render()};
+  let lastC=null;
+  const close=()=>{cm.hidden=true;html.classList.remove('modal');if(lastC)lastC.focus({preventScroll:true})};
+  $$('.c-open').forEach(b=>b.addEventListener('click',open));
+  cm.querySelector('.qm-x').addEventListener('click',close);
+  cm.addEventListener('click',e=>{if(e.target===cm)close()});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!cm.hidden)close()});
+  render();
+}
+
 /* сеанс 100 минут: собираем из техник, цена не меняется */
 const cards=$$('.tcard'),mix=$('#mix');
 if(cards.length&&mix){

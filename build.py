@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "24"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "25"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -98,7 +98,7 @@ def footer(pre, slug=None):
   </div>
   <div class="wrap legal">
     <p>{e(op_req(op_for(slug))) if slug else "Центры массажа «Чувствуй»: " + e("; ".join(o["short"] + " (" + ", ".join(b["name"] for b in B if b["slug"] in o["branches"]) + ")" for o in OPS))}</p>
-    <p><a href="{pre}privacy/">Политика обработки персональных данных</a><a href="{pre}soglasie/">Согласие на обработку персональных данных</a></p>
+    <p><a href="{pre}sertifikat/">Правила подарочных сертификатов</a><a href="{pre}privacy/">Политика обработки персональных данных</a><a href="{pre}soglasie/">Согласие на обработку персональных данных</a></p>
   </div>
 </footer>
 <script src="{pre}assets/app.js?v={VER}" defer></script>
@@ -165,19 +165,132 @@ def long_block(pre, cta_href, cta_text, price_note):
   </section>"""
 
 
-def cert_block(pre=""):
-    href = S["cert_link"] or S["whatsapp"]
+C = D["cert"]
+
+
+def months(n):
+    return plural(n, "месяц", "месяца", "месяцев")
+
+
+def cert_where(b):
+    o = op_for(b["slug"])
+    names = [x["name"] for x in B if x["slug"] in o["branches"]]
+    return names
+
+
+def cert_block(pre="", b=None):
+    if not b:
+        href = S["cert_link"] or S["whatsapp"]
+        buy = f'<a class="btn ink" href="{e(href)}" data-goal="certificate">Купить сертификат</a>'
+        note = ""
+    else:
+        buy = '<button type="button" class="btn ink c-open" data-goal="cert_open">Купить сертификат</button>'
+        where = cert_where(b)
+        note = (f'<ul class="c-facts"><li>На любую сумму от {rub(C["min"][b["slug"]])} или на процедуры</li>'
+                f'<li>Действует {months(C["validity_months"])}</li>'
+                f'<li>{"Принимают филиалы: " + ", ".join(where) if len(where) > 1 else "Действует в филиале " + where[0]}</li></ul>'
+                f'<p class="c-rules"><a href="{pre}sertifikat/">Правила сертификатов</a></p>')
     return f"""<section class="band cert" id="cert">
     <div class="wrap grid">
       <div>
         <p class="k">Подарочные сертификаты</p>
         <h2 class="h">Подарите время для себя</h2>
-        <p class="lead">Сертификат на массаж — подарок, который точно пригодится. Подскажем номинал и оформим за пару минут.</p>
-        <div class="row"><a class="btn ink" href="{e(href)}" data-goal="certificate">Купить сертификат</a><a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
+        <p class="lead">Сертификат на массаж: подарок, который точно пригодится. Выберите сумму или процедуры, впишите имя получателя и пожелание.</p>
+        {note}
+        <div class="row">{buy}<a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
       </div>
       <div class="ph">{pic("master-1", "Мастер центра «Чувствуй» за работой", "(max-width:900px) 100vw, 50vw", pre=pre)}</div>
     </div>
   </section>"""
+
+
+def cert_modal(b, pre="../"):
+    """Окно покупки сертификата: 3 шага и живое превью. Данные для скрипта в #certdata."""
+    sp = b.get("sess_prices") or {r["label"].split()[0]: {"regular": r["price"]} for r in b["price_rows"]}
+    price = {"m50": sp["50"]["regular"], "m100": sp["100"]["regular"], "spa": b.get("spa")}
+    procs = [dict(p, price=price[p["id"]]) for p in C["procedures"] if price.get(p["id"])]
+    where = cert_where(b)
+    data = {"branch": b["name"], "min": C["min"][b["slug"]], "max": C["max"], "chips": [c for c in C["chips"] if c >= C["min"][b["slug"]]],
+            "procs": procs, "maxCount": C["max_count"], "months": C["validity_months"], "where": where, "pay": C["pay_api"],
+            "wa": S["whatsapp"], "cover": f"{pre}img/{b['cover']}-800.jpg"}
+    return f"""<div class="qmodal cmodal" hidden role="dialog" aria-modal="true" aria-label="Подарочный сертификат">
+  <div class="qm-in c-in">
+    <button type="button" class="qm-x" aria-label="Закрыть"></button>
+    <p class="k">Подарочный сертификат · {e(b['name'])}</p>
+    <ol class="c-steps" aria-label="Шаги"><li class="on">Что дарим</li><li>Кому</li><li>Контакты</li></ol>
+    <div class="c-preview" aria-hidden="true"><div class="cp-bg"></div><div class="cp-in">
+      <p class="cp-brand">ЧУВСТВУЙ</p><p class="cp-k">Подарочный сертификат</p>
+      <p class="cp-val">5 000 ₽</p><p class="cp-to"></p><p class="cp-msg"></p>
+      <p class="cp-foot"><span>Номер присвоим после оплаты</span><span class="cp-term"></span></p></div></div>
+    <form class="c-form" novalidate>
+      <fieldset class="c-step" data-step="0">
+        <div class="seg c-mode" role="tablist"><button type="button" role="tab" aria-selected="true" data-m="sum">Сумма</button><button type="button" role="tab" aria-selected="false" data-m="proc">Процедуры</button></div>
+        <div class="c-sum">
+          <label class="c-l" for="c-amount">Сумма, ₽</label>
+          <input id="c-amount" class="c-in-f" type="number" inputmode="numeric" min="{data['min']}" max="{C['max']}" step="100" value="5000">
+          <div class="chips c-chips"></div>
+          <p class="c-hint">От {rub(data['min'])}. Сертификат можно тратить частями.</p>
+        </div>
+        <div class="c-proc" hidden>
+          <div class="c-plist"></div>
+          <div class="c-count"><span class="c-l">Количество</span><div class="stepper"><button type="button" class="st-m" aria-label="Меньше"></button><b>1</b><button type="button" class="st-p" aria-label="Больше"></button></div></div>
+        </div>
+      </fieldset>
+      <fieldset class="c-step" data-step="1" hidden>
+        <label class="c-l" for="c-to">Имя получателя</label>
+        <input id="c-to" class="c-in-f" type="text" maxlength="40" placeholder="Например, Анна" autocomplete="off">
+        <label class="c-l" for="c-msg">Пожелание на сертификате</label>
+        <textarea id="c-msg" class="c-in-f" maxlength="140" rows="3" placeholder="Например, С днём рождения! Отдохни как следует"></textarea>
+        <p class="c-hint"><span class="c-left">140</span> символов. Можно оставить пустым.</p>
+      </fieldset>
+      <fieldset class="c-step" data-step="2" hidden>
+        <label class="c-l" for="c-name">Ваше имя</label>
+        <input id="c-name" class="c-in-f" type="text" maxlength="60" autocomplete="name" required>
+        <label class="c-l" for="c-phone">Телефон</label>
+        <input id="c-phone" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7" required>
+        <label class="c-l" for="c-mail">Почта, на неё придёт сертификат</label>
+        <input id="c-mail" class="c-in-f" type="email" inputmode="email" autocomplete="email" required>
+        {consent_box(pre, "cert")}
+      </fieldset>
+      <p class="c-err" role="alert"></p>
+      <div class="c-nav">
+        <button type="button" class="btn line c-back" hidden>Назад</button>
+        <div class="c-total"><span>Итого</span><b>5 000 ₽</b></div>
+        <button type="button" class="btn lamp c-next">Дальше</button>
+        <button type="submit" class="btn lamp c-pay" data-needs-consent="cert" hidden>{"Оплатить" if C["pay_api"] else "Оформить заказ"}</button>
+      </div>
+      <p class="c-small">{"" if C["pay_api"] else "Онлайн-оплата скоро появится. Сейчас заказ уйдёт администратору в WhatsApp, он пришлёт ссылку на оплату."}</p>
+    </form>
+  </div>
+</div>
+<script type="application/json" id="certdata">{json.dumps(data, ensure_ascii=False).replace("</", "<\\/")}</script>
+"""
+
+
+def cert_rules_page():
+    groups = "".join(f"<li>{e(', '.join(x['name'] for x in B if x['slug'] in o['branches']))}: сертификаты оформляет {e(o['short'])}</li>" for o in OPS)
+    mins = ", ".join(f"{b['name']} от {rub(C['min'][b['slug']])}" for b in B)
+    body = f"""
+<h2>Что можно подарить</h2>
+<p>Сертификат на сумму ({e(mins)}) или на процедуры: массаж 50 или 100 минут, SPA для лица Baby face. В сертификат на процедуры можно положить до {C['max_count']} процедур.</p>
+<h2>Где действует</h2>
+<p>Сертификат действует в филиалах того предпринимателя, который его оформил:</p>
+<ul>{groups}</ul>
+<h2>Сколько действует</h2>
+<p>{months(C['validity_months']).capitalize()} с даты покупки. Дата окончания написана на сертификате.</p>
+<h2>Как воспользоваться</h2>
+<ul>
+<li>Запишитесь онлайн или через администратора и скажите, что у вас сертификат.</li>
+<li>На визите покажите сертификат или назовите его номер.</li>
+<li>{"Сертификат на сумму можно тратить частями, остаток сохраняется до конца срока." if C['partial'] else "Сертификат на сумму используется за один визит."} Если услуга дороже остатка, разницу можно доплатить.</li>
+<li>Сертификат на процедуры списывается по одной процедуре за визит.</li>
+</ul>
+<h2>Если планы изменились</h2>
+<p>Сертификат можно передать другому человеку. Если он не понадобился, свяжитесь с администратором по телефону <a href="tel:{S['phone']}">{S['phone_text']}</a>, и мы решим вопрос.</p>
+<p>Оформляя сертификат, покупатель даёт <a href="../soglasie/">согласие на обработку персональных данных</a>.</p>
+"""
+    return doc_page("sertifikat", "Правила подарочных сертификатов", "Подарочные сертификаты",
+                    "Что можно подарить, где и сколько действует сертификат, как им воспользоваться.", body)
 
 
 def home():
@@ -507,7 +620,7 @@ def branch_menu(b):
 
   {passes}
 
-  {cert_block(pre)}
+  {cert_block(pre, b)}
 
   <section class="band" style="padding-top:clamp(40px,6vw,72px)">
     <div class="wrap">
@@ -517,7 +630,7 @@ def branch_menu(b):
   </section>
 </main>
 <div class="dock"><a class="btn lamp" href="#sess" data-goal="book_dock">Записаться</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
-""" + quiz_modal(b['slug']) + quiz_data(b) + footer(pre, b['slug'])
+""" + quiz_modal(b['slug']) + cert_modal(b) + quiz_data(b) + footer(pre, b['slug'])
 
 
 def massage_page():
@@ -769,8 +882,9 @@ for b in B:
 write("massazh/index.html", massage_page())
 write("privacy/index.html", privacy_page())
 write("soglasie/index.html", consent_page())
-urls = ["/"] + [f"/{b['slug']}/" for b in B] + ["/massazh/", "/privacy/", "/soglasie/"]
+write("sertifikat/index.html", cert_rules_page())
+urls = ["/"] + [f"/{b['slug']}/" for b in B] + ["/massazh/", "/sertifikat/", "/privacy/", "/soglasie/"]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + "".join(f"  <url><loc>{S['domain']}{u}</loc></url>\n" for u in urls) + "</urlset>\n")
 write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {S['domain']}/sitemap.xml\n")
-print("Готово:", ", ".join(["index.html"] + [f"{b['slug']}/index.html" for b in B] + ["massazh/index.html", "privacy/index.html", "soglasie/index.html"]))
+print("Готово:", ", ".join(["index.html"] + [f"{b['slug']}/index.html" for b in B] + ["massazh/index.html", "privacy/index.html", "soglasie/index.html", "sertifikat/index.html"]))
