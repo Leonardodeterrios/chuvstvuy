@@ -2,15 +2,6 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Цветы у входа в «Чувствуй» на Вертолётчиков: оставить? | Голосование</title>
-<meta name="description" content="Голосование жителей Некрасовки: нравится ли вам цветочный вход центра массажа «Чувствуй» на улице Вертолётчиков, 4 к1.">
-<meta name="robots" content="noindex">
-<meta property="og:title" content="Оставим цветы у входа на Вертолётчиков?">
-<meta property="og:description" content="Минута на голосование. Каждый голос мы приложим к обращению в управу Некрасовки.">
-<meta property="og:image" content="https://leonardodeterrios.github.io/chuvstvuy/img/decor-sun-1600.jpg">
-<meta property="og:type" content="website">
-<meta name="theme-color" content="#12352a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Onest:wght@400;500&display=swap" rel="stylesheet">
@@ -25,10 +16,16 @@ img{display:block;max-width:100%}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--lamp);outline-offset:3px;border-radius:10px}
 
-.hero{position:relative;min-height:88svh;display:flex;align-items:flex-end;color:var(--milk);overflow:hidden;background:var(--em)}
-.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% 40%;transform:scale(1.06);animation:drift 18s ease-in-out infinite alternate}
-@keyframes drift{to{transform:scale(1.14) translateY(-2%)}}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,18,16,.15) 0%,rgba(13,18,16,.05) 35%,rgba(13,18,16,.82) 78%,rgba(18,53,42,.97) 100%)}
+.hero{position:relative;min-height:78svh;display:flex;align-items:flex-end;color:var(--milk);overflow:hidden;background:var(--em)}
+.petals{position:absolute;inset:0;filter:blur(38px) saturate(1.15)}
+.petals i{position:absolute;border-radius:50%;opacity:.9;animation:float 14s ease-in-out infinite alternate}
+.petals i:nth-child(1){width:62vw;height:62vw;max-width:520px;max-height:520px;left:-12vw;top:6%;background:#d81f4a}
+.petals i:nth-child(2){width:48vw;height:48vw;max-width:420px;max-height:420px;right:-8vw;top:2%;background:#f28c1b;animation-delay:-4s}
+.petals i:nth-child(3){width:40vw;height:40vw;max-width:360px;max-height:360px;left:28%;top:22%;background:#f2c218;animation-delay:-8s}
+.petals i:nth-child(4){width:44vw;height:44vw;max-width:380px;max-height:380px;right:4%;top:36%;background:#e8479a;animation-delay:-2s}
+.petals i:nth-child(5){width:36vw;height:36vw;max-width:300px;max-height:300px;left:4%;top:40%;background:#ff5a2a;animation-delay:-6s}
+@keyframes float{to{transform:translate(6%,-5%) scale(1.12)}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,53,42,0) 0%,rgba(18,53,42,.15) 40%,rgba(18,53,42,.9) 76%,#12352a 100%)}
 .hero-in{position:relative;z-index:1;width:100%;max-width:720px;margin:0 auto;padding:0 22px 40px}
 .logo{position:absolute;top:18px;left:22px;z-index:2;font:800 15px Montserrat,sans-serif;letter-spacing:.16em;color:var(--milk);text-decoration:none}
 .tag{display:inline-block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--lamp);margin-bottom:12px}
@@ -44,10 +41,6 @@ img{display:block;max-width:100%}
 .story .w{max-width:720px;margin:0 auto}
 .story p{margin:0 0 14px;color:#d5dbd1}
 .story b{color:var(--milk);font-weight:500}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
-.duo figure{margin:0}
-.duo img{border-radius:16px;aspect-ratio:3/4;object-fit:cover;width:100%}
-.duo figcaption{font-size:13px;color:var(--dsoft);margin-top:6px}
 
 main{max-width:720px;margin:0 auto;padding:44px 22px 60px}
 .k{font-size:14px;color:var(--soft);margin:0 0 8px}
@@ -103,19 +96,19 @@ details p{margin:0 0 8px}
 footer{background:var(--ink);color:var(--dsoft);font-size:14px;padding:30px 22px 40px;text-align:center}
 footer a{color:var(--milk)}
 @media (min-width:760px){.hero-in{padding-bottom:64px}.story{padding-bottom:64px}}
-@media (prefers-reduced-motion:reduce){.hero img{animation:none}}
+@media (prefers-reduced-motion:reduce){.petals i{animation:none}}
 </style>
 </head>
 <body>
 
 <header class="hero">
-  <a class="logo" href="../">ЧУВСТВУЙ</a>
-  <img src="../img/decor-sun-1600.jpg" srcset="../img/decor-sun-800.jpg 800w, ../img/decor-sun-1600.jpg 1600w" sizes="100vw" alt="Вход в центр массажа «Чувствуй» на Вертолётчиков, 4 к1, украшенный цветами" fetchpriority="high">
+  <div class="petals" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <span class="logo">ЧУВСТВУЙ</span>
   <div class="hero-in">
     <span class="tag">Некрасовка, Вертолётчиков 4 к1</span>
     <h1>Оставим цветы у входа?</h1>
     <p>Решать вам, жителям района. Голосование займёт одну минуту.</p>
-    <a class="btn lamp" href="#vote">Проголосовать</a>
+    <button class="btn lamp" type="button" onclick="document.getElementById('vote').scrollIntoView({behavior:'smooth'})">Проголосовать</button>
   </div>
 </header>
 
@@ -124,10 +117,6 @@ footer a{color:var(--milk)}
     <p>Мы украсили вход цветами, чтобы по дороге домой у вас было хоть одно яркое пятно среди серого неба. В прошлом году с этим оформлением мы <b>победили в районном конкурсе</b>.</p>
     <p>Сейчас в управу Некрасовки поступили жалобы, и цветы могут демонтировать. Мы не хотим ни с кем спорить. Мы хотим узнать мнение тех, кто каждый день проходит мимо.</p>
     <p><b>Каждый голос мы приложим к обращению в управу.</b></p>
-    <div class="duo">
-      <figure><img src="../img/decor-now-800.jpg" alt="Цветочная арка у входа, вид днём" loading="lazy"><figcaption>Так вход выглядит сейчас</figcaption></figure>
-      <figure><img src="../img/decor-sun-800.jpg" alt="Цветочная арка у входа на закате" loading="lazy" style="object-position:78% 50%"><figcaption>И вечером, на закате</figcaption></figure>
-    </div>
   </div>
 </section>
 
@@ -214,8 +203,7 @@ footer a{color:var(--milk)}
 
 <script>
 (function(){
-  // Адрес веб-приложения Google Apps Script (см. opros/README.md)
-  var ENDPOINT = "";
+  var PAGE_URL = <?= url ?>;
 
   var form = document.getElementById("form"), send = document.getElementById("send"), err = document.getElementById("err");
   var addr = document.getElementById("f-addr");
@@ -238,16 +226,15 @@ footer a{color:var(--milk)}
   }
 
   function loadStats(){
-    if (!ENDPOINT) return;
-    fetch(ENDPOINT + "?stats=1").then(function(r){ return r.json(); }).then(function(s){
+    google.script.run.withSuccessHandler(function(s){
       if (!s || !s.total) return;
       document.getElementById("s-total").textContent = s.total;
       document.getElementById("s-like").textContent = Math.round(100 * s.like / s.total) + "%";
       document.getElementById("stat").hidden = false;
-    }).catch(function(){});
+    }).stats();
   }
 
-  var url = location.href.split("#")[0];
+  var url = PAGE_URL;
   var msg = "Оставим цветы у входа в «Чувствуй» на Вертолётчиков? Проголосуйте, это минута: ";
   document.getElementById("sh-tg").href = "https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(msg);
   document.getElementById("sh-wa").href = "https://wa.me/?text=" + encodeURIComponent(msg + url);
@@ -277,7 +264,6 @@ footer a{color:var(--milk)}
       return;
     }
     if (val("website")) { showDone(); return; }
-    if (!ENDPOINT) { err.textContent = "Голосование ещё настраивается. Попробуйте чуть позже."; err.hidden = false; return; }
 
     send.disabled = true; send.textContent = "Отправляем...";
     var data = {
@@ -285,15 +271,16 @@ footer a{color:var(--milk)}
       addr: local ? val("addr") : "", name: val("name"), phone: ph, comment: val("comment"),
       consent: "да", ua: navigator.userAgent.slice(0,200)
     };
-    fetch(ENDPOINT, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(data)})
-      .then(function(){
+    google.script.run
+      .withSuccessHandler(function(){
         try { localStorage.setItem(KEY, "1"); } catch(_){}
-        showDone(); window.scrollTo({top: document.getElementById("vote").offsetTop - 10, behavior:"smooth"});
+        showDone(); document.getElementById("vote").scrollIntoView({behavior:"smooth"});
       })
-      .catch(function(){
+      .withFailureHandler(function(){
         send.disabled = false; send.textContent = "Отправить голос";
         err.textContent = "Не получилось отправить. Проверьте интернет и попробуйте ещё раз."; err.hidden = false;
-      });
+      })
+      .submit(data);
   });
 })();
 </script>
