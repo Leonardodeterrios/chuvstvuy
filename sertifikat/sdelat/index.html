@@ -4,13 +4,19 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Сертификат для клиента | Чувствуй</title>
-<link rel="stylesheet" href="../../assets/style.css?v=31">
+<link rel="stylesheet" href="../../assets/style.css?v=32">
 </head><body class="mk">
 <main class="mk-wrap">
   <p class="k">Для администратора · <span class="mk-branch"></span></p>
   <h1>Сертификат для клиента</h1>
-  <p class="mk-lead">Отправляйте после оплаты. Проверьте данные, впишите номер, скачайте и отправьте клиенту.</p>
-  <div class="mk-grid">
+  <p class="mk-lead">Только после оплаты. Скопируйте сообщение клиента с заказом из WhatsApp и вставьте сюда.</p>
+  <div class="mk-step1">
+    <label class="c-l" for="f-paste">Сообщение клиента</label>
+    <textarea id="f-paste" class="c-in-f" rows="6" placeholder="Здравствуйте! Хочу купить подарочный сертификат..."></textarea>
+    <p class="mk-err mk-err0" role="alert"></p>
+    <button type="button" class="btn lamp mk-go">Сделать сертификат</button>
+  </div>
+  <div class="mk-grid" hidden>
     <canvas id="cv" width="1200" height="1697" aria-label="Готовый сертификат"></canvas>
     <div class="mk-form">
       <label class="c-l" for="f-num">Номер сертификата</label><input id="f-num" class="c-in-f" autocomplete="off">
@@ -25,5 +31,5 @@
   </div>
 </main>
 <script type="application/json" id="cfg">{"branches": {"lyubertsy": {"name": "Люберцы", "letter": "Л", "tpl": "../../img/cert-lyubertsy-1200.jpg"}}}</script>
-<script src="../../assets/cert-make.js?v=31"></script>
+<script src="../../assets/cert-make.js?v=32"></script>
 </body></html>

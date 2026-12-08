@@ -481,10 +481,7 @@ if(cm&&CD){
     if(CD.pay){/* сюда подключится сервер оплаты: POST заказа, ответ с ссылкой на оплату */return}
     const t=`Здравствуйте! Хочу купить подарочный сертификат в филиале ${order.branch}: ${order.what}${mode==='proc'?` (${rub(order.amount)})`:''}, срок действия: ${order.term}.`+
       (order.to?` Получатель: ${order.to}.`:'')+(order.msg?` Пожелание: «${order.msg}».`:'')+` Меня зовут ${order.name}, почта для сертификата: ${order.email}.`
-    /* ссылка для администратора: готовый сертификат, данные только после # */
-    const mk=CD.tpl?(()=>{const j=JSON.stringify({b:CD.slug,to:order.to,m:order.msg,v:P.val.textContent,t:P.term.textContent});const h=btoa(unescape(encodeURIComponent(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return new URL(CD.make,location.href).href+'#'+h})():'';
-    const t2=t+(mk?`\n\nДля администратора, сертификат после оплаты: ${mk}`:'');
-    const a=document.createElement('a');a.href=waText(CD.wa,t2);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+    const a=document.createElement('a');a.href=waText(CD.wa,t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
     err.textContent='';f.querySelector('.c-small').textContent='Заказ открылся в WhatsApp. Отправьте сообщение, и администратор пришлёт ссылку на оплату.';
   });
   const open=()=>{lastC=document.activeElement;cm.hidden=false;html.classList.add('modal');show(0);render()};

@@ -4,11 +4,27 @@
 const CFG=JSON.parse(document.getElementById('cfg').textContent);
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),W=1200,H=1697,S=W/794;
-const f={to:$('#f-to'),msg:$('#f-msg'),val:$('#f-val'),term:$('#f-term'),num:$('#f-num')},err=$('.mk-err');
+const f={to:$('#f-to'),msg:$('#f-msg'),val:$('#f-val'),term:$('#f-term'),num:$('#f-num')},err=$('.mk-grid .mk-err'),err0=$('.mk-err0');
+/* администратор вставляет сообщение клиента из WhatsApp, страница сама достаёт данные */
+const parse=t=>{
+  t=t.replace(/\s+/g,' ');
+  const g=re=>{const x=t.match(re);return x?x[1].trim():''};
+  const name=g(/в филиале ([^:]+):/);
+  const b=Object.keys(CFG.branches).find(k=>CFG.branches[k].name===name)||'';
+  let v=g(/в филиале [^:]+: (.+?), срок действия:/).replace(/ \([\d ]+ ₽\)$/,'');
+  const term=g(/срок действия: (.+?)\.(?: Получатель| Пожелание| Меня|$)/);
+  return {b,v,t:term?'Действителен '+term:'',to:g(/Получатель: (.+?)\.(?: Пожелание| Меня|$)/),m:g(/Пожелание: «(.+?)»/)};
+};
+const paste=$('#f-paste'),go=$('.mk-go'),body=$('.mk-grid');
 let o={};
-try{const h=location.hash.slice(1);o=JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g,'+').replace(/_/g,'/')))))}catch(_){}
-const br=CFG.branches[o.b]||null;
-if(!br){err.textContent='В ссылке нет данных заказа. Откройте ссылку из сообщения WhatsApp целиком.';return}
+const start=()=>{
+  o=parse(paste.value);
+  if(!CFG.branches[o.b]){err0.textContent='Не получилось прочитать заказ. Скопируйте сообщение клиента целиком.';return}
+  err0.textContent='';$('.mk-step1').hidden=true;body.hidden=false;init();
+};
+go.addEventListener('click',start);
+const init=()=>{
+const br=CFG.branches[o.b];
 $('.mk-branch').textContent=br.name;
 f.to.value=o.to||'';f.msg.value=o.m||'';f.val.value=o.v||'';f.term.value=o.t||'';
 const yy=String(new Date().getFullYear()).slice(-2),key=`cv_cert_${br.letter}${yy}`;
@@ -52,4 +68,5 @@ $('.mk-dl').addEventListener('click',async()=>{if(!check())return;draw();const b
 const sh=$('.mk-share');
 sh.hidden=!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}));
 sh.addEventListener('click',async()=>{if(!check())return;draw();const b=await blob();try{await navigator.share({files:[new File([b],fname(),{type:'image/jpeg'})]});remember()}catch(_){}});
+};
 })();

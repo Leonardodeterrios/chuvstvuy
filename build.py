@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "31"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "32"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -343,8 +343,14 @@ def cert_make_page():
 <main class="mk-wrap">
   <p class="k">Для администратора · <span class="mk-branch"></span></p>
   <h1>Сертификат для клиента</h1>
-  <p class="mk-lead">Отправляйте после оплаты. Проверьте данные, впишите номер, скачайте и отправьте клиенту.</p>
-  <div class="mk-grid">
+  <p class="mk-lead">Только после оплаты. Скопируйте сообщение клиента с заказом из WhatsApp и вставьте сюда.</p>
+  <div class="mk-step1">
+    <label class="c-l" for="f-paste">Сообщение клиента</label>
+    <textarea id="f-paste" class="c-in-f" rows="6" placeholder="Здравствуйте! Хочу купить подарочный сертификат..."></textarea>
+    <p class="mk-err mk-err0" role="alert"></p>
+    <button type="button" class="btn lamp mk-go">Сделать сертификат</button>
+  </div>
+  <div class="mk-grid" hidden>
     <canvas id="cv" width="1200" height="1697" aria-label="Готовый сертификат"></canvas>
     <div class="mk-form">
       <label class="c-l" for="f-num">Номер сертификата</label><input id="f-num" class="c-in-f" autocomplete="off">
