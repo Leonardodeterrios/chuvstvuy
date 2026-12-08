@@ -11,6 +11,7 @@ import json
 import os
 import re
 import time
+import urllib.error
 import urllib.request
 
 TOKEN = os.environ.get("TG_TOKEN", "")
@@ -24,9 +25,14 @@ def api(method, **params):
     try:
         with urllib.request.urlopen(req, timeout=8) as r:
             return json.loads(r.read())
-    except Exception as ex:  # сеть или ошибка Telegram: не роняем функцию
-        print("tg error", method, repr(ex))
-        return {}
+    except urllib.error.HTTPError as ex:  # ошибка Telegram: текст ошибки без токена
+        try:
+            return json.loads(ex.read())
+        except Exception:
+            return {"ok": False, "description": f"HTTP {ex.code}"}
+    except Exception as ex:  # сеть: не роняем функцию
+        print("tg error", method, type(ex).__name__)
+        return {"ok": False, "description": type(ex).__name__}
 
 
 def send(chat, text, **kw):

@@ -438,7 +438,7 @@ def route(event):
         host = (event.get("headers") or {}).get("Host") or (event.get("headers") or {}).get("host") or ""
         r = tg_setup(f"https://{host}/tg") if host else {}
         linked = [u["name"] for u in users() if u.get("tg")]
-        return out(event, 200, {"ok": bool(r.get("ok")), "bot": bool(bot.TOKEN), "linked": linked})
+        return out(event, 200, {"ok": bool(r.get("ok")), "error": r.get("description", ""), "host": host, "bot": bool(bot.TOKEN), "linked": linked})
 
     if path == "/admin/recompute" and method == "POST":
         return out(event, 200, {"people": recompute(str(body.get("month") or month_keys()[0]))})
