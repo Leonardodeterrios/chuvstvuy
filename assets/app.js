@@ -225,13 +225,13 @@ const msgr=text=>{
     addEventListener('keydown',e=>{if(e.key==='Escape'&&!msm.hidden)close()});
   }
   const row=msm.querySelector('.ms-row');
-  row.innerHTML=L.map(([k,n])=>`<a class="ms-b ms-${k}" href="${(k==='wa'?waText(MS.wa,text||''):MS[k]).replace(/"/g,'&quot;')}" target="_blank" rel="noopener" data-k="${k}" data-goal="msg_${k}"><b>${n}</b>${k!=='wa'&&text?'<span>текст скопируется</span>':''}</a>`).join('');
+  row.innerHTML=L.map(([k,n])=>`<a class="ms-b ms-${k}" href="${(k==='wa'?waText(MS.wa,text||''):MS[k]).replace(/"/g,'&quot;')}" target="_blank" rel="noopener" data-k="${k}" data-goal="msg_${k}"><b>${n}</b>${k!=='wa'&&text?'<span>текст скопируется, вставьте его сами в чат</span>':''}</a>`).join('');
   row.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{
     const k=a.dataset.k;try{localStorage.setItem('cv_msgr',k)}catch(_){}
     if(k!=='wa'&&text){copyText(text);toast('Текст скопирован. В чате нажмите «Вставить» и отправьте.')}
     setTimeout(msm._close,300);
   }));
-  msm.querySelector('.ms-note').textContent=text?'В WhatsApp сообщение подставится само. В Telegram и MAX вставьте скопированный текст в чат.':'';
+  msm.querySelector('.ms-note').textContent=text?'В WhatsApp сообщение подставится само.':'';
   msm.hidden=false;html.classList.add('modal');
 };
 document.addEventListener('click',e=>{
