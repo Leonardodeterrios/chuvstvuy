@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "11"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "12"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -61,7 +61,7 @@ def loader(pre=""):
     """Экран загрузки: переливающийся фон, слоган, полоска. Показывается один раз за визит."""
     return f"""<div class="loader" aria-hidden="true">
   <div class="flow"><i></i><i></i><i></i><i></i></div>
-  <div class="water"><img src="{pre}img/water-1024.jpg" srcset="{pre}img/water-512.jpg 512w, {pre}img/water-1024.jpg 1024w" sizes="100vw" alt="" fetchpriority="high"></div>
+  <div class="water" data-fx="0.3" data-fy="0.32"><img src="{pre}img/master-2-1600.jpg" srcset="{pre}img/master-2-800.jpg 800w, {pre}img/master-2-1600.jpg 1600w" sizes="100vw" alt="" fetchpriority="high"></div>
   <div class="l-in">
     <p class="l-slogan"><span><i>Не ищи смысл.</i></span><span><i>Просто чувствуй</i></span></p>
     <div class="l-bar"><i></i></div>

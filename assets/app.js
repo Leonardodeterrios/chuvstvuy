@@ -12,7 +12,7 @@ function water(box){
   const cv=document.createElement('canvas');box.prepend(cv);
   const gl=cv.getContext('webgl',{antialias:false});if(!gl){cv.remove();return}
   const VS='attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
-  const FS=`precision mediump float;varying vec2 v;uniform sampler2D tx;uniform vec2 res,img,m;uniform float t,p;
+  const FS=`precision mediump float;varying vec2 v;uniform sampler2D tx;uniform vec2 res,img,m,f;uniform float t,p;
 float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 float fbm(vec2 q){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(q);q=q*2.03+vec2(1.7,9.2);a*=.5;}return s;}
@@ -22,16 +22,16 @@ void main(){
   float T=t*.07;
   vec2 q=uv*vec2(ra,1.)*2.4;
   vec2 w=vec2(fbm(q+vec2(T,-T*.6)),fbm(q+vec2(5.2,1.3)-T*.8));
-  vec2 off=(w-.5)*.05;
+  vec2 off=(w-.5)*.018;
   vec2 d=uv-m;d.x*=ra;float dl=length(d);
   float rip=sin(dl*38.-t*4.2)*exp(-dl*4.5)*p;
   off+=normalize(d+1e-4)*rip*.014;
-  vec2 c=(uv-.5)*sc*(.86+.03*sin(t*.13))+.5+vec2(sin(t*.045),cos(t*.037))*.025+off;
+  vec2 c=((uv-.5)*(.94+.02*sin(t*.13))+.5)*sc+(1.-sc)*f+vec2(sin(t*.045),cos(t*.037))*.008+off;
   vec3 col=vec3(texture2D(tx,c+off*.15).r,texture2D(tx,c).g,texture2D(tx,c-off*.15).b);
   float k=fbm(q*1.7+w*2.6+vec2(-T*1.6,T));
   float caus=pow(smoothstep(.5,.82,k),3.);
-  col+=vec3(.55,1.,.82)*caus*.22+vec3(.75,1.,.9)*max(rip,0.)*.1;
-  col*=.82+.32*fbm(q*.7-vec2(T*1.4,0.));
+  col+=vec3(1.,.95,.85)*caus*.06+vec3(1.)*max(rip,0.)*.08;
+  col*=.92+.14*fbm(q*.7-vec2(T*1.4,0.));
   gl_FragColor=vec4(col,1.);
 }`;
   const sh=(ty,src)=>{const o=gl.createShader(ty);gl.shaderSource(o,src);gl.compileShader(o);return o};
@@ -43,7 +43,8 @@ void main(){
   const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
   [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  const U=k=>gl.getUniformLocation(pr,k),u={res:U('res'),img:U('img'),m:U('m'),t:U('t'),p:U('p')};
+  const U=k=>gl.getUniformLocation(pr,k),u={res:U('res'),img:U('img'),m:U('m'),f:U('f'),t:U('t'),p:U('p')};
+  const fx=+(box.dataset.fx||.5),fy=+(box.dataset.fy||.5);
   let ok=false,alive=true,mx=.5,my=.5,tx=.5,ty=.5,pw=0,tp=0;
   const load=()=>{try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.uniform2f(u.img,im.naturalWidth,im.naturalHeight);ok=true;box.classList.add('gl');cv.classList.add('on')}catch(_){cv.remove();alive=false}};
   if(im.complete&&im.naturalWidth)load();else im.addEventListener('load',load,{once:true});
@@ -58,7 +59,7 @@ void main(){
     if(!alive||!ld.isConnected)return;
     if(ok){
       mx+=(tx-mx)*.07;my+=(ty-my)*.07;pw+=(tp-pw)*.025;
-      gl.uniform2f(u.res,cv.width,cv.height);gl.uniform2f(u.m,mx,my);
+      gl.uniform2f(u.res,cv.width,cv.height);gl.uniform2f(u.m,mx,my);gl.uniform2f(u.f,fx,fy);
       gl.uniform1f(u.t,(performance.now()-t0)/1000);gl.uniform1f(u.p,pw);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     }
