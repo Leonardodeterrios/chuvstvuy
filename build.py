@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "13"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "14"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -283,6 +283,115 @@ def branch(b):
 """ + footer(pre)
 
 
+def gallery(b, pre):
+    """Первый экран филиала: листалка «Как у нас внутри» из фото интерьера."""
+    shots = [n for n in b["photos"] if not n.startswith(("master", "t-"))]
+    slides = "".join(
+        f'<figure class="slide">{pic(n, f"Как у нас внутри: центр массажа «Чувствуй», {b['name']}, фото {i + 1}", "100vw", lazy=i > 0, pre=pre)}</figure>'
+        for i, n in enumerate(shots))
+    dots = "".join(f'<button type="button" aria-label="Фото {i + 1}"{" aria-current=true" if i == 0 else ""}></button>' for i in range(len(shots)))
+    return slides, dots, len(shots)
+
+
+def session_card(b, mins, price, note, best=False):
+    m = D["menu"][mins]
+    chips = "".join(f'<button type="button" class="chip" aria-pressed="false">{e(x)}</button>' for x in m["items"])
+    sid = f"s{mins}"
+    extra = ' best' if best else ''
+    return f"""<div class="sess{extra}" data-branch="{e(b['name'])}" data-dur="{mins} минут" data-price="{rub(price)}" data-max="{m['max']}">
+        <div class="s-head"><b>{mins} минут</b><span class="s-p">{rub(price)}</span></div>
+        <p class="s-note">{e(note)}</p>
+        <button type="button" class="pick-btn" aria-expanded="false" aria-controls="{sid}"><span>Выберите массаж</span><i aria-hidden="true"></i></button>
+        <div class="s-body" id="{sid}"><div>
+          <div class="chips">{chips}</div>
+          <p class="s-hint">Можно совместить до {m['max']} видов. Окончательно решите с мастером на месте.</p>
+        </div></div>
+        <a class="btn lamp s-go" href="{e(book_link(b))}" data-goal="book_{mins}">Записаться на {mins} минут</a>
+      </div>"""
+
+
+def branch_menu(b):
+    pre = "../"
+    book = book_link(b)
+    lead = rub(b["lead_price"])
+    facts = [f"<li><b>{e(b['address'])}</b>{(' · ' + e(b['address_note'])) if b['address_note'] else ''}</li>"]
+    if b["hours"]:
+        facts.append(f"<li>{e(b['hours'])}</li>")
+    if b["rating"]:
+        facts.append(f"<li>Рейтинг <b>{e(b['rating'])}</b> на Яндекс Картах, {plural(b['reviews'], 'оценка', 'оценки', 'оценок')}</li>")
+    slides, dots, n = gallery(b, pre)
+    price = {r["label"].split()[0]: r["price"] for r in b["price_rows"]}
+    m = D["menu"]
+    cards = (session_card(b, "30", price["30"], m["30"]["note"])
+             + session_card(b, "50", price["50"], m["50"]["note"])
+             + session_card(b, "100", price["100"], m["100"]["note"] + ". Выгоднее двух сеансов по 50 минут.", best=True))
+    spa = ""
+    if b.get("spa"):
+        spa = f"""<div class="spa"><div><b>SPA для лица Baby face</b><span>1,5 часа ухода за лицом</span></div><span class="s-p">{rub(b['spa'])}</span><a class="btn ink" href="{e(book)}" data-goal="book_spa" data-text="SPA для лица Baby face, 1,5 часа ({rub(b['spa'])})">Записаться</a></div>"""
+    others = "".join(f'<a href="{pre}{o["slug"]}/"><b>{e(o["name"])}</b><span>{e(o["address"])}</span></a>' for o in B if o is not b)
+    title = f"{b['h1']} — любой массаж, {b['lead_label']} {lead} | Чувствуй"
+    desc = f"Центр массажа «Чувствуй» — {b['city']}, {b['address']}. Массаж 30, 50 и 100 минут: выберите технику и запишитесь онлайн. От {rub(price['30'])} за 30 минут."
+    ld = {
+        "@context": "https://schema.org", "@type": "HealthAndBeautyBusiness",
+        "name": f"Центр массажа «Чувствуй» — {b['name']}",
+        "url": f"{S['domain']}/{b['slug']}/", "telephone": S["phone"], "priceRange": f"{rub(price['30'])} – {rub(price['100'])}",
+        "image": f"{S['domain']}/img/{b['cover']}-1600.jpg",
+        "address": {"@type": "PostalAddress", "streetAddress": b["address"], "addressLocality": b["city"], "addressCountry": "RU"},
+    }
+    if b["hours"] == "Ежедневно 10:00–22:00":
+        ld["openingHours"] = "Mo-Su 10:00-22:00"
+    if b["rating"]:
+        ld["aggregateRating"] = {"@type": "AggregateRating", "ratingValue": b["rating"].replace(",", "."), "reviewCount": b["reviews"]}
+    extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
+    return head(title, desc, f"/{b['slug']}/", pre, extra) + '<body class="branch-page">\n' + loader(pre) + header(pre, b["slug"], "#sess", "book_header") + f"""<main>
+  <section class="bhero gal" aria-label="Как у нас внутри">
+    <div class="slides" style="view-transition-name:ph-{b['slug']}" tabindex="0">{slides}</div>
+    <div class="in">
+      <a class="crumb" href="{pre}">← Все филиалы</a>
+      <p class="gal-k"><span>Как у нас внутри</span><span class="cnt"><b>1</b> / {n}</span></p>
+      <h1>{e(b['h1'])}</h1>
+      <ul class="facts">{''.join(facts)}</ul>
+      <div class="row">
+        <a class="btn lamp" href="#sess" data-goal="to_sess">Выбрать массаж</a>
+        <a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a>
+        <a class="btn line" href="{e(S['whatsapp'])}" data-goal="whatsapp">WhatsApp</a>
+        <a class="btn line" href="{e(maps_link(b))}" data-goal="route">Маршрут</a>
+      </div>
+    </div>
+    <div class="gal-nav"><button type="button" class="prev" aria-label="Предыдущее фото"></button><div class="dots">{dots}</div><button type="button" class="next" aria-label="Следующее фото"></button></div>
+  </section>
+
+  <section class="band" id="kinds">
+    <div class="wrap">
+      <p class="k">Виды массажа</p>
+      <h2 class="h">Любой массаж по одной цене</h2>
+      <p class="lead">Цена зависит только от длительности. Технику выбираете сами, мастер подскажет на месте.</p>
+      <ul class="svc">{services_list()}</ul>
+    </div>
+  </section>
+
+  <section class="band dark" id="sess">
+    <div class="wrap">
+      <p class="k">Запись</p>
+      <h2 class="h">Выберите время и массаж</h2>
+      <div class="sessions">{cards}</div>
+      {spa}
+    </div>
+  </section>
+
+  {cert_block(pre)}
+
+  <section class="band" style="padding-top:clamp(40px,6vw,72px)">
+    <div class="wrap">
+      <p class="k">Другие филиалы</p>
+      <div class="others">{others}</div>
+    </div>
+  </section>
+</main>
+<div class="dock"><a class="btn lamp" href="#sess" data-goal="book_dock">Записаться</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
+""" + footer(pre)
+
+
 def write(rel, text):
     path = os.path.join(ROOT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -291,7 +400,7 @@ def write(rel, text):
 
 write("index.html", home())
 for b in B:
-    write(f"{b['slug']}/index.html", branch(b))
+    write(f"{b['slug']}/index.html", branch_menu(b) if b.get("menu") else branch(b))
 urls = ["/"] + [f"/{b['slug']}/" for b in B]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + "".join(f"  <url><loc>{S['domain']}{u}</loc></url>\n" for u in urls) + "</urlset>\n")

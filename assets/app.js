@@ -167,6 +167,50 @@ $$('.liquid').forEach(el=>{
   draw();
 });
 
+/* листалка «Как у нас внутри» */
+const gal=$('.gal');
+if(gal){
+  const sl=gal.querySelector('.slides'),slides=[...sl.children],dots=[...gal.querySelectorAll('.dots button')],cnt=gal.querySelector('.cnt b');
+  const cur=()=>Math.round(sl.scrollLeft/sl.clientWidth);
+  const go=i=>{i=(i+slides.length)%slides.length;sl.scrollTo({left:i*sl.clientWidth,behavior:reduce?'auto':'smooth'})};
+  const mark=()=>{const i=cur();dots.forEach((d,k)=>k===i?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current'));if(cnt)cnt.textContent=i+1};
+  sl.addEventListener('scroll',()=>requestAnimationFrame(mark),{passive:true});
+  dots.forEach((d,k)=>d.addEventListener('click',()=>go(k)));
+  gal.querySelector('.prev').addEventListener('click',()=>go(cur()-1));
+  gal.querySelector('.next').addEventListener('click',()=>go(cur()+1));
+  sl.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(cur()+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(cur()-1)}});
+  /* на компьютере листаем мышью: тянем фото */
+  let down=null;
+  sl.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){down={x:e.clientX,l:sl.scrollLeft};sl.style.scrollSnapType='none'}});
+  addEventListener('pointermove',e=>{if(down)sl.scrollLeft=down.l-(e.clientX-down.x)});
+  addEventListener('pointerup',e=>{if(!down)return;const dx=e.clientX-down.x;const i=Math.round(down.l/sl.clientWidth)+(dx<-40?1:dx>40?-1:0);down=null;sl.style.scrollSnapType='';go(i)});
+}
+
+/* сеансы 30 / 50 / 100 минут: выбор массажа и запись в WhatsApp с готовым текстом */
+const waText=(href,txt)=>href.startsWith('https://wa.me/')?href.split('?')[0]+'?text='+encodeURIComponent(txt):href;
+$$('.sess').forEach(card=>{
+  const btn=card.querySelector('.pick-btn'),label=btn.querySelector('span'),chips=[...card.querySelectorAll('.chip')],go=card.querySelector('.s-go'),hint=card.querySelector('.s-hint');
+  const max=+card.dataset.max,base=hint.textContent,{branch,dur,price}=card.dataset;
+  const on=()=>chips.filter(c=>c.getAttribute('aria-pressed')==='true').map(c=>c.textContent);
+  const render=()=>{
+    const s=on();
+    label.textContent=s.length?s.join(' + '):'Выберите массаж';btn.classList.toggle('on',s.length>0);
+    go.href=waText(go.href,`Здравствуйте! Хочу записаться в филиал ${branch}: ${dur}${s.length?', '+s.join(', '):''} (${price}).`);
+  };
+  btn.addEventListener('click',()=>{
+    const open=!card.classList.contains('open');
+    $$('.sess.open').forEach(o=>{if(o!==card){o.classList.remove('open');o.querySelector('.pick-btn').setAttribute('aria-expanded','false')}});
+    card.classList.toggle('open',open);btn.setAttribute('aria-expanded',String(open));
+  });
+  chips.forEach(c=>c.addEventListener('click',()=>{
+    const was=c.getAttribute('aria-pressed')==='true';
+    if(!was&&on().length>=max){hint.textContent=`В этот сеанс помещается до ${max} видов: снимите один, чтобы выбрать другой.`;c.classList.remove('no');void c.offsetWidth;c.classList.add('no');return}
+    hint.textContent=base;c.setAttribute('aria-pressed',String(!was));render();
+  }));
+  render();
+});
+$$('.spa [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Здравствуйте! Хочу записаться в филиал ${b?b.dataset.branch:''}: ${a.dataset.text}.`)});
+
 /* сеанс 100 минут: собираем из техник, цена не меняется */
 const cards=$$('.tcard'),mix=$('#mix');
 if(cards.length&&mix){
