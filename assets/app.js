@@ -477,9 +477,9 @@ if(cm&&CD){
   back.addEventListener('click',()=>show(step-1));
   f.addEventListener('submit',e=>{
     e.preventDefault();if(!check(2))return;
-    const order={branch:CD.branch,mode,amount:total(),what:what(),term:(term?termTxt(term):'без срока')+` (${until()})`,to:to.value.trim(),msg:msg.value.trim(),name:nm.value.trim(),phone:ph.value.trim(),email:ml.value.trim()};
+    const order={branch:CD.branch,mode,amount:total(),what:what(),term:until(),to:to.value.trim(),msg:msg.value.trim(),name:nm.value.trim(),phone:ph.value.trim(),email:ml.value.trim()};
     if(CD.pay){/* сюда подключится сервер оплаты: POST заказа, ответ с ссылкой на оплату */return}
-    const t=`Здравствуйте! Хочу купить подарочный сертификат в филиале ${order.branch}: ${order.what} (${rub(order.amount)}), срок: ${order.term}.`+
+    const t=`Здравствуйте! Хочу купить подарочный сертификат в филиале ${order.branch}: ${order.what}${mode==='proc'?` (${rub(order.amount)})`:''}, срок действия: ${order.term}.`+
       (order.to?` Получатель: ${order.to}.`:'')+(order.msg?` Пожелание: «${order.msg}».`:'')+` Меня зовут ${order.name}, почта для сертификата: ${order.email}.`;
     const a=document.createElement('a');a.href=waText(CD.wa,t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
     err.textContent='';f.querySelector('.c-small').textContent='Заказ открылся в WhatsApp. Отправьте сообщение, и администратор пришлёт ссылку на оплату.';
