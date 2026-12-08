@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "28"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "29"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -204,6 +204,20 @@ def cert_block(pre="", b=None):
   </section>"""
 
 
+def cert_preview(tpl):
+    """Превью сертификата. С шаблоном Canva: настоящий макет A4, поля поверх белых плашек."""
+    if tpl:
+        return """<div class="c-preview tpl" aria-hidden="true"><div class="cp-bg"></div>
+      <div class="cpt cpt-to"><p class="cp-to"></p><p class="cp-msg"></p></div>
+      <div class="cpt cpt-val"><p class="cp-val"></p></div>
+      <div class="cpt cpt-term"><p class="cp-term"></p></div>
+      <p class="cp-num"></p></div>"""
+    return """<div class="c-preview" aria-hidden="true"><div class="cp-bg"></div><div class="cp-in">
+      <p class="cp-brand">ЧУВСТВУЙ</p><p class="cp-k">Подарочный сертификат</p>
+      <p class="cp-val">5 000 ₽</p><p class="cp-to"></p><p class="cp-msg"></p>
+      <p class="cp-foot"><span class="cp-num"></span><span class="cp-term"></span></p></div></div>"""
+
+
 def cert_modal(b, pre="../"):
     """Окно покупки сертификата: 3 шага и живое превью. Данные для скрипта в #certdata."""
     sp = b.get("sess_prices") or {r["label"].split()[0]: {"regular": r["price"]} for r in b["price_rows"]}
@@ -220,16 +234,17 @@ def cert_modal(b, pre="../"):
     where = cert_where(b)
     data = {"branch": b["name"], "min": C["min"][b["slug"]], "max": C["max"], "chips": [c for c in C["chips"] if c >= C["min"][b["slug"]]],
             "procs": procs, "maxCount": C["max_count"], "terms": C["terms"], "term": C["term_default"], "where": where, "pay": C["pay_api"],
-            "wa": S["whatsapp"], "cover": f"{pre}img/{b['cover']}-800.jpg"}
+            "wa": S["whatsapp"], "cover": f"{pre}img/{b['cover']}-800.jpg",
+            "letter": C["letters"][b["slug"]]}
+    tpl = C["templates"].get(b["slug"])
+    if tpl:
+        data["tpl"] = f"{pre}img/{tpl}-1200.jpg"
     return f"""<div class="qmodal cmodal" hidden role="dialog" aria-modal="true" aria-label="Подарочный сертификат">
-  <div class="qm-in c-in">
+  <div class="qm-in c-in{' has-tpl' if tpl else ''}">
     <button type="button" class="qm-x" aria-label="Закрыть"></button>
     <p class="k">Подарочный сертификат · {e(b['name'])}</p>
     <ol class="c-steps" aria-label="Шаги"><li class="on">Что дарим</li><li>Кому</li><li>Контакты</li></ol>
-    <div class="c-preview" aria-hidden="true"><div class="cp-bg"></div><div class="cp-in">
-      <p class="cp-brand">ЧУВСТВУЙ</p><p class="cp-k">Подарочный сертификат</p>
-      <p class="cp-val">5 000 ₽</p><p class="cp-to"></p><p class="cp-msg"></p>
-      <p class="cp-foot"><span>Номер присвоим после оплаты</span><span class="cp-term"></span></p></div></div>
+    {cert_preview(tpl)}
     <form class="c-form" novalidate>
       <fieldset class="c-step" data-step="0">
         <div class="seg c-mode" role="tablist"><button type="button" role="tab" aria-selected="true" data-m="sum">Сумма</button><button type="button" role="tab" aria-selected="false" data-m="proc">Процедуры</button></div>
