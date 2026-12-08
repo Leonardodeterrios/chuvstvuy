@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "25"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "27"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -173,9 +173,8 @@ def months(n):
 
 
 def cert_where(b):
-    o = op_for(b["slug"])
-    names = [x["name"] for x in B if x["slug"] in o["branches"]]
-    return names
+    """У каждого филиала свой сертификат."""
+    return [b["name"]]
 
 
 def cert_block(pre="", b=None):
@@ -186,16 +185,17 @@ def cert_block(pre="", b=None):
     else:
         buy = '<button type="button" class="btn ink c-open" data-goal="cert_open">Купить сертификат</button>'
         where = cert_where(b)
-        note = (f'<ul class="c-facts"><li>На любую сумму от {rub(C["min"][b["slug"]])} или на процедуры</li>'
-                f'<li>Действует {months(C["validity_months"])}</li>'
-                f'<li>{"Принимают филиалы: " + ", ".join(where) if len(where) > 1 else "Действует в филиале " + where[0]}</li></ul>'
+        note = (f'<ul class="c-facts"><li>На любую сумму от {rub(C["min"][b["slug"]])}, на несколько процедур или на конкретный массаж</li>'
+                f'<li>Срок выбираете сами: 3, 6, 12 месяцев или без срока</li>'
+                f'<li>Остаток не сгорает, тратить можно частями</li>'
+                f'<li>Действует в филиале {e(where[0])}</li></ul>'
                 f'<p class="c-rules"><a href="{pre}sertifikat/">Правила сертификатов</a></p>')
     return f"""<section class="band cert" id="cert">
     <div class="wrap grid">
       <div>
         <p class="k">Подарочные сертификаты</p>
         <h2 class="h">Подарите время для себя</h2>
-        <p class="lead">Сертификат на массаж: подарок, который точно пригодится. Выберите сумму или процедуры, впишите имя получателя и пожелание.</p>
+        <p class="lead">Сертификат на массаж: подарок, который точно пригодится. Выберите сумму, процедуры или конкретный массаж, впишите имя получателя и пожелание.</p>
         {note}
         <div class="row">{buy}<a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
       </div>
@@ -207,11 +207,19 @@ def cert_block(pre="", b=None):
 def cert_modal(b, pre="../"):
     """Окно покупки сертификата: 3 шага и живое превью. Данные для скрипта в #certdata."""
     sp = b.get("sess_prices") or {r["label"].split()[0]: {"regular": r["price"]} for r in b["price_rows"]}
-    price = {"m50": sp["50"]["regular"], "m100": sp["100"]["regular"], "spa": b.get("spa")}
-    procs = [dict(p, price=price[p["id"]]) for p in C["procedures"] if price.get(p["id"])]
+    price = {"m30": sp["30"]["regular"], "m50": sp["50"]["regular"], "m100": sp["100"]["regular"], "spa": b.get("spa")}
+    procs = []
+    for p in C["procedures"]:
+        if not price.get(p["id"]):
+            continue
+        techs = []
+        if p.get("mins"):
+            m = D["menu"][p["mins"]]
+            techs = [{"id": t, "n": TECH[t]["name"]} for t in m["body"] + m["face"]]
+        procs.append(dict(p, price=price[p["id"]], techs=techs))
     where = cert_where(b)
     data = {"branch": b["name"], "min": C["min"][b["slug"]], "max": C["max"], "chips": [c for c in C["chips"] if c >= C["min"][b["slug"]]],
-            "procs": procs, "maxCount": C["max_count"], "months": C["validity_months"], "where": where, "pay": C["pay_api"],
+            "procs": procs, "maxCount": C["max_count"], "terms": C["terms"], "term": C["term_default"], "where": where, "pay": C["pay_api"],
             "wa": S["whatsapp"], "cover": f"{pre}img/{b['cover']}-800.jpg"}
     return f"""<div class="qmodal cmodal" hidden role="dialog" aria-modal="true" aria-label="Подарочный сертификат">
   <div class="qm-in c-in">
@@ -229,10 +237,11 @@ def cert_modal(b, pre="../"):
           <label class="c-l" for="c-amount">Сумма, ₽</label>
           <input id="c-amount" class="c-in-f" type="number" inputmode="numeric" min="{data['min']}" max="{C['max']}" step="100" value="5000">
           <div class="chips c-chips"></div>
-          <p class="c-hint">От {rub(data['min'])}. Сертификат можно тратить частями.</p>
+          <p class="c-hint">Любая сумма от {rub(data['min'])}. Тратить можно частями, остаток не сгорает.</p>
         </div>
         <div class="c-proc" hidden>
           <div class="c-plist"></div>
+          <div class="c-tech"><label class="c-l" for="c-tech">Какой массаж</label><select id="c-tech" class="c-in-f"></select></div>
           <div class="c-count"><span class="c-l">Количество</span><div class="stepper"><button type="button" class="st-m" aria-label="Меньше"></button><b>1</b><button type="button" class="st-p" aria-label="Больше"></button></div></div>
         </div>
       </fieldset>
@@ -242,6 +251,9 @@ def cert_modal(b, pre="../"):
         <label class="c-l" for="c-msg">Пожелание на сертификате</label>
         <textarea id="c-msg" class="c-in-f" maxlength="140" rows="3" placeholder="Например, С днём рождения! Отдохни как следует"></textarea>
         <p class="c-hint"><span class="c-left">140</span> символов. Можно оставить пустым.</p>
+        <p class="c-l">Срок действия</p>
+        <div class="chips c-terms"></div>
+        <p class="c-hint">Советуем 3 месяца, чтобы подарок не забылся. Не успели? Администратор продлит без проблем.</p>
       </fieldset>
       <fieldset class="c-step" data-step="2" hidden>
         <label class="c-l" for="c-name">Ваше имя</label>
@@ -268,22 +280,26 @@ def cert_modal(b, pre="../"):
 
 
 def cert_rules_page():
-    groups = "".join(f"<li>{e(', '.join(x['name'] for x in B if x['slug'] in o['branches']))}: сертификаты оформляет {e(o['short'])}</li>" for o in OPS)
     mins = ", ".join(f"{b['name']} от {rub(C['min'][b['slug']])}" for b in B)
     body = f"""
 <h2>Что можно подарить</h2>
-<p>Сертификат на сумму ({e(mins)}) или на процедуры: массаж 50 или 100 минут, SPA для лица Baby face. В сертификат на процедуры можно положить до {C['max_count']} процедур.</p>
+<ul>
+<li>любую сумму ({e(mins)});</li>
+<li>любое количество процедур, например «5 процедур по 50 минут»;</li>
+<li>конкретную услугу, например «расслабляющий массаж 50 минут» или SPA для лица Baby face.</li>
+</ul>
 <h2>Где действует</h2>
-<p>Сертификат действует в филиалах того предпринимателя, который его оформил:</p>
-<ul>{groups}</ul>
+<p>У каждого филиала свой сертификат. Он действует в том филиале, где оформлен: {e(", ".join(b["name"] for b in B))}.</p>
 <h2>Сколько действует</h2>
-<p>{months(C['validity_months']).capitalize()} с даты покупки. Дата окончания написана на сертификате.</p>
+<p>Срок выбирает покупатель: 3, 6, 12 месяцев или без срока. Мы советуем 3 месяца, чтобы получатель не отложил подарок надолго. Дата окончания написана на сертификате.</p>
+<p>Не успели прийти вовремя? Напишите администратору, и он продлит сертификат без проблем.</p>
 <h2>Как воспользоваться</h2>
 <ul>
 <li>Запишитесь онлайн или через администратора и скажите, что у вас сертификат.</li>
 <li>На визите покажите сертификат или назовите его номер.</li>
-<li>{"Сертификат на сумму можно тратить частями, остаток сохраняется до конца срока." if C['partial'] else "Сертификат на сумму используется за один визит."} Если услуга дороже остатка, разницу можно доплатить.</li>
+<li>Сертификат на сумму можно тратить как угодно и частями. Остаток не сгорает.</li>
 <li>Сертификат на процедуры списывается по одной процедуре за визит.</li>
+<li>Если услуга дороже остатка, разницу можно доплатить.</li>
 </ul>
 <h2>Если планы изменились</h2>
 <p>Сертификат можно передать другому человеку. Если он не понадобился, свяжитесь с администратором по телефону <a href="tel:{S['phone']}">{S['phone_text']}</a>, и мы решим вопрос.</p>

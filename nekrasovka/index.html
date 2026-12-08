@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0d1210">
 <link rel="preload" href="../assets/fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=25">
+<link rel="stylesheet" href="../assets/style.css?v=27">
 <script>(function(d){d.className+=" js";var k=0;try{var n=performance.getEntriesByType("navigation")[0];k=sessionStorage.getItem("cv_nav")&&!(n&&n.type==="reload")||(n&&n.type==="back_forward");sessionStorage.removeItem("cv_nav")}catch(_){}if(!k)d.className+=" loading"})(document.documentElement)</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "HealthAndBeautyBusiness", "name": "Центр массажа «Чувствуй» — Некрасовка", "url": "https://chuvstvuy.com/nekrasovka/", "telephone": "+79955015872", "priceRange": "2 000 ₽ – 5 500 ₽", "image": "https://chuvstvuy.com/img/nekr-2-1600.jpg", "address": {"@type": "PostalAddress", "streetAddress": "ул. Вертолётчиков, 4 к1", "addressLocality": "Москва", "addressCountry": "RU"}, "openingHours": "Mo-Su 10:00-22:00"}</script>
 
@@ -117,8 +117,8 @@
       <div>
         <p class="k">Подарочные сертификаты</p>
         <h2 class="h">Подарите время для себя</h2>
-        <p class="lead">Сертификат на массаж: подарок, который точно пригодится. Выберите сумму или процедуры, впишите имя получателя и пожелание.</p>
-        <ul class="c-facts"><li>На любую сумму от 2 500 ₽ или на процедуры</li><li>Действует 12 месяцев</li><li>Действует в филиале Некрасовка</li></ul><p class="c-rules"><a href="../sertifikat/">Правила сертификатов</a></p>
+        <p class="lead">Сертификат на массаж: подарок, который точно пригодится. Выберите сумму, процедуры или конкретный массаж, впишите имя получателя и пожелание.</p>
+        <ul class="c-facts"><li>На любую сумму от 2 500 ₽, на несколько процедур или на конкретный массаж</li><li>Срок выбираете сами: 3, 6, 12 месяцев или без срока</li><li>Остаток не сгорает, тратить можно частями</li><li>Действует в филиале Некрасовка</li></ul><p class="c-rules"><a href="../sertifikat/">Правила сертификатов</a></p>
         <div class="row"><button type="button" class="btn ink c-open" data-goal="cert_open">Купить сертификат</button><a class="btn line" href="tel:+79955015872" data-goal="call">Позвонить</a></div>
       </div>
       <div class="ph"><img src="../img/master-1-800.jpg" srcset="../img/master-1-800.jpg 800w, ../img/master-1-1600.jpg 1600w" sizes="(max-width:900px) 100vw, 50vw" alt="Мастер центра «Чувствуй» за работой" loading="lazy" decoding="async"></div>
@@ -160,10 +160,11 @@
           <label class="c-l" for="c-amount">Сумма, ₽</label>
           <input id="c-amount" class="c-in-f" type="number" inputmode="numeric" min="2500" max="100000" step="100" value="5000">
           <div class="chips c-chips"></div>
-          <p class="c-hint">От 2 500 ₽. Сертификат можно тратить частями.</p>
+          <p class="c-hint">Любая сумма от 2 500 ₽. Тратить можно частями, остаток не сгорает.</p>
         </div>
         <div class="c-proc" hidden>
           <div class="c-plist"></div>
+          <div class="c-tech"><label class="c-l" for="c-tech">Какой массаж</label><select id="c-tech" class="c-in-f"></select></div>
           <div class="c-count"><span class="c-l">Количество</span><div class="stepper"><button type="button" class="st-m" aria-label="Меньше"></button><b>1</b><button type="button" class="st-p" aria-label="Больше"></button></div></div>
         </div>
       </fieldset>
@@ -173,6 +174,9 @@
         <label class="c-l" for="c-msg">Пожелание на сертификате</label>
         <textarea id="c-msg" class="c-in-f" maxlength="140" rows="3" placeholder="Например, С днём рождения! Отдохни как следует"></textarea>
         <p class="c-hint"><span class="c-left">140</span> символов. Можно оставить пустым.</p>
+        <p class="c-l">Срок действия</p>
+        <div class="chips c-terms"></div>
+        <p class="c-hint">Советуем 3 месяца, чтобы подарок не забылся. Не успели? Администратор продлит без проблем.</p>
       </fieldset>
       <fieldset class="c-step" data-step="2" hidden>
         <label class="c-l" for="c-name">Ваше имя</label>
@@ -194,7 +198,7 @@
     </form>
   </div>
 </div>
-<script type="application/json" id="certdata">{"branch": "Некрасовка", "min": 2500, "max": 100000, "chips": [3000, 5000, 7000, 10000], "procs": [{"id": "m50", "name": "Массаж 50 минут", "price": 3500}, {"id": "m100", "name": "Массаж 100 минут", "price": 5500}, {"id": "spa", "name": "SPA для лица Baby face", "price": 3900}], "maxCount": 10, "months": 12, "where": ["Некрасовка"], "pay": "", "wa": "https://wa.me/79955015872", "cover": "../img/nekr-2-800.jpg"}</script>
+<script type="application/json" id="certdata">{"branch": "Некрасовка", "min": 2500, "max": 100000, "chips": [3000, 5000, 7000, 10000], "procs": [{"id": "m30", "name": "Массаж 30 минут", "mins": "30", "price": 2000, "techs": [{"id": "back_neck", "n": "Массаж спины и шеи"}, {"id": "back", "n": "Массаж спины"}, {"id": "neck", "n": "Массаж шеи"}, {"id": "head", "n": "Массаж головы"}, {"id": "hands", "n": "Массаж рук"}]}, {"id": "m50", "name": "Массаж 50 минут", "mins": "50", "price": 3500, "techs": [{"id": "general", "n": "Общий оздоравливающий"}, {"id": "sport", "n": "Спортивный"}, {"id": "relax", "n": "Нейрорелаксация"}, {"id": "lymph", "n": "Лимфодренажный"}, {"id": "anti", "n": "Антицеллюлитный"}, {"id": "honey", "n": "Медовый"}, {"id": "back_neck", "n": "Массаж спины и шеи"}, {"id": "head", "n": "Массаж головы"}, {"id": "hands", "n": "Массаж рук"}, {"id": "face_classic", "n": "Массаж лица классический"}, {"id": "face_lymph", "n": "Массаж лица лимфодренажный"}]}, {"id": "m100", "name": "Массаж 100 минут", "mins": "100", "price": 5500, "techs": [{"id": "general", "n": "Общий оздоравливающий"}, {"id": "sport", "n": "Спортивный"}, {"id": "relax", "n": "Нейрорелаксация"}, {"id": "lymph", "n": "Лимфодренажный"}, {"id": "anti", "n": "Антицеллюлитный"}, {"id": "honey", "n": "Медовый"}, {"id": "back_neck", "n": "Массаж спины и шеи"}, {"id": "head", "n": "Массаж головы"}, {"id": "hands", "n": "Массаж рук"}, {"id": "face_classic", "n": "Массаж лица классический"}, {"id": "face_lymph", "n": "Массаж лица лимфодренажный"}]}, {"id": "spa", "name": "SPA для лица Baby face", "price": 3900, "techs": []}], "maxCount": 50, "terms": [3, 6, 12, 0], "term": 3, "where": ["Некрасовка"], "pay": "", "wa": "https://wa.me/79955015872", "cover": "../img/nekr-2-800.jpg"}</script>
 <script type="application/json" id="cvdata">{"t": {"general": {"n": "Общий оздоравливающий", "s": "Массаж всего тела: расслабляет мышцы и возвращает бодрость.", "g": "body"}, "sport": {"n": "Спортивный", "s": "Глубокая проработка забитых мышц и зажимов.", "g": "body"}, "relax": {"n": "Нейрорелаксация", "s": "Медленный массаж, который снимает стресс.", "g": "body"}, "lymph": {"n": "Лимфодренажный", "s": "Уходят отёки и тяжесть в ногах.", "g": "body"}, "anti": {"n": "Антицеллюлитный", "s": "Работа по зонам: бёдра, ягодицы, живот.", "g": "body"}, "honey": {"n": "Медовый", "s": "Подтягивает кожу и тонизирует.", "g": "body"}, "back_neck": {"n": "Массаж спины и шеи", "s": "Спина, плечи и шея: зоны, которые страдают от сидячей работы.", "g": "body"}, "back": {"n": "Массаж спины", "s": "Только спина, спокойно и подробно.", "g": "body"}, "neck": {"n": "Массаж шеи", "s": "Шея и воротниковая зона.", "g": "body"}, "head": {"n": "Массаж головы", "s": "Кожа головы, затылок и виски.", "g": "body"}, "hands": {"n": "Массаж рук", "s": "Кисти, предплечья и плечи.", "g": "body"}, "face_classic": {"n": "Массаж лица классический", "s": "Расслабляет и подтягивает лицо.", "g": "face"}, "face_lymph": {"n": "Массаж лица лимфодренажный", "s": "Чётче овал, меньше отёков.", "g": "face"}}, "menu": {"30": {"max": 2, "mix": false, "ids": ["back_neck", "back", "neck", "head", "hands"]}, "50": {"max": 2, "mix": false, "ids": ["general", "sport", "relax", "lymph", "anti", "honey", "back_neck", "head", "hands", "face_classic", "face_lymph"]}, "100": {"max": 3, "mix": true, "ids": ["general", "sport", "relax", "lymph", "anti", "honey", "back_neck", "head", "hands", "face_classic", "face_lymph"]}}, "br": [{"slug": "reutov", "name": "Реутов", "menu": true}, {"slug": "lyubertsy", "name": "Люберцы", "menu": true}, {"slug": "nekrasovka", "name": "Некрасовка", "menu": true}], "dk": {"company": 774793, "s": {"30:back": 9131946, "30:neck": 18031892, "50:anti": 9132168, "50:honey": 9132230, "50:lymph": 9132106, "50:general": 13724592, "50:relax": 9132036, "50:sport": 9132286, "50:face_classic": 9132250, "50:face_lymph": 13613544, "50f:body": 18265581, "50f:face": 20581016, "100:body": 18265589, "100:mix": 18265597, "spa": 17659909}}}</script><footer class="band dark">
   <div class="wrap">
     <div><a class="flogo" href="../">ЧУВСТВУЙ</a><p>Центры массажа в Реутове, Люберцах и Москве</p></div>
@@ -209,6 +213,6 @@
     <p><a href="../sertifikat/">Правила подарочных сертификатов</a><a href="../privacy/">Политика обработки персональных данных</a><a href="../soglasie/">Согласие на обработку персональных данных</a></p>
   </div>
 </footer>
-<script src="../assets/app.js?v=25" defer></script>
+<script src="../assets/app.js?v=27" defer></script>
 </body>
 </html>

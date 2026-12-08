@@ -413,6 +413,10 @@ footer li{margin:4px 0}
 .c-plist button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:500 16px Roboto,sans-serif;text-align:left;cursor:pointer}
 .c-plist button span{color:var(--soft);font-weight:400;white-space:nowrap}
 .c-plist button[aria-pressed=true]{border-color:var(--em);box-shadow:inset 0 0 0 1px var(--em);background:#eef3ef}
+.c-tech{position:relative}
+.c-tech select{appearance:none;-webkit-appearance:none;padding-right:44px}
+.c-tech::after{content:"";position:absolute;right:18px;bottom:21px;width:8px;height:8px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.c-terms{padding-top:2px}
 .c-count{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
 .c-count .c-l{margin:0}
 .stepper{display:flex;align-items:center;gap:14px}

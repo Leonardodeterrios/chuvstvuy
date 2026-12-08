@@ -408,22 +408,29 @@ if(cm&&CD){
   const f=cm.querySelector('.c-form'),steps=[...f.querySelectorAll('.c-step')],marks=[...cm.querySelectorAll('.c-steps li')];
   const next=f.querySelector('.c-next'),back=f.querySelector('.c-back'),pay=f.querySelector('.c-pay'),err=f.querySelector('.c-err'),tot=f.querySelector('.c-total b');
   const amt=f.querySelector('#c-amount'),chipsBox=f.querySelector('.c-chips'),plist=f.querySelector('.c-plist'),cnt=f.querySelector('.stepper b');
-  const to=f.querySelector('#c-to'),msg=f.querySelector('#c-msg'),left=f.querySelector('.c-left');
+  const to=f.querySelector('#c-to'),msg=f.querySelector('#c-msg'),left=f.querySelector('.c-left'),tech=f.querySelector('#c-tech'),techBox=f.querySelector('.c-tech'),termsBox=f.querySelector('.c-terms');
   const nm=f.querySelector('#c-name'),ph=f.querySelector('#c-phone'),ml=f.querySelector('#c-mail'),agree=f.querySelector('[data-consent="cert"]');
   const P={val:cm.querySelector('.cp-val'),to:cm.querySelector('.cp-to'),msg:cm.querySelector('.cp-msg'),term:cm.querySelector('.cp-term'),bg:cm.querySelector('.cp-bg')};
   const rub=n=>n.toLocaleString('ru-RU').replace(/\u00a0/g,' ')+' ₽';
   const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c};
-  let step=0,mode='sum',proc=CD.procs[0],count=1;
+  let step=0,mode='sum',proc=CD.procs.find(p=>p.id==='m50')||CD.procs[0],count=1,term=CD.term;
   P.bg.style.backgroundImage=`url("${CD.cover}")`;
-  const until=new Date();until.setMonth(until.getMonth()+CD.months);
-  P.term.textContent='до '+until.toLocaleDateString('ru-RU');
+  const termTxt=m=>m?`${m} ${plural(m,'месяц','месяца','месяцев')}`:'без срока';
+  termsBox.innerHTML=CD.terms.map(m=>`<button type="button" class="chip" aria-pressed="false" data-m="${m}">${m?termTxt(m):'Без срока'}${m===CD.term?' (советуем)':''}</button>`).join('');
+  const until=()=>{if(!term)return 'бессрочный';const d=new Date();d.setMonth(d.getMonth()+term);return 'до '+d.toLocaleDateString('ru-RU')};
+  const fillTech=()=>{techBox.hidden=!proc.techs.length;tech.innerHTML='<option value="">Любой массаж на выбор</option>'+proc.techs.map(t=>`<option value="${t.id}">${t.n}</option>`).join('')};
+  const techName=()=>{const t=proc.techs.find(x=>x.id===tech.value);return t?t.n:''};
+  const procLabel=()=>{const tn=techName();const base=proc.mins?(tn?`${tn.replace(/^Массаж /,'массаж ').toLowerCase()} ${proc.mins} минут`:proc.name.toLowerCase()):proc.name;return base.charAt(0).toUpperCase()+base.slice(1)};
   chipsBox.innerHTML=CD.chips.map(c=>`<button type="button" class="chip" aria-pressed="false" data-v="${c}">${rub(c)}</button>`).join('');
-  plist.innerHTML=CD.procs.map((p,i)=>`<button type="button" aria-pressed="${i?'false':'true'}" data-i="${i}">${p.name}<span>${rub(p.price)}</span></button>`).join('');
+  plist.innerHTML=CD.procs.map((p,i)=>`<button type="button" aria-pressed="${p===proc}" data-i="${i}">${p.name}<span>${rub(p.price)}</span></button>`).join('');
+  fillTech();
   const total=()=>mode==='sum'?(+amt.value||0):proc.price*count;
-  const what=()=>mode==='sum'?rub(+amt.value||0):`${proc.name}${count>1?' × '+count:''}`;
+  const what=()=>mode==='sum'?rub(+amt.value||0):(count>1?`${count} × `:'')+procLabel();
   const render=()=>{
     const t=total();tot.textContent=rub(t);
-    P.val.textContent=mode==='sum'?rub(+amt.value||0):(count>1?`${count} × `:'')+proc.name.replace('Массаж ','массаж ');
+    P.val.textContent=mode==='sum'?rub(+amt.value||0):(count>1?`${count} × `:'')+procLabel().toLowerCase().replace(/^spa/,'SPA').replace('baby face','Baby face');
+    P.term.textContent=until();
+    termsBox.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.m===term)));
     P.val.style.fontSize=mode==='sum'?'':'clamp(18px,4.6vw,24px)';
     P.to.textContent=to.value.trim();
     P.msg.textContent=msg.value.trim();
@@ -455,7 +462,9 @@ if(cm&&CD){
     f.querySelector('.c-sum').hidden=mode!=='sum';f.querySelector('.c-proc').hidden=mode!=='proc';err.textContent='';render();
   }));
   chipsBox.addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){amt.value=c.dataset.v;amt.classList.remove('bad');err.textContent='';render()}});
-  plist.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;proc=CD.procs[+b.dataset.i];plist.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()});
+  plist.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;proc=CD.procs[+b.dataset.i];plist.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fillTech();render()});
+  tech.addEventListener('change',render);
+  termsBox.addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){term=+c.dataset.m;render()}});
   f.querySelector('.st-m').addEventListener('click',()=>{if(count>1){count--;render()}});
   f.querySelector('.st-p').addEventListener('click',()=>{if(count<CD.maxCount){count++;render()}});
   [amt,to,msg].forEach(x=>x.addEventListener('input',render));
@@ -463,9 +472,9 @@ if(cm&&CD){
   back.addEventListener('click',()=>show(step-1));
   f.addEventListener('submit',e=>{
     e.preventDefault();if(!check(2))return;
-    const order={branch:CD.branch,mode,amount:total(),what:what(),to:to.value.trim(),msg:msg.value.trim(),name:nm.value.trim(),phone:ph.value.trim(),email:ml.value.trim()};
+    const order={branch:CD.branch,mode,amount:total(),what:what(),term:term?termTxt(term):'без срока',to:to.value.trim(),msg:msg.value.trim(),name:nm.value.trim(),phone:ph.value.trim(),email:ml.value.trim()};
     if(CD.pay){/* сюда подключится сервер оплаты: POST заказа, ответ с ссылкой на оплату */return}
-    const t=`Здравствуйте! Хочу купить подарочный сертификат в филиале ${order.branch}: ${order.what} (${rub(order.amount)}).`+
+    const t=`Здравствуйте! Хочу купить подарочный сертификат в филиале ${order.branch}: ${order.what} (${rub(order.amount)}), срок: ${order.term}.`+
       (order.to?` Получатель: ${order.to}.`:'')+(order.msg?` Пожелание: «${order.msg}».`:'')+` Меня зовут ${order.name}, почта для сертификата: ${order.email}.`;
     const a=document.createElement('a');a.href=waText(CD.wa,t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
     err.textContent='';f.querySelector('.c-small').textContent='Заказ открылся в WhatsApp. Отправьте сообщение, и администратор пришлёт ссылку на оплату.';
