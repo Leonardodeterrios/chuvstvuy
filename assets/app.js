@@ -30,7 +30,7 @@ void main(){
   vec3 col=vec3(texture2D(tx,c+off*.15).r,texture2D(tx,c).g,texture2D(tx,c-off*.15).b);
   float k=fbm(q*1.7+w*2.6+vec2(-T*1.6,T));
   float caus=pow(smoothstep(.5,.82,k),3.);
-  col+=vec3(.55,1.,.82)*caus*.22+vec3(1.,.9,.7)*max(rip,0.)*.12;
+  col+=vec3(.55,1.,.82)*caus*.22+vec3(.75,1.,.9)*max(rip,0.)*.1;
   col*=.82+.32*fbm(q*.7-vec2(T*1.4,0.));
   gl_FragColor=vec4(col,1.);
 }`;
