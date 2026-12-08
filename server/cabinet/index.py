@@ -25,7 +25,7 @@ import time
 
 SECRET = os.environ.get("SECRET", "").encode()
 STORE = os.environ.get("STORE", "/function/storage/cab")
-ORIGINS = [o.strip() for o in os.environ.get("ORIGIN", "https://chuvstvuy.com").split(",") if o.strip()]
+ORIGINS = [o for o in re.split(r"[,;\s]+", os.environ.get("ORIGIN", "https://chuvstvuy.com http://chuvstvuy.com https://leonardodeterrios.github.io")) if o]
 SESSION_DAYS = 30
 MAX_FAILS, LOCK_MIN = 5, 15
 

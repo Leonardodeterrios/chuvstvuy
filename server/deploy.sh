@@ -6,13 +6,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-FOLDER=$(yc config get folder-id)
+FOLDER=${FOLDER:-$(yc config get folder-id 2>/dev/null || true)}
+if [ -z "$FOLDER" ]; then FOLDER=$(yc resource-manager folder list --format json | python3 -c 'import json,sys;print(json.load(sys.stdin)[0]["id"])'); fi
 SA=cabinet-fn
 FN=cabinet
 GW=cabinet-gw
 SECRET_NAME=cabinet
 BUCKET_FILE=.bucket
-ORIGIN="https://chuvstvuy.com,http://chuvstvuy.com,https://leonardodeterrios.github.io"
 
 echo "Каталог: $FOLDER"
 
@@ -49,9 +49,9 @@ fi
 FN_ID=$(yc serverless function get --name $FN --format json | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])')
 yc serverless function version create --function-name $FN --runtime python312 --entrypoint index.handler \
   --memory 128m --execution-timeout 10s --source-path ./cabinet --service-account-id $SA_ID \
-  --environment STORE=/function/storage/cab,ORIGIN="$ORIGIN" \
+  --environment STORE=/function/storage/cab \
   --secret id=$SECRET_ID,key=SECRET,environment-variable=SECRET \
-  --mount type=object-storage,mount-point=cab,bucket=$BUCKET >/dev/null
+  --mount type=object-storage,mount-point=cab,bucket=$BUCKET,mode=rw >/dev/null
 echo "Функция: $FN_ID"
 
 # 6. API-шлюз: все пути на функцию, функция закрыта, шлюз вызывает её от сервисного аккаунта
