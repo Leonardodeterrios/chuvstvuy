@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "22"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "23"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -411,6 +411,20 @@ def branch_menu(b):
         visit = """<div class="visit"><p>Вы у нас впервые?</p><div class="vseg" role="group" aria-label="Вы у нас впервые?">
           <button type="button" aria-pressed="true" data-v="first">Да, первый визит</button><button type="button" aria-pressed="false" data-v="regular">Уже были у нас</button></div>
           <p class="v-note">Для первого визита особая цена на 50 минут.</p></div>"""
+    happy = ""
+    h = b.get("happy")
+    if h:
+        txt = f"Счастливые часы, {h['mins']} минут, с {h['from']} до {h['to']} ({rub(h['price'])})"
+        online = ""
+        if b.get("dikidi") and h.get("dk"):
+            online = f'<a class="btn lamp" href="https://dikidi.net/{b["dikidi"]["company"]}?p=2.pi-ssm-sd&amp;s={h["dk"]}" target="_blank" rel="noopener" data-goal="dikidi_happy">Записаться онлайн</a>'
+        happy = f"""<div class="happy">
+        <div class="h-tx"><p class="h-k">Счастливые часы</p>
+          <p class="h-t">Каждый день с {h['from']} до {h['to']}</p>
+          <p class="h-s">Любой массаж {h['mins']} минут для тех, кто уже был у нас</p></div>
+        <div class="h-p"><b>{rub(h['price'])}</b><s>{rub(h['old'])}</s></div>
+        <div class="h-a">{online}<a class="btn line" href="{e(book)}" data-goal="book_happy" data-text="{e(txt)}">Через администратора</a></div>
+      </div>"""
     women = ""
     if b.get("women_only"):
         names = ", ".join(b["women_only"])
@@ -478,12 +492,13 @@ def branch_menu(b):
     <div class="gal-nav"><button type="button" class="prev" aria-label="Предыдущее фото"></button><div class="dots">{dots}</div><button type="button" class="next" aria-label="Следующее фото"></button></div>
   </section>
 
-  <section class="band dark" id="sess">
+  <section class="band dark" id="sess" data-visit="first">
     <div class="wrap">
       <p class="k">Запись</p>
       <h2 class="h">Выберите время и массаж</h2>
       {visit}
       {women}
+      {happy}
       <div class="sessions">{cards}</div>
       {spa}
       <p class="pd-note">Онлайн-запись проходит в сервисе DIKIDI, запись через администратора в WhatsApp. Как мы обрабатываем данные: <a href="{pre}privacy/">политика обработки персональных данных</a>.</p>

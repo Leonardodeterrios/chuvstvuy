@@ -302,12 +302,13 @@ $$('.sess').forEach(card=>{
 /* первый визит или уже были: цены в карточках меняются */
 const vbtns=$$('.vseg button');
 vbtns.forEach(b=>b.addEventListener('click',()=>{
-  VISIT.v=b.dataset.v;
+  VISIT.v=b.dataset.v;const sec=$('#sess');if(sec)sec.dataset.visit=VISIT.v;
   vbtns.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
   $$('.sess[data-first]').forEach(c=>{const p=c.dataset[VISIT.v];c.dataset.price=p;const pv=c.querySelector('.pv');pv.textContent=p;pv.classList.remove('bump');void pv.offsetWidth;pv.classList.add('bump');c._render&&c._render()});
 }));
 /* абонементы: покупка в WhatsApp с готовым текстом */
 $$('#passes [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Здравствуйте! Хочу купить в филиале ${b?b.dataset.branch:''}: ${a.dataset.text}.`)});
+$$('.happy [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Здравствуйте! Хочу записаться в филиал ${b?b.dataset.branch:''}: ${a.dataset.text}.`)});
 $$('.spa [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Здравствуйте! Хочу записаться в филиал ${b?b.dataset.branch:''}: ${a.dataset.text}.`)});
 /* выбор пришёл из теста на другой странице */
 try{const p=JSON.parse(sessionStorage.getItem('cv_pick')||'null');if(p&&cardApi[p.mins]){sessionStorage.removeItem('cv_pick');setTimeout(()=>cardApi[p.mins](p.ids),html.classList.contains('ready')?300:1200)}}catch(_){}

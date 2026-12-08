@@ -75,7 +75,8 @@
         }
       },
       "maps": "https://yandex.ru/maps/org/massage_center_chuvstvuy/148481236827/",
-      "women_only": []
+      "women_only": [],
+      "happy": null
     },
     {
       "slug": "lyubertsy",
@@ -136,7 +137,8 @@
         }
       },
       "maps": "",
-      "women_only": []
+      "women_only": [],
+      "happy": null
     },
     {
       "slug": "nekrasovka",
@@ -263,7 +265,15 @@
         }
       },
       "maps": "",
-      "women_only": []
+      "women_only": [],
+      "happy": {
+        "from": "10:00",
+        "to": "14:00",
+        "mins": "50",
+        "price": 2800,
+        "old": 3500,
+        "dk": 21516220
+      }
     }
   ],
   "services": [
