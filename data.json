@@ -24,7 +24,7 @@
       "rating": "",
       "reviews": 0,
       "book": "",
-      "spa": 3900,
+      "spa": null,
       "lead_price": 2900,
       "lead_label": "50 минут",
       "price_rows": [
@@ -76,7 +76,13 @@
       },
       "maps": "https://yandex.ru/maps/org/massage_center_chuvstvuy/148481236827/",
       "women_only": [],
-      "happy": null
+      "happy": null,
+      "soon": [
+        {
+          "title": "СПА-программы",
+          "text": "Готовим уходовые программы для тела. Следите за новостями."
+        }
+      ]
     },
     {
       "slug": "lyubertsy",
@@ -138,7 +144,8 @@
       },
       "maps": "",
       "women_only": [],
-      "happy": null
+      "happy": null,
+      "soon": []
     },
     {
       "slug": "nekrasovka",
@@ -273,7 +280,8 @@
         "price": 2800,
         "old": 3500,
         "dk": 21516220
-      }
+      },
+      "soon": []
     }
   ],
   "services": [

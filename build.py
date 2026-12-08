@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "27"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "28"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -286,7 +286,7 @@ def cert_rules_page():
 <ul>
 <li>любую сумму ({e(mins)});</li>
 <li>любое количество процедур, например «5 процедур по 50 минут»;</li>
-<li>конкретную услугу, например «расслабляющий массаж 50 минут» или SPA для лица Baby face.</li>
+<li>конкретную услугу, например «расслабляющий массаж 50 минут» или SPA для лица Baby face (в филиалах, где он есть).</li>
 </ul>
 <h2>Где действует</h2>
 <p>У каждого филиала свой сертификат. Он действует в том филиале, где оформлен: {e(", ".join(b["name"] for b in B))}.</p>
@@ -540,6 +540,7 @@ def branch_menu(b):
         visit = """<div class="visit"><p>Вы у нас впервые?</p><div class="vseg" role="group" aria-label="Вы у нас впервые?">
           <button type="button" aria-pressed="true" data-v="first">Да, первый визит</button><button type="button" aria-pressed="false" data-v="regular">Уже были у нас</button></div>
           <p class="v-note">Для первого визита особая цена на 50 минут.</p></div>"""
+    soon = "".join(f'<div class="spa soon"><div><b>{e(x["title"])}</b><span>{e(x["text"])}</span></div><span class="soon-tag">Скоро</span></div>' for x in b.get("soon") or [])
     happy = ""
     h = b.get("happy")
     if h:
@@ -630,6 +631,7 @@ def branch_menu(b):
       <div class="sessions">{cards}</div>
       {happy}
       {spa}
+      {soon}
       <p class="pd-note">Онлайн-запись проходит в сервисе DIKIDI, запись через администратора в WhatsApp. Как мы обрабатываем данные: <a href="{pre}privacy/">политика обработки персональных данных</a>.</p>
     </div>
   </section>
@@ -727,7 +729,7 @@ def massage_page():
       <div class="techs">{''.join(art(t) for t in body)}</div>
       <h2 class="h" style="margin-top:clamp(48px,7vw,88px)">Массаж лица</h2>
       <div class="techs">{''.join(art(t) for t in face)}</div>
-      <div class="spa-note"><b>SPA для лица Baby face</b><p>Отдельная процедура ухода за лицом на 1,5 часа. Записаться можно в любом филиале.</p></div>
+      <div class="spa-note"><b>SPA для лица Baby face</b><p>Отдельная процедура ухода за лицом на 1,5 часа. Есть в филиалах: {e(", ".join(x["name"] for x in B if x.get("spa")))}.</p></div>
     </div>
   </section>
 
