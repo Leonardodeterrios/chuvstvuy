@@ -633,8 +633,14 @@
     "partial": true,
     "pay_api": "",
     "_templates": "Фон сертификата из Canva без текста (img/<имя>-600.jpg и -1200.jpg). Нет шаблона: показывается простое превью. Номер: буква филиала, год, порядковый номер (Л-26-001).",
-    "templates": {"lyubertsy": "cert-lyubertsy"},
-    "letters": {"reutov": "Р", "lyubertsy": "Л", "nekrasovka": "Н"},
+    "templates": {
+      "lyubertsy": "cert-lyubertsy"
+    },
+    "letters": {
+      "reutov": "Р",
+      "lyubertsy": "Л",
+      "nekrasovka": "Н"
+    },
     "chips": [
       3000,
       5000,
@@ -676,5 +682,123 @@
       0
     ],
     "term_default": 3
+  },
+  "team": {
+    "_readme": "Мастера для кабинета мастера /master/. Имена как в DIKIDI. branches: филиалы мастера. Шаблоны поиска имени в tools/review-match.js.",
+    "masters": [
+      {
+        "name": "Евгения",
+        "branches": [
+          "reutov"
+        ]
+      },
+      {
+        "name": "Тибанова Наталья",
+        "branches": [
+          "reutov",
+          "lyubertsy"
+        ]
+      },
+      {
+        "name": "Солдатова Анастасия",
+        "branches": [
+          "reutov"
+        ]
+      },
+      {
+        "name": "Баринова Дарья",
+        "branches": [
+          "reutov"
+        ]
+      },
+      {
+        "name": "Селезнёва Анна",
+        "branches": [
+          "reutov"
+        ]
+      },
+      {
+        "name": "Серова Наталия",
+        "branches": [
+          "lyubertsy"
+        ]
+      },
+      {
+        "name": "Завьялова Галина",
+        "branches": [
+          "lyubertsy"
+        ]
+      },
+      {
+        "name": "Калимуллина Диляра",
+        "branches": [
+          "lyubertsy"
+        ]
+      },
+      {
+        "name": "Титова Надежда",
+        "branches": [
+          "lyubertsy"
+        ]
+      },
+      {
+        "name": "Саяна",
+        "branches": [
+          "lyubertsy"
+        ]
+      },
+      {
+        "name": "Завадич Полина",
+        "branches": [
+          "lyubertsy"
+        ]
+      },
+      {
+        "name": "Польщикова Ксения",
+        "branches": [
+          "nekrasovka"
+        ]
+      },
+      {
+        "name": "Полховская Кристина",
+        "branches": [
+          "nekrasovka"
+        ]
+      },
+      {
+        "name": "Тишкина Ирина",
+        "branches": [
+          "nekrasovka"
+        ]
+      },
+      {
+        "name": "Дементьева Корнелия",
+        "branches": [
+          "nekrasovka"
+        ]
+      },
+      {
+        "name": "Кальницкая Ирина",
+        "branches": [
+          "nekrasovka"
+        ]
+      },
+      {
+        "name": "Жасмин",
+        "branches": [
+          "nekrasovka"
+        ]
+      }
+    ],
+    "contest": {
+      "title": "Конкурс отзывов",
+      "from": "2026-11-14",
+      "to": "2026-12-30",
+      "prizes": [
+        10000,
+        5000,
+        3000
+      ]
+    }
   }
 }

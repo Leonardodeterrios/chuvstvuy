@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "37"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "38"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -334,6 +334,83 @@ def cert_rules_page():
     return doc_page("sertifikat", "Правила подарочных сертификатов", "Подарочные сертификаты",
                     "Что можно подарить, где и сколько действует сертификат, как им воспользоваться.", body)
 
+
+
+def master_page():
+    """Кабинет мастера: конкурс отзывов. Закрыт от поиска. Данные: data.json → team, data/contest.json."""
+    pre = "../"
+    T = D["team"]; K = T["contest"]
+    try:
+        R = json.load(open(os.path.join(ROOT, "data", "contest.json"), encoding="utf-8"))
+    except FileNotFoundError:
+        R = {"reviews": [], "updated": ""}
+    bname = {b["slug"]: b["name"] for b in B}
+    cnt = {m["name"]: {"all": 0, "ya": 0, "gis": 0} for m in T["masters"]}
+    for d_, src, br, names in R["reviews"]:
+        if not (K["from"] <= d_ <= K["to"]):
+            continue
+        for n in names:
+            if n in cnt:
+                cnt[n]["all"] += 1
+                cnt[n][src] += 1
+    rows = sorted(T["masters"], key=lambda m: (-cnt[m["name"]]["all"], m["name"]))
+    place, prev, out = 0, None, []
+    for i, m in enumerate(rows):
+        c = cnt[m["name"]]["all"]
+        if c != prev:
+            place, prev = i + 1, c
+        out.append((place, m, cnt[m["name"]]))
+    def fmt(dt):
+        y, mo, dd = dt.split("-")
+        return f"{dd}.{mo}.{y}"
+    prize = "".join(f'<li><b>{i + 1} место</b><span>{rub(v)}</span></li>' for i, v in enumerate(K["prizes"]))
+    trs = []
+    for pl, m, c in out:
+        up = next(((p2, c2["all"]) for p2, m2, c2 in reversed(out) if c2["all"] > c["all"]), None)
+        gap = f'до {up[0]} места не хватает {up[1] - c["all"]}' if up else ("лидер" if c["all"] else "")
+        win = f' class="mr-top mr-t{pl}"' if c["all"] and pl <= len(K["prizes"]) else ""
+        br = ", ".join(bname[x] for x in m["branches"])
+        trs.append(f'<li{win} data-name="{e(m["name"])}"><i>{pl}</i><div><b>{e(m["name"])}</b><small>{e(br)}</small></div>'
+                   f'<span class="mr-n">{c["all"]}<small>Яндекс {c["ya"]} · 2ГИС {c["gis"]}</small></span><em>{gap}</em></li>')
+    opts = "".join(f'<option>{e(m["name"])}</option>' for m in T["masters"])
+    return f"""<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Кабинет мастера | Чувствуй</title>
+<link rel="icon" href="{pre}favicon.ico">
+<link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
+</head><body class="mk mr">
+<main class="mk-wrap">
+  <p class="k">Кабинет мастера</p>
+  <h1>{e(K["title"])}</h1>
+  <p class="mk-lead">С {fmt(K["from"])} по {fmt(K["to"])}. Побеждают мастера, которых клиенты чаще всего называют по имени в отзывах на Яндекс Картах и в 2ГИС. Места общие для трёх филиалов.</p>
+  <ul class="mr-prize">{prize}</ul>
+  <div class="mr-me">
+    <label class="c-l" for="me">Это я</label>
+    <select id="me" class="c-in-f"><option value="">Выберите своё имя</option>{opts}</select>
+    <p class="mr-mine" aria-live="polite"></p>
+  </div>
+  <ol class="mr-list">{"".join(trs)}</ol>
+  <p class="mr-upd">Обновлено {fmt(R["updated"]) if R.get("updated") else ""}. Таблица обновляется каждый день.</p>
+  <h2>Как считаем</h2>
+  <ul class="c-facts">
+    <li>Отзыв засчитывается, если в нём есть ваше имя или фамилия.</li>
+    <li>Если в отзыве только имя, а мастеров с таким именем в филиале двое, отзыв получают обе.</li>
+    <li>Если в отзыве два мастера, отзыв получает каждая.</li>
+    <li>Удалённые площадкой отзывы не считаются.</li>
+    <li>Просить клиента об отзыве можно. Писать отзыв за клиента или давать ему готовый текст нельзя: такие отзывы площадки удаляют.</li>
+  </ul>
+</main>
+<script>
+(function(){{var t,s=document.getElementById('me'),o=document.querySelector('.mr-mine'),k='cv_me';
+function go(){{var v=s.value;try{{localStorage.setItem(k,v)}}catch(e){{}}
+document.querySelectorAll('.mr-list li').forEach(function(li){{li.classList.toggle('me',li.dataset.name===v)}});
+var li=v&&document.querySelector('.mr-list li.me');if(!li){{o.textContent='';return}}
+o.textContent='Ваше место: '+li.querySelector('i').textContent+'. Отзывов: '+li.querySelector('.mr-n').firstChild.textContent+'. '+((t=li.querySelector('em').textContent)?t[0].toUpperCase()+t.slice(1)+'.':'');}}
+try{{s.value=localStorage.getItem(k)||''}}catch(e){{}}s.onchange=go;go();}})();
+</script>
+</body></html>"""
 
 def cert_make_page():
     """Страница для администратора: готовый сертификат по ссылке из заказа. Не для поиска."""
@@ -1173,11 +1250,12 @@ write("privacy/index.html", privacy_page())
 write("soglasie/index.html", consent_page())
 write("sertifikat/index.html", cert_rules_page())
 write("sertifikat/sdelat/index.html", cert_make_page())
+write("master/index.html", master_page())
 import datetime
 TODAY = datetime.date.today().isoformat()
 urls = [("/", "1.0"), *[(f"/{x['slug']}/", "0.9") for x in B], ("/massazh/", "0.8"),
         *[(f"/massazh/{TECH_SLUG[t['id']]}/", "0.7") for t in D["techniques"]], ("/sertifikat/", "0.5"), ("/privacy/", "0.2"), ("/soglasie/", "0.2")]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + "".join(f"  <url><loc>{S['domain']}{u}</loc><lastmod>{TODAY}</lastmod><priority>{p}</priority></url>\n" for u, p in urls) + "</urlset>\n")
-write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /sertifikat/sdelat/\nSitemap: {S['domain']}/sitemap.xml\n")
+write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /sertifikat/sdelat/\nDisallow: /master/\nSitemap: {S['domain']}/sitemap.xml\n")
 print("Готово:", ", ".join(["index.html"] + [f"{b['slug']}/index.html" for b in B] + ["massazh/index.html", "privacy/index.html", "soglasie/index.html", "sertifikat/index.html"]))
