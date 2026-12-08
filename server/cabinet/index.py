@@ -127,7 +127,7 @@ def out(event, code, data):
 
 def public(u):
     return {"id": u["id"], "name": u["name"], "role": u["role"], "branches": u.get("branches", []),
-            "has_pin": bool(u.get("pin")), "ph4": u.get("ph4", "")}
+            "has_pin": bool(u.get("pin")), "ph4": u.get("ph4", ""), "aliases": u.get("aliases", [])}
 
 
 # ---------- логика ----------
@@ -352,6 +352,8 @@ def route(event):
             u = old.get(uid, {"id": uid})
             u.update({"name": str(p["name"])[:60], "role": p.get("role") if p.get("role") in ROLES else "master",
                       "branches": [b for b in p.get("branches", []) if b in ("reutov", "lyubertsy", "nekrasovka")]})
+            if "aliases" in p:  # другие имена этого человека в DIKIDI (в разных филиалах пишут по-разному)
+                u["aliases"] = [str(a)[:60] for a in p.get("aliases") or []][:6]
             if p.get("phone"):
                 ph = norm_phone(p["phone"])
                 if not ph:

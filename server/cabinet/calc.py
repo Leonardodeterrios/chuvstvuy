@@ -52,7 +52,10 @@ def compute(month, raw, users, pay, today):
     """raw: {"dikidi": {филиал: rows}, "fin": days, "subs": rows, "prev_clients": {мастер: set(хешей)}}.
     Возвращает (stats_masters, income_days)."""
     mp, ap = pay.get("master", {}), pay.get("admin", {})
-    by_name = {clean_name(u["name"]).lower(): u for u in users}
+    by_name = {}
+    for u in users:
+        for n in [u["name"]] + list(u.get("aliases") or []):
+            by_name[clean_name(n).lower()] = u
     first = defaultdict(list)
     for u in users:
         if u["role"] in ("master", "admin"):

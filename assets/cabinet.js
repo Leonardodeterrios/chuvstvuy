@@ -255,7 +255,7 @@
     });
     if (!owner) return;
     $(".cb-add-br").innerHTML = Object.keys(BN).map(function (b) { return '<label class="cb-chk"><input type="checkbox" name="cb-nb" value="' + b + '"> ' + esc(BN[b]) + "</label>"; }).join("");
-    function base() { return people.map(function (p) { return { id: p.id, name: p.name, role: p.role, branches: p.branches }; }); }
+    function base() { return people.map(function (p) { return { id: p.id, name: p.name, role: p.role, branches: p.branches, aliases: p.aliases || [] }; }); }
     function save(lst, msg) {
       api("/admin/people", "POST", { people: lst }).then(function (j) { data.people = j.people; renderTeam(data); renderSalary(data); $(".cb-oerr").textContent = msg; })
         .catch(function (e) { $(".cb-oerr").textContent = e.message; });
@@ -309,6 +309,15 @@
   window.cabinetUpload = function (month, masters, updated) { return api("/admin/stats", "POST", { month: month, masters: masters, updated: updated }); };
   window.cabinetIncome = function (month, days, updated) { return api("/admin/income", "POST", { month: month, days: days, updated: updated }); };
   window.cabinetMonth = function (month) { return api("/expenses?month=" + month); };
+  // добавить сотрудников из DIKIDI: [{name, phone, role, branches, aliases}]; существующих (по имени) не дублирует
+  window.cabinetAddPeople = function (list) {
+    return api("/me").then(function (j) {
+      var cur = j.people.map(function (p) { return { id: p.id, name: p.name, role: p.role, branches: p.branches, aliases: p.aliases || [] }; });
+      var names = cur.map(function (p) { return p.name.toLowerCase(); });
+      var add = list.filter(function (p) { return names.indexOf(p.name.toLowerCase()) < 0; });
+      return api("/admin/people", "POST", { people: cur.concat(add) }).then(function (r) { return add.length + " добавлено, всего " + r.people.length; });
+    });
+  };
 
   // ---------- мост ночного сбора ----------
   // Владелец, вошедший в кабинет, нажимает «Собрать данные»: кабинет открывает DIKIDI или таблицу во вкладке,
