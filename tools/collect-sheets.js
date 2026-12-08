@@ -1,0 +1,79 @@
+// Ночной сбор для кабинета: таблицы Некрасовки «фин за день» и «аб и серт».
+// Выполнять по очереди на странице каждой из двух таблиц в Google Таблицах (docs.google.com), где открыт аккаунт владельца:
+// скрипт сам понимает по адресу, какая таблица открыта, и берёт список вкладок со страницы.
+// Ключ сбора лежит в localStorage docs.google.com (cv_ingest).
+// В облако уходят только: дата, выручка дня и буква администратора; дата, буква администратора, к какому мастеру, сумма, что куплено.
+// Имена клиентов не уходят.
+(async () => {
+  const API = "https://d5dniefgu6mmr949ck0n.uvah0e6r.apigw.yandexcloud.net";
+  const KEY = localStorage.getItem("cv_ingest");
+  if (!KEY) return "Нет ключа сбора cv_ingest";
+  const FIN = "1KAqwUpJID0nhyvDSrWdetRezkqifVjnJQuK844j_MsQ";
+  const SUBS = "1tBIL0D8YO5ed22FRG48Yc3vVVE4aPNQ6byHfWmhNH-Y";
+  const MON = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+  const msk = new Date(Date.now() + 3 * 3600e3);
+  const months = [msk.toISOString().slice(0, 7)];
+  if (msk.getUTCDate() <= 3) { const p = new Date(msk); p.setUTCDate(0); months.push(p.toISOString().slice(0, 7)); }
+
+  const here = location.pathname.includes(FIN) ? "fin" : location.pathname.includes(SUBS) ? "subs" : "";
+  if (!here) return "Откройте таблицу «фин за день» или «аб и серт»";
+  const tabNames = [...document.querySelectorAll(".docs-sheet-tab-name")].map((x) => x.innerText);
+  function pick(names, month) {
+    const pre = MON[+month.slice(5) - 1];
+    const c = names.filter((n) => n.trim().toLowerCase().startsWith(pre));
+    return c.length ? c[c.length - 1] : null;
+  }
+  function csv(t) {
+    const rows = []; let row = [], cur = "", q = false;
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (q) { if (ch === '"' && t[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === ",") { row.push(cur); cur = ""; }
+      else if (ch === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; } else cur += ch;
+    }
+    row.push(cur); rows.push(row); return rows;
+  }
+  async function sheet(id, name) {
+    const t = await fetch(`/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`, { credentials: "include" }).then((r) => r.text());
+    return csv(t);
+  }
+  const money = (s) => { const v = parseFloat(String(s || "").replace(/\s/g, "").replace(",", ".")); return isFinite(v) ? v : 0; };
+  const dateOf = (s, month) => { const m = String(s || "").trim().match(/^(\d{1,2})[.,](\d{1,2})/); if (!m) return null;
+    if (+m[2] !== +month.slice(5)) return null; return month + "-" + m[1].padStart(2, "0"); };
+
+  const report = [];
+  for (const month of months) {
+    // касса: строка дня с датой, затем строки оплат, затем строка итога: сумма в колонке «итог/итого», рядом буква администратора
+    const ft = here === "fin" ? pick(tabNames, month) : null; const days = [];
+    if (ft) {
+      const r = await sheet(FIN, ft); const head = r[0].map((x) => x.trim().toLowerCase());
+      let ti = head.findIndex((x) => x.startsWith("итог")); if (ti < 0) ti = 4;
+      let day = null;
+      for (const row of r.slice(1)) {
+        const d = dateOf(row[0], month); if (d) day = d;
+        const tot = money(row[ti]);
+        if (day && tot && !money(row[2])) {
+          const letter = (row.slice(ti + 1).find((x) => /^[А-ЯЁA-Z]$/i.test(String(x).trim())) || "").trim();
+          days.push([day, tot, letter]);
+        }
+      }
+    }
+    // абонементы и сертификаты: число, кто (в конце буква администратора), что, к кому, внесли
+    const st = here === "subs" ? pick(tabNames, month) : null; const subs = [];
+    if (st) {
+      const r = await sheet(SUBS, st); let day = null;
+      for (const row of r.slice(1)) {
+        const d = dateOf(row[0], month); if (d) day = d;
+        const sum = money(row[4]); if (!day || !sum) continue;
+        const letter = ((String(row[1]).trim().match(/\s([А-ЯЁ])$/) || [])[1]) || "";
+        subs.push([day, letter, String(row[3] || "").trim().toLowerCase(), sum, String(row[2] || "").trim().slice(0, 30)]);
+      }
+    }
+    for (const [kind, rows] of [["fin", days], ["subs", subs]].filter((x) => x[0] === here)) {
+      const res = await fetch(API + "/ingest/" + kind, { method: "POST", headers: { "Content-Type": "application/json", "X-Ingest": KEY },
+        body: JSON.stringify({ month, rows }) }).then((x) => x.json()).catch(() => ({ error: "нет связи с облаком" }));
+      report.push(kind + " " + month + " (" + (kind === "fin" ? ft : st) + "): " + rows.length + (res.error ? ", ошибка: " + res.error : ""));
+    }
+  }
+  return report.join("; ");
+})();

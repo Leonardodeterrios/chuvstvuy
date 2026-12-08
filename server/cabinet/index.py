@@ -28,9 +28,12 @@ import re
 import secrets
 import time
 
+import calc
+
 SECRET = os.environ.get("SECRET", "").encode()
 STORE = os.environ.get("STORE", "/function/storage/cab")
 ORIGINS = [o for o in re.split(r"[,;\s]+", os.environ.get("ORIGIN", "https://chuvstvuy.com http://chuvstvuy.com https://leonardodeterrios.github.io")) if o]
+INGEST_ORIGINS = ["https://dikidi.ru", "https://docs.google.com"]
 SESSION_DAYS = 30
 MAX_FAILS, LOCK_MIN = 5, 15
 
@@ -105,10 +108,10 @@ def ph_key(phone):
 def cors(event):
     h = (event.get("headers") or {})
     origin = h.get("Origin") or h.get("origin") or ""
-    allow = origin if origin in ORIGINS else ORIGINS[0]
+    allow = origin if origin in ORIGINS + INGEST_ORIGINS else ORIGINS[0]
     return {
         "Access-Control-Allow-Origin": allow,
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Ingest",
         "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
         "Access-Control-Max-Age": "3600",
         "Vary": "Origin",
@@ -187,6 +190,29 @@ def payroll_for(uid=None):
     return res
 
 
+def prev_month(m):
+    y, mo = int(m[:4]), int(m[5:7])
+    return f"{y}-{mo - 1:02d}" if mo > 1 else f"{y - 1}-12"
+
+
+def recompute(month):
+    raw = {"dikidi": {}, "fin": load(f"raw/{month}/fin.json", {}).get("days", []), "subs": load(f"raw/{month}/subs.json", {}).get("rows", [])}
+    for br in ("reutov", "lyubertsy", "nekrasovka"):
+        r = load(f"raw/{month}/dikidi-{br}.json", None)
+        if r:
+            raw["dikidi"][br] = r.get("rows", [])
+    raw["prev_clients"] = load(f"clients/{prev_month(month)}.json", {})
+    pay = load("settings.json", {}).get("pay", {})
+    today = msk()[:10]
+    st, inc = calc.compute(month, raw, users(), pay, today)
+    save(f"clients/{month}.json", {k: v.pop("clients") for k, v in st.items()})
+    save(f"stats/{month}.json", {"updated": msk(), "masters": st})
+    old = load(f"income/{month}.json", {}).get("days", {})
+    old.update(inc)
+    save(f"income/{month}.json", {"updated": msk(), "days": old})
+    return len(st)
+
+
 def route(event):
     method = event.get("httpMethod", "GET")
     path = "/" + (event.get("path") or event.get("url") or "/").split("?")[0].strip("/")
@@ -232,6 +258,28 @@ def route(event):
         save("attempts.json", att)
         tok = sign({"t": "s", "uid": u["id"], "v": u["pin"][:8], "exp": time.time() + SESSION_DAYS * 86400})
         return out(event, 200, {"token": tok, "user": public(u)})
+
+    if path.startswith("/ingest/") and method == "POST":
+        # ночной сбор: страницы DIKIDI и Google Таблиц отправляют сырые данные без персональных данных клиентов
+        h = event.get("headers") or {}
+        p = verify(h.get("X-Ingest") or h.get("x-ingest") or "")
+        if not p or p.get("t") != "i":
+            return out(event, 401, {"error": "Нужен ключ сбора"})
+        month = str(body.get("month", ""))
+        if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", month):
+            return out(event, 400, {"error": "month: YYYY-MM"})
+        kind = path[8:]
+        if kind == "dikidi":
+            br = str(body.get("branch", ""))
+            if br not in ("reutov", "lyubertsy", "nekrasovka"):
+                return out(event, 400, {"error": "branch"})
+            save(f"raw/{month}/dikidi-{br}.json", {"at": msk(), "rows": body.get("rows", [])[:20000]})
+        elif kind in ("fin", "subs"):
+            save(f"raw/{month}/{kind}.json", {"at": msk(), ("days" if kind == "fin" else "rows"): body.get("rows", [])[:5000]})
+        else:
+            return out(event, 404, {"error": "Нет такого вида данных"})
+        n = recompute(month)
+        return out(event, 200, {"ok": True, "people": n})
 
     me = current_user(event)
     if not me:
@@ -328,6 +376,12 @@ def route(event):
         masters = {k: v for k, v in (body.get("masters") or {}).items() if k in ids and isinstance(v, dict)}
         save(f"stats/{month}.json", {"updated": body.get("updated") or msk(), "masters": masters})
         return out(event, 200, {"ok": True, "count": len(masters)})
+
+    if path == "/admin/ingest-key" and method == "POST":
+        return out(event, 200, {"key": sign({"t": "i", "exp": time.time() + 400 * 86400})})
+
+    if path == "/admin/recompute" and method == "POST":
+        return out(event, 200, {"people": recompute(str(body.get("month") or month_keys()[0]))})
 
     if path == "/admin/income" and method == "POST":
         month = str(body.get("month", ""))

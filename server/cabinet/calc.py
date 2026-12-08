@@ -1,0 +1,174 @@
+"""Расчёт цифр и заработка по сырым данным ночного сбора.
+
+Сырые данные (без имён и телефонов клиентов) лежат в бакете:
+  raw/<YYYY-MM>/dikidi-<филиал>.json  {"rows": [[дата, мастер, минуты, муж, свой, стоимость, клиент, услуга], ...]}
+      минуты: строка вида "50" или "50+30"; муж: 1 если запись фиолетовая или в комментарии «муж»;
+      свой: 1 если запись салатовая или это сеанс мастера у мастера; клиент: короткий хеш id клиента DIKIDI.
+  raw/<YYYY-MM>/fin.json   {"days": [[дата, выручка, буква администратора], ...]}        Некрасовка, касса
+  raw/<YYYY-MM>/subs.json  {"rows": [[дата, буква администратора, к кому (имя мастера), сумма, что], ...]}
+
+Формула (settings.json → pay) хранится только в закрытом бакете.
+"""
+import calendar
+import re
+from collections import defaultdict
+
+
+def period_of(day):
+    """Период зарплаты: a с 3 по 16 число (выплата 17-го), b с 17 по 2 число следующего месяца (выплата 3-го)."""
+    y, m, d = int(day[:4]), int(day[5:7]), int(day[8:10])
+    if d >= 17:
+        return f"{y}-{m:02d}-b"
+    if d >= 3:
+        return f"{y}-{m:02d}-a"
+    y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    return f"{y}-{m:02d}-b"
+
+
+def clean_name(n):
+    return re.sub(r"\s*\(.*?\)\s*", " ", n or "").strip()
+
+
+def bucket(mins, title, pay):
+    """Минуты записи → список «ставочных» длительностей: 30, 50, 100. Baby Face = 50 + 30."""
+    if re.search(r"baby|беби|бейби", title or "", re.I):
+        return list(pay.get("babyface", ["50", "30"]))
+    parts = [int(x) for x in re.findall(r"\d+", str(mins or "")) if int(x) > 0]
+    total = sum(parts)
+    if not total:
+        return []
+    if total <= 40:
+        return ["30"]
+    if total <= 65:
+        return ["50"]
+    if total <= 90:
+        return ["50", "30"]
+    if total <= 120:
+        return ["100"]
+    return ["100"] * max(1, round(total / 100))
+
+
+def compute(month, raw, users, pay, today):
+    """raw: {"dikidi": {филиал: rows}, "fin": days, "subs": rows, "prev_clients": {мастер: set(хешей)}}.
+    Возвращает (stats_masters, income_days)."""
+    mp, ap = pay.get("master", {}), pay.get("admin", {})
+    by_name = {clean_name(u["name"]).lower(): u for u in users}
+    first = defaultdict(list)
+    for u in users:
+        if u["role"] in ("master", "admin"):
+            first[(clean_name(u["name"]).split()[-1].lower())].append(u)
+    out = {}
+    income = defaultdict(dict)
+    dim = calendar.monthrange(int(month[:4]), int(month[5:7]))[1]
+    elapsed = min(dim, int(today[8:10])) if today[:7] == month else dim
+
+    def acc(uid):
+        return out.setdefault(uid, {"n": 0, "min": 0, "male": 0, "clients": set(), "days": set(), "earn": 0.0,
+                                    "periods": defaultdict(float), "parts": defaultdict(float), "cnt": defaultdict(int)})
+
+    # --- мастера: записи DIKIDI ---
+    for br, rows in (raw.get("dikidi") or {}).items():
+        for r in rows:
+            day, master, mins, male, staff, cost, client, title = (list(r) + [None] * 8)[:8]
+            if not day or day[:7] != month or day > today:
+                continue
+            male, staff = int(male or 0) == 1, int(staff or 0) == 1
+            if not staff and br != "nekrasovka":
+                income[day][br] = income[day].get(br, 0) + float(cost or 0)
+            u = by_name.get(clean_name(master).lower())
+            if not u or staff:
+                continue
+            a = acc(u["id"])
+            b = bucket(mins, title, mp)
+            if not b:
+                continue
+            rates = mp.get("m" if male else "f", {})
+            money = sum(float(rates.get(x, 0)) for x in b)
+            a["n"] += 1
+            a["min"] += sum(int(x) for x in re.findall(r"\d+", str(mins or ""))) or sum(int(x) for x in b)
+            a["male"] += 1 if male else 0
+            if client:
+                a["clients"].add(client)
+            a["days"].add(day)
+            a["earn"] += money
+            a["periods"][period_of(day)] += money
+            a["parts"]["Сеансы с мужчинами" if male else "Сеансы с девушками"] += money
+            a["cnt"]["Сеансы с мужчинами" if male else "Сеансы с девушками"] += 1
+
+    # --- Некрасовка: касса и смены администраторов ---
+    admins = [u for u in users if u["role"] == "admin" and "nekrasovka" in u.get("branches", [])]
+    def admin_by_letter(letter):
+        letter = (letter or "").strip().upper()[:1]
+        c = [u for u in admins if clean_name(u["name"]).split()[-1][:1].upper() == letter or clean_name(u["name"])[:1].upper() == letter]
+        return c[0] if len(c) == 1 else None
+    for day, total, letter in raw.get("fin") or []:
+        if not day or day[:7] != month or day > today:
+            continue
+        income[day]["nekrasovka"] = income[day].get("nekrasovka", 0) + float(total or 0)
+        u = admin_by_letter(letter)
+        if not u:
+            continue
+        a = acc(u["id"])
+        shift = float(ap.get("shift", 0))
+        kpi = 0.0
+        t = float(total or 0)
+        if t >= ap.get("kpi_from", 10 ** 12):
+            kpi = ap.get("kpi_base", 0) + (t - ap["kpi_from"]) / 10000 * ap.get("kpi_per_10k", 0)
+        a["days"].add(day)
+        a["n"] += 1
+        a["min"] += t  # для администратора: выручка в смены
+        a["earn"] += shift + kpi
+        a["periods"][period_of(day)] += shift + kpi
+        a["parts"]["Смены"] += shift
+        a["cnt"]["Смены"] += 1
+        a["parts"]["KPI дня"] += kpi
+
+    # --- абонементы и сертификаты: 3% администратору и мастеру Некрасовки ---
+    for day, letter, to, amount, what in raw.get("subs") or []:
+        if not day or day[:7] != month or day > today:
+            continue
+        amount = float(amount or 0)
+        u = admin_by_letter(letter)
+        if u and ap.get("sub_pct"):
+            v = amount * ap["sub_pct"] / 100
+            a = acc(u["id"])
+            a["earn"] += v
+            a["periods"][period_of(day)] += v
+            a["parts"]["3% с абонементов"] += v
+            a["cnt"]["Абонементов"] += 1
+        m = [x for x in first.get((to or "").strip().split(" ")[0].lower(), []) if x["role"] == "master" and "nekrasovka" in x.get("branches", [])]
+        if len(m) == 1 and mp.get("nekr_sub_pct"):
+            v = amount * mp["nekr_sub_pct"] / 100
+            a = acc(m[0]["id"])
+            a["earn"] += v
+            a["periods"][period_of(day)] += v
+            a["parts"]["3% с абонементов и сертификатов"] += v
+            a["cnt"]["3% с абонементов и сертификатов"] += 1
+
+    # --- карточки и прогноз ---
+    prev = raw.get("prev_clients") or {}
+    role = {u["id"]: u["role"] for u in users}
+    res = {}
+    for uid, a in out.items():
+        days = len(a["days"])
+        per_day = a["earn"] / days if days else 0
+        proj = a["earn"] / elapsed * dim if elapsed and today[:7] == month and elapsed < dim else a["earn"]
+        if role.get(uid) == "admin":
+            cards = [["Смен", str(a["cnt"].get("Смены", 0))], ["Выручка в смены", fmt_rub(a["min"])],
+                     ["Средняя выручка смены", fmt_rub(a["min"] / days if days else 0)], ["Абонементов продано", str(a["cnt"].get("Абонементов", 0))]]
+        else:
+            cl = a["clients"]
+            back = len([c for c in cl if c in set(prev.get(uid, []))])
+            cards = [["Сеансов", str(a["n"])], ["Часов массажа", str(round(a["min"] / 60))], ["Рабочих дней", str(days)],
+                     ["Клиентов", str(len(cl))], ["Постоянных", f"{round(100 * back / len(cl)) if cl else 0}%", "были у вас раньше"],
+                     ["Мужчин", str(a["male"])]]
+        parts = [[f"{k}, {a['cnt'][k]}" if a["cnt"].get(k) else k, round(v)] for k, v in a["parts"].items() if v]
+        res[uid] = {"cards": cards, "earn": round(a["earn"]), "periods": {k: round(v) for k, v in a["periods"].items()},
+                    "proj": round(proj / 100) * 100 if proj else None,
+                    "proj_hint": f"Ещё 2 рабочих дня дадут около {fmt_rub(round(per_day * 2 / 100) * 100)}" if per_day and today[:7] == month else "",
+                    "parts": parts, "clients": sorted(a["clients"])}
+    return res, {d: {b: round(v) for b, v in br.items()} for d, br in income.items()}
+
+
+def fmt_rub(v):
+    return f"{round(v):,}".replace(",", " ") + " ₽"
