@@ -522,7 +522,7 @@ if(cm&&CD){
     const t=`Здравствуйте! Хочу купить подарочный сертификат в филиале ${order.branch}: ${order.what}${mode==='proc'?` (${rub(order.amount)})`:''}, срок действия: ${order.term}.`+
       (order.to?` Получатель: ${order.to}.`:'')+(order.msg?` Пожелание: «${order.msg}».`:'')+` Меня зовут ${order.name}, почта для сертификата: ${order.email}.`
     msgr(t);
-    err.textContent='';f.querySelector('.c-small').textContent='Отправьте сообщение администратору, и он пришлёт ссылку на оплату.';
+    err.textContent='';f.querySelector('.c-small').textContent='Отправьте сообщение администратору. Он пришлёт ссылку на оплату и готовый сертификат.';
   });
   const open=()=>{lastC=document.activeElement;cm.hidden=false;html.classList.add('modal');show(0);render()};
   let lastC=null;

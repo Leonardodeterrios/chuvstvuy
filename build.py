@@ -288,7 +288,7 @@ def cert_modal(b, pre="../"):
         <button type="button" class="btn lamp c-next">Дальше</button>
         <button type="submit" class="btn lamp c-pay" data-needs-consent="cert" hidden>{"Оплатить" if C["pay_api"] else "Оформить заказ"}</button>
       </div>
-      <p class="c-small">{"" if C["pay_api"] else "Онлайн-оплата скоро появится. Сейчас заказ уйдёт администратору в мессенджер, он пришлёт ссылку на оплату."}</p>
+      <p class="c-small">{"" if C["pay_api"] else "Заказ уйдёт администратору в мессенджер. Он ответит, пришлёт ссылку на оплату и готовый сертификат."}</p>
     </form>
   </div>
 </div>
