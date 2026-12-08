@@ -16,12 +16,14 @@ import urllib.request
 
 _t = re.search(r"\d{6,}:[\w-]{30,}", os.environ.get("TG_TOKEN", ""))  # на случай лишних пробелов или текста вокруг
 TOKEN = _t.group(0) if _t else ""
+# из России api.telegram.org недоступен: запросы идут через прокси на Cloudflare (tools/tg-proxy.js)
+API = os.environ.get("TG_API", "https://api.telegram.org").rstrip("/")
 
 
 def api(method, **params):
     if not TOKEN:
         return {}
-    req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{method}", data=json.dumps(params).encode(),
+    req = urllib.request.Request(f"{API}/bot{TOKEN}/{method}", data=json.dumps(params).encode(),
                                  headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=8) as r:

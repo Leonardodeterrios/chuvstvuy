@@ -37,6 +37,9 @@ if ! yc lockbox secret get --name $SECRET_NAME >/dev/null 2>&1; then
 fi
 SECRET_ID=$(yc lockbox secret get --name $SECRET_NAME --format json | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])')
 
+# TG_API: адрес прокси Telegram (Cloudflare Worker), хранится в .tgapi рядом со скриптом
+TG_API=${TG_API:-$(cat .tgapi 2>/dev/null || true)}; [ -n "$TG_API" ] && echo "$TG_API" > .tgapi
+
 # 3б. Токен Telegram-бота: секрет cabinet-tg с ключом TG_TOKEN владелец создаёт сам в консоли (Lockbox)
 TG_ARGS=()
 TG_ID=$(yc lockbox secret get --name cabinet-tg --format json 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])' 2>/dev/null || true)
@@ -55,7 +58,7 @@ fi
 FN_ID=$(yc serverless function get --name $FN --format json | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])')
 yc serverless function version create --function-name $FN --runtime python312 --entrypoint index.handler \
   --memory 128m --execution-timeout 10s --source-path ./cabinet --service-account-id $SA_ID \
-  --environment STORE=/function/storage/cab \
+  --environment STORE=/function/storage/cab${TG_API:+,TG_API=$TG_API} \
   --secret id=$SECRET_ID,key=SECRET,environment-variable=SECRET "${TG_ARGS[@]}" \
   --mount type=object-storage,mount-point=cab,bucket=$BUCKET,mode=rw >/dev/null
 echo "Функция: $FN_ID"
