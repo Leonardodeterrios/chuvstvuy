@@ -219,8 +219,10 @@ const dkResolve=(card,ids)=>{
     else if(ids.length){id=S['50:'+ids[0]];note=ids.length>1||!id;if(!id)id=S['50:any_'+g]||null}
     else id=S['50:any_body']||null;
   }else{
-    if(ids.length){id=S['30:'+ids[0]];note=ids.length>1||!id;if(!id)id=S['30:neck']||S['30:back']||null}
+    if(ids.length){id=S['30:'+ids[0]];note=ids.length>1||!id}
+    if(!id)id=S['30:neck']||S['30:back']||null;
   }
+  if(!id){const k=Object.keys(S).find(k=>k.startsWith(mins+':'));if(k)id=S[k]}
   const url=id?`https://dikidi.net/${DK.company}?p=2.pi-ssm-sd&s=${id}`:`https://dikidi.net/${DK.company}?p=1.pi-ssm`;
   return {url,note};
 };
