@@ -14,7 +14,8 @@ import time
 import urllib.error
 import urllib.request
 
-TOKEN = os.environ.get("TG_TOKEN", "")
+_t = re.search(r"\d{6,}:[\w-]{30,}", os.environ.get("TG_TOKEN", ""))  # на случай лишних пробелов или текста вокруг
+TOKEN = _t.group(0) if _t else ""
 
 
 def api(method, **params):
