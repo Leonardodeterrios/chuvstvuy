@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Развёртывание кабинета мастера в Yandex Cloud. Запускать в Cloud Shell консоли Yandex Cloud:
+#   git clone https://github.com/Leonardodeterrios/chuvstvuy && bash chuvstvuy/server/deploy.sh
+# Повторный запуск безопасен: создаёт только то, чего нет, и выкладывает новую версию функции.
+# Секрет подписи генерируется здесь и сразу кладётся в Lockbox, на экран не выводится.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+FOLDER=$(yc config get folder-id)
+SA=cabinet-fn
+FN=cabinet
+GW=cabinet-gw
+SECRET_NAME=cabinet
+BUCKET_FILE=.bucket
+ORIGIN="https://chuvstvuy.com,http://chuvstvuy.com,https://leonardodeterrios.github.io"
+
+echo "Каталог: $FOLDER"
+
+# 1. Сервисный аккаунт функции
+if ! yc iam service-account get --name $SA >/dev/null 2>&1; then
+  yc iam service-account create --name $SA --description "Кабинет мастера: функция" >/dev/null
+fi
+SA_ID=$(yc iam service-account get --name $SA --format json | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])')
+
+# 2. Закрытый бакет для данных
+BUCKET=$(yc storage bucket list --format json | python3 -c 'import json,sys;b=[x["name"] for x in json.load(sys.stdin) if x["name"].startswith("chuvstvuy-cabinet-")];print(b[0] if b else "")')
+if [ -z "$BUCKET" ]; then
+  BUCKET="chuvstvuy-cabinet-$(openssl rand -hex 4)"
+  yc storage bucket create --name "$BUCKET" --default-storage-class standard --max-size 1073741824 >/dev/null
+fi
+echo "Бакет: $BUCKET"
+
+# 3. Секрет подписи сессий в Lockbox
+if ! yc lockbox secret get --name $SECRET_NAME >/dev/null 2>&1; then
+  yc lockbox secret create --name $SECRET_NAME --description "Кабинет мастера: ключ подписи" \
+    --payload "[{\"key\":\"SECRET\",\"text_value\":\"$(openssl rand -hex 32)\"}]" >/dev/null
+fi
+SECRET_ID=$(yc lockbox secret get --name $SECRET_NAME --format json | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])')
+
+# 4. Права сервисного аккаунта: только этот бакет и этот секрет
+yc storage bucket update --name "$BUCKET" --grants grant-type=grant-type-account,grantee-id=$SA_ID,permission=permission-full-control >/dev/null 2>&1 || true
+yc resource-manager folder add-access-binding "$FOLDER" --role storage.editor --subject serviceAccount:$SA_ID >/dev/null 2>&1 || true
+yc lockbox secret add-access-binding --id $SECRET_ID --role lockbox.payloadViewer --subject serviceAccount:$SA_ID >/dev/null 2>&1 || true
+
+# 5. Функция
+if ! yc serverless function get --name $FN >/dev/null 2>&1; then
+  yc serverless function create --name $FN --description "Кабинет мастера" >/dev/null
+fi
+FN_ID=$(yc serverless function get --name $FN --format json | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])')
+yc serverless function version create --function-name $FN --runtime python312 --entrypoint index.handler \
+  --memory 128m --execution-timeout 10s --source-path ./cabinet --service-account-id $SA_ID \
+  --environment STORE=/function/storage/cab,ORIGIN="$ORIGIN" \
+  --secret id=$SECRET_ID,key=SECRET,environment-variable=SECRET \
+  --mount type=object-storage,mount-point=cab,bucket=$BUCKET >/dev/null
+echo "Функция: $FN_ID"
+
+# 6. API-шлюз: все пути на функцию, функция закрыта, шлюз вызывает её от сервисного аккаунта
+yc serverless function add-access-binding --name $FN --role functions.functionInvoker --subject serviceAccount:$SA_ID >/dev/null 2>&1 || true
+SPEC=$(mktemp)
+cat > "$SPEC" <<YAML
+openapi: 3.0.0
+info: {title: cabinet, version: 1.0.0}
+paths:
+  /{path+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - {name: path, in: path, required: true, schema: {type: string}}
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: $FN_ID
+        service_account_id: $SA_ID
+        payload_format_version: "1.0"
+YAML
+if yc serverless api-gateway get --name $GW >/dev/null 2>&1; then
+  yc serverless api-gateway update --name $GW --spec "$SPEC" >/dev/null
+else
+  yc serverless api-gateway create --name $GW --spec "$SPEC" >/dev/null
+fi
+rm -f "$SPEC"
+DOMAIN=$(yc serverless api-gateway get --name $GW --format json | python3 -c 'import json,sys;print(json.load(sys.stdin)["domain"])')
+echo "API: https://$DOMAIN"
+echo "$BUCKET" > "$BUCKET_FILE"

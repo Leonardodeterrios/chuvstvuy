@@ -1,0 +1,303 @@
+"""Кабинет мастера «Чувствуй»: API в Yandex Cloud Functions.
+
+Данные лежат в закрытом бакете Object Storage, который смонтирован в функцию (переменная STORE).
+Персональных данных клиентов здесь нет: только итоги по мастерам.
+
+Файлы в бакете:
+  users.json        {"users": [{"id","name","role":"master"|"owner","branches":[...],"ph","ph4","salt","pin"}]}
+                    ph: HMAC номера телефона (сам номер не хранится), ph4: последние 4 цифры для владельца
+  attempts.json     {"<ph>": {"n", "until"}}            неверные попытки входа
+
+Вход: номер телефона из списка владельца + PIN. При первом входе PIN ещё нет, человек задаёт его сам.
+  stats/<YYYY-MM>.json  {"updated": "...", "masters": {"<uid>": {...цифры...}}}
+  settings.json     {"pay": {...формула...}, "rules": "..."}
+
+Переменные окружения: SECRET (ключ подписи, из Lockbox), STORE (путь монтирования), ORIGIN (адрес сайта для CORS).
+"""
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import time
+
+SECRET = os.environ.get("SECRET", "").encode()
+STORE = os.environ.get("STORE", "/function/storage/cab")
+ORIGINS = [o.strip() for o in os.environ.get("ORIGIN", "https://chuvstvuy.com").split(",") if o.strip()]
+SESSION_DAYS = 30
+MAX_FAILS, LOCK_MIN = 5, 15
+
+
+# ---------- хранилище ----------
+def _path(name):
+    return os.path.join(STORE, name)
+
+
+def load(name, default):
+    try:
+        with open(_path(name), encoding="utf-8") as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
+
+
+def save(name, data):
+    p = _path(name)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.replace(tmp, p)
+
+
+# ---------- подписи и пароли ----------
+def b64(b):
+    return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
+
+def unb64(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def sign(payload):
+    body = b64(json.dumps(payload, separators=(",", ":")).encode())
+    mac = b64(hmac.new(SECRET, body.encode(), hashlib.sha256).digest())
+    return body + "." + mac
+
+
+def verify(token):
+    try:
+        body, mac = token.split(".")
+        good = b64(hmac.new(SECRET, body.encode(), hashlib.sha256).digest())
+        if not hmac.compare_digest(mac, good):
+            return None
+        p = json.loads(unb64(body))
+        return p if p.get("exp", 0) > time.time() else None
+    except Exception:
+        return None
+
+
+def pin_hash(pin, salt):
+    return b64(hashlib.pbkdf2_hmac("sha256", pin.encode(), salt.encode(), 200_000))
+
+
+def norm_phone(p):
+    d = re.sub(r"\D", "", str(p or ""))
+    if len(d) == 11 and d[0] in "78":
+        d = "7" + d[1:]
+    elif len(d) == 10:
+        d = "7" + d
+    return d if re.fullmatch(r"7\d{10}", d) else ""
+
+
+def ph_key(phone):
+    return hmac.new(SECRET, ("phone:" + phone).encode(), hashlib.sha256).hexdigest()
+
+
+# ---------- ответы ----------
+def cors(event):
+    h = (event.get("headers") or {})
+    origin = h.get("Origin") or h.get("origin") or ""
+    allow = origin if origin in ORIGINS else ORIGINS[0]
+    return {
+        "Access-Control-Allow-Origin": allow,
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Max-Age": "3600",
+        "Vary": "Origin",
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+    }
+
+
+def out(event, code, data):
+    return {"statusCode": code, "headers": cors(event), "body": json.dumps(data, ensure_ascii=False)}
+
+
+def public(u):
+    return {"id": u["id"], "name": u["name"], "role": u["role"], "branches": u.get("branches", []),
+            "has_pin": bool(u.get("pin")), "ph4": u.get("ph4", "")}
+
+
+# ---------- логика ----------
+def users():
+    return load("users.json", {"users": []})["users"]
+
+
+def find(uid):
+    return next((u for u in users() if u["id"] == uid), None)
+
+
+def current_user(event):
+    h = event.get("headers") or {}
+    auth = h.get("Authorization") or h.get("authorization") or ""
+    if not auth.startswith("Bearer "):
+        return None
+    p = verify(auth[7:])
+    if not p or p.get("t") != "s":
+        return None
+    u = find(p["uid"])
+    # смена PIN делает старые сессии недействительными
+    if not u or p.get("v") != (u.get("pin") or "")[:8]:
+        return None
+    return u
+
+
+def month_keys():
+    t = time.gmtime(time.time() + 3 * 3600)  # Москва
+    cur = f"{t.tm_year}-{t.tm_mon:02d}"
+    py, pm = (t.tm_year, t.tm_mon - 1) if t.tm_mon > 1 else (t.tm_year - 1, 12)
+    return cur, f"{py}-{pm:02d}"
+
+
+def stats_for(uid=None):
+    res = {}
+    for m in month_keys():
+        s = load(f"stats/{m}.json", None)
+        if s:
+            ms = s.get("masters", {})
+            res[m] = {"updated": s.get("updated"), "masters": ms if uid is None else {uid: ms.get(uid)} if uid in ms else {}}
+    return res
+
+
+def route(event):
+    method = event.get("httpMethod", "GET")
+    path = "/" + (event.get("path") or event.get("url") or "/").split("?")[0].strip("/")
+    if method == "OPTIONS":
+        return out(event, 204, {})
+    try:
+        body = json.loads(base64.b64decode(event["body"]).decode() if event.get("isBase64Encoded") else (event.get("body") or "{}"))
+    except Exception:
+        body = {}
+
+    if path in ("/login", "/setpin") and method == "POST":
+        phone, pin = norm_phone(body.get("phone")), str(body.get("pin", ""))
+        if not phone:
+            return out(event, 400, {"error": "Введите номер телефона полностью"})
+        key = ph_key(phone)
+        att = load("attempts.json", {})
+        a = att.get(key, {"n": 0, "until": 0})
+        if a["until"] > time.time():
+            return out(event, 429, {"error": f"Слишком много попыток. Попробуйте через {int((a['until'] - time.time()) // 60) + 1} мин."})
+        data = load("users.json", {"users": []})
+        u = next((x for x in data["users"] if x.get("ph") == key), None)
+        def fail(msg, code=401):
+            a["n"] += 1
+            att[key] = {"n": 0, "until": time.time() + LOCK_MIN * 60} if a["n"] >= MAX_FAILS else a
+            save("attempts.json", att)
+            return out(event, code, {"error": msg})
+        if not u:
+            return fail("Этого номера нет в списке. Обратитесь к администратору.", 404)
+        if path == "/login":
+            if not u.get("pin"):
+                return out(event, 409, {"need_pin": True, "name": u["name"]})
+            if not hmac.compare_digest(pin_hash(pin, u["salt"]), u["pin"]):
+                return fail("Неверный PIN")
+        else:  # /setpin: только если PIN ещё не задан (первый вход или сброс владельцем)
+            if u.get("pin"):
+                return out(event, 409, {"error": "PIN уже задан. Если забыли, попросите администратора сбросить."})
+            if not re.fullmatch(r"\d{4,8}", pin) or len(set(pin)) == 1:
+                return out(event, 400, {"error": "PIN: от 4 до 8 цифр, не одинаковые"})
+            u["salt"] = secrets.token_hex(8)
+            u["pin"] = pin_hash(pin, u["salt"])
+            save("users.json", data)
+        att.pop(key, None)
+        save("attempts.json", att)
+        tok = sign({"t": "s", "uid": u["id"], "v": u["pin"][:8], "exp": time.time() + SESSION_DAYS * 86400})
+        return out(event, 200, {"token": tok, "user": public(u)})
+
+    me = current_user(event)
+    if not me:
+        return out(event, 401, {"error": "Нужно войти"})
+
+    if path == "/me" and method == "GET":
+        st = load("settings.json", {})
+        if me["role"] == "owner":
+            return out(event, 200, {"user": public(me), "stats": stats_for(), "people": [public(u) for u in users()], "settings": st})
+        return out(event, 200, {"user": public(me), "stats": stats_for(me["id"]), "rules": st.get("rules", ""), "pay": st.get("pay_text", "")})
+
+    if me["role"] != "owner":
+        return out(event, 403, {"error": "Только для владельца"})
+
+    if path == "/admin/people" and method == "POST":
+        # body: {"people":[{"id"?, "name", "role", "branches", "phone"?}]} полная замена списка, PIN сохраняются.
+        # phone передаётся только при добавлении или смене номера; хранится лишь HMAC и последние 4 цифры.
+        data = load("users.json", {"users": []})
+        old = {u["id"]: u for u in data["users"]}
+        new = []
+        for p in body.get("people", []):
+            uid = p.get("id") or ("m" + secrets.token_hex(3))
+            u = old.get(uid, {"id": uid})
+            u.update({"name": str(p["name"])[:60], "role": "owner" if p.get("role") == "owner" else "master",
+                      "branches": [b for b in p.get("branches", []) if b in ("reutov", "lyubertsy", "nekrasovka")]})
+            if p.get("phone"):
+                ph = norm_phone(p["phone"])
+                if not ph:
+                    return out(event, 400, {"error": f"Неверный номер у {u['name']}"})
+                if ph_key(ph) != u.get("ph"):
+                    u.update({"ph": ph_key(ph), "ph4": ph[-4:], "pin": None, "salt": None})
+            if not u.get("ph"):
+                return out(event, 400, {"error": f"Нет номера телефона у {u['name']}"})
+            new.append(u)
+        keys = [u["ph"] for u in new]
+        if len(keys) != len(set(keys)):
+            return out(event, 400, {"error": "Один номер указан у двух человек"})
+        if not any(u["role"] == "owner" for u in new):
+            return out(event, 400, {"error": "Должен остаться хотя бы один владелец"})
+        save("users.json", {"users": new})
+        return out(event, 200, {"people": [public(u) for u in new]})
+
+    if path == "/admin/reset" and method == "POST":
+        data = load("users.json", {"users": []})
+        u = next((x for x in data["users"] if x["id"] == str(body.get("id", ""))), None)
+        if not u:
+            return out(event, 404, {"error": "Нет такого человека"})
+        u["pin"], u["salt"] = None, None
+        save("users.json", data)
+        return out(event, 200, {"ok": True})
+
+    if path == "/admin/stats" and method == "POST":
+        month = str(body.get("month", ""))
+        if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", month):
+            return out(event, 400, {"error": "month: YYYY-MM"})
+        ids = {u["id"] for u in users()}
+        masters = {k: v for k, v in (body.get("masters") or {}).items() if k in ids and isinstance(v, dict)}
+        save(f"stats/{month}.json", {"updated": body.get("updated") or time.strftime("%Y-%m-%d %H:%M"), "masters": masters})
+        return out(event, 200, {"ok": True, "count": len(masters)})
+
+    if path == "/admin/settings" and method == "POST":
+        st = load("settings.json", {})
+        for k in ("pay", "pay_text", "rules"):
+            if k in body:
+                st[k] = body[k]
+        save("settings.json", st)
+        return out(event, 200, {"ok": True})
+
+    return out(event, 404, {"error": "Нет такого адреса"})
+
+
+def handler(event, context):
+    if not SECRET:
+        return {"statusCode": 500, "body": "SECRET not set"}
+    try:
+        return route(event)
+    except Exception as ex:  # без подробностей наружу
+        print("error", repr(ex))
+        return out(event, 500, {"error": "Ошибка сервера"})
+
+
+def bootstrap(name, phone, uid="owner"):
+    """Запуск из Cloud Shell: создаёт владельца с номером телефона. PIN он задаёт сам при первом входе."""
+    ph = norm_phone(phone)
+    assert ph, "номер телефона"
+    data = load("users.json", {"users": []})
+    u = next((x for x in data["users"] if x["id"] == uid), None)
+    if not u:
+        u = {"id": uid, "role": "owner", "branches": ["reutov", "lyubertsy", "nekrasovka"]}
+        data["users"].append(u)
+    u.update({"name": name, "ph": ph_key(ph), "ph4": ph[-4:]})
+    save("users.json", data)
+    return ph[-4:]

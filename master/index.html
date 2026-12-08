@@ -2,36 +2,89 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
 <title>Кабинет мастера | Чувствуй</title>
 <link rel="icon" href="../favicon.ico">
-<link rel="stylesheet" href="../assets/style.css?v=38">
+<link rel="stylesheet" href="../assets/style.css?v=39">
 </head><body class="mk mr">
 <main class="mk-wrap">
-  <p class="k">Кабинет мастера</p>
-  <h1>Конкурс отзывов</h1>
-  <p class="mk-lead">С 14.11.2026 по 30.12.2026. Побеждают мастера, которых клиенты чаще всего называют по имени в отзывах на Яндекс Картах и в 2ГИС. Места общие для трёх филиалов.</p>
-  <ul class="mr-prize"><li><b>1 место</b><span>10 000 ₽</span></li><li><b>2 место</b><span>5 000 ₽</span></li><li><b>3 место</b><span>3 000 ₽</span></li></ul>
-  <div class="mr-me">
-    <label class="c-l" for="me">Это я</label>
-    <select id="me" class="c-in-f"><option value="">Выберите своё имя</option><option>Евгения</option><option>Тибанова Наталья</option><option>Солдатова Анастасия</option><option>Баринова Дарья</option><option>Селезнёва Анна</option><option>Серова Наталия</option><option>Завьялова Галина</option><option>Калимуллина Диляра</option><option>Титова Надежда</option><option>Саяна</option><option>Завадич Полина</option><option>Польщикова Ксения</option><option>Полховская Кристина</option><option>Тишкина Ирина</option><option>Дементьева Корнелия</option><option>Кальницкая Ирина</option><option>Жасмин</option></select>
+  <div class="cb-top"><p class="k">Кабинет мастера</p><button type="button" class="cb-out" hidden>Выйти</button></div>
+  <h1 class="cb-hello">Чувствуй</h1>
+
+  <section class="cb-login" hidden>
+    <p class="mk-lead">Войдите по своему номеру телефона. При первом входе придумайте PIN, дальше входите с ним.</p>
+    <label class="c-l" for="cb-phone">Номер телефона</label>
+    <input id="cb-phone" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00">
+    <div class="cb-pinbox">
+      <label class="c-l cb-pin-l" for="cb-pin">PIN</label>
+      <input id="cb-pin" class="c-in-f" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8">
+      <div class="cb-pin2" hidden>
+        <label class="c-l" for="cb-pin2">PIN ещё раз</label>
+        <input id="cb-pin2" class="c-in-f" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8">
+      </div>
+    </div>
+    <p class="mk-err cb-err" role="alert"></p>
+    <button type="button" class="btn lamp cb-go">Войти</button>
+    <p class="c-hint">Забыли PIN: попросите администратора сбросить его, затем задайте новый.</p>
+  </section>
+
+  <nav class="cb-tabs" hidden>
+    <button type="button" data-tab="num" class="on">Мои цифры</button>
+    <button type="button" data-tab="rev">Отзывы</button>
+    <button type="button" data-tab="pay">Заработок</button>
+    <button type="button" data-tab="rules">Правила</button>
+    <button type="button" data-tab="own" hidden>Владелец</button>
+  </nav>
+
+  <section class="cb-p" data-p="num" hidden>
+    <div class="cb-month"></div>
+    <div class="cb-cards"></div>
+    <p class="mr-upd cb-upd"></p>
+  </section>
+
+  <section class="cb-p" data-p="pay" hidden>
+    <div class="cb-cards cb-paycards"></div>
+    <div class="cb-text cb-paytext"></div>
+  </section>
+
+  <section class="cb-p" data-p="rules" hidden><div class="cb-text cb-rules"></div></section>
+
+  <section class="cb-p" data-p="own" hidden>
+    <h2>Команда</h2>
+    <p class="c-hint">Добавьте мастера и его номер телефона. При первом входе он сам задаст PIN. «Сбросить PIN» нужен, если мастер его забыл.</p>
+    <ul class="cb-people"></ul>
+    <div class="cb-add">
+      <input class="c-in-f cb-add-name" placeholder="Имя и фамилия">
+      <input class="c-in-f cb-add-phone" type="tel" inputmode="tel" placeholder="+7 900 000-00-00">
+      <div class="cb-add-br"></div>
+      <button type="button" class="btn line cb-add-go">Добавить</button>
+    </div>
+    <h2>Цифры всех мастеров</h2>
+    <div class="cb-all"></div>
+    <h2>Как считается заработок</h2>
+    <textarea class="c-in-f cb-ed-pay" rows="6" placeholder="Текст для мастеров: как считается зарплата и бонусы"></textarea>
+    <h2>Правила и материалы</h2>
+    <textarea class="c-in-f cb-ed-rules" rows="10" placeholder="Стандарты работы. Пустая строка начинает новый абзац, строка с # становится заголовком"></textarea>
+    <p class="mk-err cb-oerr" role="alert"></p>
+    <button type="button" class="btn lamp cb-save">Сохранить тексты</button>
+  </section>
+
+  <section class="cb-p cb-pub" data-p="rev">
+    <h2 class="cb-rev-h">Конкурс отзывов</h2>
+    <p class="mk-lead">С 14.11.2026 по 30.12.2026. Побеждают мастера, которых клиенты чаще всего называют по имени в отзывах на Яндекс Картах и в 2ГИС. Места общие для трёх филиалов.</p>
+    <ul class="mr-prize"><li><b>1 место</b><span>10 000 ₽</span></li><li><b>2 место</b><span>5 000 ₽</span></li><li><b>3 место</b><span>3 000 ₽</span></li></ul>
     <p class="mr-mine" aria-live="polite"></p>
-  </div>
-  <ol class="mr-list"><li class="mr-top mr-t1" data-name="Тибанова Наталья"><i>1</i><div><b>Тибанова Наталья</b><small>Реутов, Люберцы</small></div><span class="mr-n">15<small>Яндекс 15 · 2ГИС 0</small></span><em>лидер</em></li><li class="mr-top mr-t2" data-name="Баринова Дарья"><i>2</i><div><b>Баринова Дарья</b><small>Реутов</small></div><span class="mr-n">11<small>Яндекс 11 · 2ГИС 0</small></span><em>до 1 места не хватает 4</em></li><li class="mr-top mr-t3" data-name="Польщикова Ксения"><i>3</i><div><b>Польщикова Ксения</b><small>Некрасовка</small></div><span class="mr-n">10<small>Яндекс 10 · 2ГИС 0</small></span><em>до 2 места не хватает 1</em></li><li data-name="Кальницкая Ирина"><i>4</i><div><b>Кальницкая Ирина</b><small>Некрасовка</small></div><span class="mr-n">6<small>Яндекс 6 · 2ГИС 0</small></span><em>до 3 места не хватает 4</em></li><li data-name="Полховская Кристина"><i>5</i><div><b>Полховская Кристина</b><small>Некрасовка</small></div><span class="mr-n">4<small>Яндекс 4 · 2ГИС 0</small></span><em>до 4 места не хватает 2</em></li><li data-name="Дементьева Корнелия"><i>6</i><div><b>Дементьева Корнелия</b><small>Некрасовка</small></div><span class="mr-n">3<small>Яндекс 3 · 2ГИС 0</small></span><em>до 5 места не хватает 1</em></li><li data-name="Евгения"><i>6</i><div><b>Евгения</b><small>Реутов</small></div><span class="mr-n">3<small>Яндекс 3 · 2ГИС 0</small></span><em>до 5 места не хватает 1</em></li><li data-name="Жасмин"><i>6</i><div><b>Жасмин</b><small>Некрасовка</small></div><span class="mr-n">3<small>Яндекс 3 · 2ГИС 0</small></span><em>до 5 места не хватает 1</em></li><li data-name="Саяна"><i>6</i><div><b>Саяна</b><small>Люберцы</small></div><span class="mr-n">3<small>Яндекс 3 · 2ГИС 0</small></span><em>до 5 места не хватает 1</em></li><li data-name="Тишкина Ирина"><i>6</i><div><b>Тишкина Ирина</b><small>Некрасовка</small></div><span class="mr-n">3<small>Яндекс 3 · 2ГИС 0</small></span><em>до 5 места не хватает 1</em></li><li data-name="Калимуллина Диляра"><i>11</i><div><b>Калимуллина Диляра</b><small>Люберцы</small></div><span class="mr-n">2<small>Яндекс 2 · 2ГИС 0</small></span><em>до 6 места не хватает 1</em></li><li data-name="Серова Наталия"><i>11</i><div><b>Серова Наталия</b><small>Люберцы</small></div><span class="mr-n">2<small>Яндекс 2 · 2ГИС 0</small></span><em>до 6 места не хватает 1</em></li><li data-name="Титова Надежда"><i>11</i><div><b>Титова Надежда</b><small>Люберцы</small></div><span class="mr-n">2<small>Яндекс 2 · 2ГИС 0</small></span><em>до 6 места не хватает 1</em></li><li data-name="Солдатова Анастасия"><i>14</i><div><b>Солдатова Анастасия</b><small>Реутов</small></div><span class="mr-n">1<small>Яндекс 1 · 2ГИС 0</small></span><em>до 11 места не хватает 1</em></li><li data-name="Завадич Полина"><i>15</i><div><b>Завадич Полина</b><small>Люберцы</small></div><span class="mr-n">0<small>Яндекс 0 · 2ГИС 0</small></span><em>до 14 места не хватает 1</em></li><li data-name="Завьялова Галина"><i>15</i><div><b>Завьялова Галина</b><small>Люберцы</small></div><span class="mr-n">0<small>Яндекс 0 · 2ГИС 0</small></span><em>до 14 места не хватает 1</em></li><li data-name="Селезнёва Анна"><i>15</i><div><b>Селезнёва Анна</b><small>Реутов</small></div><span class="mr-n">0<small>Яндекс 0 · 2ГИС 0</small></span><em>до 14 места не хватает 1</em></li></ol>
-  <p class="mr-upd">Обновлено 08.12.2026. Таблица обновляется каждый день.</p>
-  <h2>Как считаем</h2>
-  <ul class="c-facts">
-    <li>Отзыв засчитывается, если в нём есть ваше имя или фамилия.</li>
-    <li>Если в отзыве только имя, а мастеров с таким именем в филиале двое, отзыв получают обе.</li>
-    <li>Если в отзыве два мастера, отзыв получает каждая.</li>
-    <li>Удалённые площадкой отзывы не считаются.</li>
-  </ul>
+    <ol class="mr-list"><li class="mr-top mr-t1" data-name="Тибанова Наталья"><i>1</i><div><b>Тибанова Наталья</b><small>Реутов, Люберцы</small></div><span class="mr-n">15<small>Яндекс 15 · 2ГИС 0</small></span><em>лидер</em></li><li class="mr-top mr-t2" data-name="Баринова Дарья"><i>2</i><div><b>Баринова Дарья</b><small>Реутов</small></div><span class="mr-n">11<small>Яндекс 11 · 2ГИС 0</small></span><em>до 1 места не хватает 4</em></li><li class="mr-top mr-t3" data-name="Польщикова Ксения"><i>3</i><div><b>Польщикова Ксения</b><small>Некрасовка</small></div><span class="mr-n">10<small>Яндекс 10 · 2ГИС 0</small></span><em>до 2 места не хватает 1</em></li><li data-name="Кальницкая Ирина"><i>4</i><div><b>Кальницкая Ирина</b><small>Некрасовка</small></div><span class="mr-n">6<small>Яндекс 6 · 2ГИС 0</small></span><em>до 3 места не хватает 4</em></li><li data-name="Полховская Кристина"><i>5</i><div><b>Полховская Кристина</b><small>Некрасовка</small></div><span class="mr-n">4<small>Яндекс 4 · 2ГИС 0</small></span><em>до 4 места не хватает 2</em></li><li data-name="Дементьева Корнелия"><i>6</i><div><b>Дементьева Корнелия</b><small>Некрасовка</small></div><span class="mr-n">3<small>Яндекс 3 · 2ГИС 0</small></span><em>до 5 места не хватает 1</em></li><li data-name="Евгения"><i>6</i><div><b>Евгения</b><small>Реутов</small></div><span class="mr-n">3<small>Яндекс 3 · 2ГИС 0</small></span><em>до 5 места не хватает 1</em></li><li data-name="Жасмин"><i>6</i><div><b>Жасмин</b><small>Некрасовка</small></div><span class="mr-n">3<small>Яндекс 3 · 2ГИС 0</small></span><em>до 5 места не хватает 1</em></li><li data-name="Саяна"><i>6</i><div><b>Саяна</b><small>Люберцы</small></div><span class="mr-n">3<small>Яндекс 3 · 2ГИС 0</small></span><em>до 5 места не хватает 1</em></li><li data-name="Тишкина Ирина"><i>6</i><div><b>Тишкина Ирина</b><small>Некрасовка</small></div><span class="mr-n">3<small>Яндекс 3 · 2ГИС 0</small></span><em>до 5 места не хватает 1</em></li><li data-name="Калимуллина Диляра"><i>11</i><div><b>Калимуллина Диляра</b><small>Люберцы</small></div><span class="mr-n">2<small>Яндекс 2 · 2ГИС 0</small></span><em>до 6 места не хватает 1</em></li><li data-name="Серова Наталия"><i>11</i><div><b>Серова Наталия</b><small>Люберцы</small></div><span class="mr-n">2<small>Яндекс 2 · 2ГИС 0</small></span><em>до 6 места не хватает 1</em></li><li data-name="Титова Надежда"><i>11</i><div><b>Титова Надежда</b><small>Люберцы</small></div><span class="mr-n">2<small>Яндекс 2 · 2ГИС 0</small></span><em>до 6 места не хватает 1</em></li><li data-name="Солдатова Анастасия"><i>14</i><div><b>Солдатова Анастасия</b><small>Реутов</small></div><span class="mr-n">1<small>Яндекс 1 · 2ГИС 0</small></span><em>до 11 места не хватает 1</em></li><li data-name="Завадич Полина"><i>15</i><div><b>Завадич Полина</b><small>Люберцы</small></div><span class="mr-n">0<small>Яндекс 0 · 2ГИС 0</small></span><em>до 14 места не хватает 1</em></li><li data-name="Завьялова Галина"><i>15</i><div><b>Завьялова Галина</b><small>Люберцы</small></div><span class="mr-n">0<small>Яндекс 0 · 2ГИС 0</small></span><em>до 14 места не хватает 1</em></li><li data-name="Селезнёва Анна"><i>15</i><div><b>Селезнёва Анна</b><small>Реутов</small></div><span class="mr-n">0<small>Яндекс 0 · 2ГИС 0</small></span><em>до 14 места не хватает 1</em></li></ol>
+    <p class="mr-upd">Обновлено 08.12.2026. Таблица обновляется каждый день.</p>
+    <h2>Как считаем</h2>
+    <ul class="c-facts">
+      <li>Отзыв засчитывается, если в нём есть ваше имя или фамилия.</li>
+      <li>Если в отзыве только имя, а мастеров с таким именем в филиале двое, отзыв получают обе.</li>
+      <li>Если в отзыве два мастера, отзыв получает каждая.</li>
+      <li>Удалённые площадкой отзывы не считаются.</li>
+    </ul>
+  </section>
 </main>
-<script>
-(function(){var t,s=document.getElementById('me'),o=document.querySelector('.mr-mine'),k='cv_me';
-function go(){var v=s.value;try{localStorage.setItem(k,v)}catch(e){}
-document.querySelectorAll('.mr-list li').forEach(function(li){li.classList.toggle('me',li.dataset.name===v)});
-var li=v&&document.querySelector('.mr-list li.me');if(!li){o.textContent='';return}
-o.textContent='Ваше место: '+li.querySelector('i').textContent+'. Отзывов: '+li.querySelector('.mr-n').firstChild.textContent+'. '+((t=li.querySelector('em').textContent)?t[0].toUpperCase()+t.slice(1)+'.':'');}
-try{s.value=localStorage.getItem(k)||''}catch(e){}s.onchange=go;go();})();
-</script>
+<script type="application/json" id="cb-cfg">{"api": "", "branches": {"reutov": "Реутов", "lyubertsy": "Люберцы", "nekrasovka": "Некрасовка"}, "masters": ["Евгения", "Тибанова Наталья", "Солдатова Анастасия", "Баринова Дарья", "Селезнёва Анна", "Серова Наталия", "Завьялова Галина", "Калимуллина Диляра", "Титова Надежда", "Саяна", "Завадич Полина", "Польщикова Ксения", "Полховская Кристина", "Тишкина Ирина", "Дементьева Корнелия", "Кальницкая Ирина", "Жасмин"]}</script>
+<script src="../assets/cabinet.js?v=39"></script>
 </body></html>

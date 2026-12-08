@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "38"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "39"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -337,7 +337,8 @@ def cert_rules_page():
 
 
 def master_page():
-    """Кабинет мастера: конкурс отзывов. Закрыт от поиска. Данные: data.json → team, data/contest.json."""
+    """Кабинет мастера: вход по PIN (сервер в Яндекс Облаке, адрес в site.cabinet_api) и конкурс отзывов.
+    Без входа видна только таблица конкурса. Закрыт от поиска. Скрипт: assets/cabinet.js."""
     pre = "../"
     T = D["team"]; K = T["contest"]
     try:
@@ -372,44 +373,98 @@ def master_page():
         br = ", ".join(bname[x] for x in m["branches"])
         trs.append(f'<li{win} data-name="{e(m["name"])}"><i>{pl}</i><div><b>{e(m["name"])}</b><small>{e(br)}</small></div>'
                    f'<span class="mr-n">{c["all"]}<small>Яндекс {c["ya"]} · 2ГИС {c["gis"]}</small></span><em>{gap}</em></li>')
-    opts = "".join(f'<option>{e(m["name"])}</option>' for m in T["masters"])
+    cfg = {"api": S.get("cabinet_api", ""), "branches": bname, "masters": [m["name"] for m in T["masters"]]}
     return f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
 <title>Кабинет мастера | Чувствуй</title>
 <link rel="icon" href="{pre}favicon.ico">
 <link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
 </head><body class="mk mr">
 <main class="mk-wrap">
-  <p class="k">Кабинет мастера</p>
-  <h1>{e(K["title"])}</h1>
-  <p class="mk-lead">С {fmt(K["from"])} по {fmt(K["to"])}. Побеждают мастера, которых клиенты чаще всего называют по имени в отзывах на Яндекс Картах и в 2ГИС. Места общие для трёх филиалов.</p>
-  <ul class="mr-prize">{prize}</ul>
-  <div class="mr-me">
-    <label class="c-l" for="me">Это я</label>
-    <select id="me" class="c-in-f"><option value="">Выберите своё имя</option>{opts}</select>
+  <div class="cb-top"><p class="k">Кабинет мастера</p><button type="button" class="cb-out" hidden>Выйти</button></div>
+  <h1 class="cb-hello">Чувствуй</h1>
+
+  <section class="cb-login" hidden>
+    <p class="mk-lead">Войдите по своему номеру телефона. При первом входе придумайте PIN, дальше входите с ним.</p>
+    <label class="c-l" for="cb-phone">Номер телефона</label>
+    <input id="cb-phone" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00">
+    <div class="cb-pinbox">
+      <label class="c-l cb-pin-l" for="cb-pin">PIN</label>
+      <input id="cb-pin" class="c-in-f" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8">
+      <div class="cb-pin2" hidden>
+        <label class="c-l" for="cb-pin2">PIN ещё раз</label>
+        <input id="cb-pin2" class="c-in-f" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8">
+      </div>
+    </div>
+    <p class="mk-err cb-err" role="alert"></p>
+    <button type="button" class="btn lamp cb-go">Войти</button>
+    <p class="c-hint">Забыли PIN: попросите администратора сбросить его, затем задайте новый.</p>
+  </section>
+
+  <nav class="cb-tabs" hidden>
+    <button type="button" data-tab="num" class="on">Мои цифры</button>
+    <button type="button" data-tab="rev">Отзывы</button>
+    <button type="button" data-tab="pay">Заработок</button>
+    <button type="button" data-tab="rules">Правила</button>
+    <button type="button" data-tab="own" hidden>Владелец</button>
+  </nav>
+
+  <section class="cb-p" data-p="num" hidden>
+    <div class="cb-month"></div>
+    <div class="cb-cards"></div>
+    <p class="mr-upd cb-upd"></p>
+  </section>
+
+  <section class="cb-p" data-p="pay" hidden>
+    <div class="cb-cards cb-paycards"></div>
+    <div class="cb-text cb-paytext"></div>
+  </section>
+
+  <section class="cb-p" data-p="rules" hidden><div class="cb-text cb-rules"></div></section>
+
+  <section class="cb-p" data-p="own" hidden>
+    <h2>Команда</h2>
+    <p class="c-hint">Добавьте мастера и его номер телефона. При первом входе он сам задаст PIN. «Сбросить PIN» нужен, если мастер его забыл.</p>
+    <ul class="cb-people"></ul>
+    <div class="cb-add">
+      <input class="c-in-f cb-add-name" placeholder="Имя и фамилия">
+      <input class="c-in-f cb-add-phone" type="tel" inputmode="tel" placeholder="+7 900 000-00-00">
+      <div class="cb-add-br"></div>
+      <button type="button" class="btn line cb-add-go">Добавить</button>
+    </div>
+    <h2>Цифры всех мастеров</h2>
+    <div class="cb-all"></div>
+    <h2>Как считается заработок</h2>
+    <textarea class="c-in-f cb-ed-pay" rows="6" placeholder="Текст для мастеров: как считается зарплата и бонусы"></textarea>
+    <h2>Правила и материалы</h2>
+    <textarea class="c-in-f cb-ed-rules" rows="10" placeholder="Стандарты работы. Пустая строка начинает новый абзац, строка с # становится заголовком"></textarea>
+    <p class="mk-err cb-oerr" role="alert"></p>
+    <button type="button" class="btn lamp cb-save">Сохранить тексты</button>
+  </section>
+
+  <section class="cb-p cb-pub" data-p="rev">
+    <h2 class="cb-rev-h">{e(K["title"])}</h2>
+    <p class="mk-lead">С {fmt(K["from"])} по {fmt(K["to"])}. Побеждают мастера, которых клиенты чаще всего называют по имени в отзывах на Яндекс Картах и в 2ГИС. Места общие для трёх филиалов.</p>
+    <ul class="mr-prize">{prize}</ul>
     <p class="mr-mine" aria-live="polite"></p>
-  </div>
-  <ol class="mr-list">{"".join(trs)}</ol>
-  <p class="mr-upd">Обновлено {fmt(R["updated"]) if R.get("updated") else ""}. Таблица обновляется каждый день.</p>
-  <h2>Как считаем</h2>
-  <ul class="c-facts">
-    <li>Отзыв засчитывается, если в нём есть ваше имя или фамилия.</li>
-    <li>Если в отзыве только имя, а мастеров с таким именем в филиале двое, отзыв получают обе.</li>
-    <li>Если в отзыве два мастера, отзыв получает каждая.</li>
-    <li>Удалённые площадкой отзывы не считаются.</li>
-  </ul>
+    <ol class="mr-list">{"".join(trs)}</ol>
+    <p class="mr-upd">Обновлено {fmt(R["updated"]) if R.get("updated") else ""}. Таблица обновляется каждый день.</p>
+    <h2>Как считаем</h2>
+    <ul class="c-facts">
+      <li>Отзыв засчитывается, если в нём есть ваше имя или фамилия.</li>
+      <li>Если в отзыве только имя, а мастеров с таким именем в филиале двое, отзыв получают обе.</li>
+      <li>Если в отзыве два мастера, отзыв получает каждая.</li>
+      <li>Удалённые площадкой отзывы не считаются.</li>
+    </ul>
+  </section>
 </main>
-<script>
-(function(){{var t,s=document.getElementById('me'),o=document.querySelector('.mr-mine'),k='cv_me';
-function go(){{var v=s.value;try{{localStorage.setItem(k,v)}}catch(e){{}}
-document.querySelectorAll('.mr-list li').forEach(function(li){{li.classList.toggle('me',li.dataset.name===v)}});
-var li=v&&document.querySelector('.mr-list li.me');if(!li){{o.textContent='';return}}
-o.textContent='Ваше место: '+li.querySelector('i').textContent+'. Отзывов: '+li.querySelector('.mr-n').firstChild.textContent+'. '+((t=li.querySelector('em').textContent)?t[0].toUpperCase()+t.slice(1)+'.':'');}}
-try{{s.value=localStorage.getItem(k)||''}}catch(e){{}}s.onchange=go;go();}})();
-</script>
+<script type="application/json" id="cb-cfg">{json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")}</script>
+<script src="{pre}assets/cabinet.js?v={VER}"></script>
 </body></html>"""
+
 
 def cert_make_page():
     """Страница для администратора: готовый сертификат по ссылке из заказа. Не для поиска."""
