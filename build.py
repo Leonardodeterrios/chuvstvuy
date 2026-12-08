@@ -411,6 +411,12 @@ def branch_menu(b):
         visit = """<div class="visit"><p>Вы у нас впервые?</p><div class="vseg" role="group" aria-label="Вы у нас впервые?">
           <button type="button" aria-pressed="true" data-v="first">Да, первый визит</button><button type="button" aria-pressed="false" data-v="regular">Уже были у нас</button></div>
           <p class="v-note">Для первого визита особая цена на 50 минут.</p></div>"""
+    women = ""
+    if b.get("women_only"):
+        names = ", ".join(b["women_only"])
+        one = len(b["women_only"]) == 1
+        women = (f'<p class="w-note"><b>{e(names)}</b> {"принимает" if one else "принимают"} только девушек. '
+                 f'Остальные мастера работают со всеми. При онлайн-записи мужчинам лучше выбрать конкретного мастера, а не «Любой специалист».</p>')
     passes = ""
     if b.get("passes"):
         groups = []
@@ -477,6 +483,7 @@ def branch_menu(b):
       <p class="k">Запись</p>
       <h2 class="h">Выберите время и массаж</h2>
       {visit}
+      {women}
       <div class="sessions">{cards}</div>
       {spa}
       <p class="pd-note">Онлайн-запись проходит в сервисе DIKIDI, запись через администратора в WhatsApp. Как мы обрабатываем данные: <a href="{pre}privacy/">политика обработки персональных данных</a>.</p>

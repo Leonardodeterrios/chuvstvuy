@@ -74,7 +74,10 @@
           "100:mix": 22634092
         }
       },
-      "maps": "https://yandex.ru/maps/org/massage_center_chuvstvuy/148481236827/"
+      "maps": "https://yandex.ru/maps/org/massage_center_chuvstvuy/148481236827/",
+      "women_only": [
+        "Тибанова Наталья"
+      ]
     },
     {
       "slug": "lyubertsy",
@@ -134,7 +137,8 @@
           "spa": 18515573
         }
       },
-      "maps": ""
+      "maps": "",
+      "women_only": []
     },
     {
       "slug": "nekrasovka",
@@ -260,7 +264,8 @@
           "spa": 17659909
         }
       },
-      "maps": ""
+      "maps": "",
+      "women_only": []
     }
   ],
   "services": [

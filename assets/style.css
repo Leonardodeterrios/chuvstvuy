@@ -163,6 +163,8 @@ h1,h2,h3{font-family:Montserrat,Roboto,sans-serif;font-weight:600;line-height:1.
 footer .legal{display:block;margin-top:28px;padding-top:18px;border-top:1px solid rgba(244,240,232,.12);font-size:13px}
 footer .legal p{margin:4px 0;color:var(--dsoft)}
 footer .legal a{display:inline-block;margin-right:18px;text-decoration:underline;text-underline-offset:3px;min-height:32px;line-height:32px}
+.w-note{margin:0 0 16px;padding:12px 16px;border-radius:14px;background:rgba(244,240,232,.07);font-size:15px;color:var(--dsoft);max-width:760px}
+.w-note b{color:var(--milk);font-weight:500}
 .pd-note{margin:16px 0 0;font-size:13px;color:var(--dsoft)}
 .pd-note a{color:inherit}
 .doc{max-width:760px}
