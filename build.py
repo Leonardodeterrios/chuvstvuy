@@ -498,8 +498,8 @@ def branch_menu(b):
       <h2 class="h">Выберите время и массаж</h2>
       {visit}
       {women}
-      {happy}
       <div class="sessions">{cards}</div>
+      {happy}
       {spa}
       <p class="pd-note">Онлайн-запись проходит в сервисе DIKIDI, запись через администратора в WhatsApp. Как мы обрабатываем данные: <a href="{pre}privacy/">политика обработки персональных данных</a>.</p>
     </div>
