@@ -4,13 +4,18 @@
 Персональных данных клиентов здесь нет: только итоги по мастерам.
 
 Файлы в бакете:
-  users.json        {"users": [{"id","name","role":"master"|"owner","branches":[...],"ph","ph4","salt","pin"}]}
+  users.json        {"users": [{"id","name","role","branches":[...],"ph","ph4","salt","pin"}]}
+                    role: master (мастер), admin (администратор), manager (управляющая), owner (владелец)
                     ph: HMAC номера телефона (сам номер не хранится), ph4: последние 4 цифры для владельца
   attempts.json     {"<ph>": {"n", "until"}}            неверные попытки входа
 
 Вход: номер телефона из списка владельца + PIN. При первом входе PIN ещё нет, человек задаёт его сам.
   stats/<YYYY-MM>.json  {"updated": "...", "masters": {"<uid>": {...цифры...}}}
-  settings.json     {"pay": {...формула...}, "rules": "..."}
+  settings.json     {"pay_text": "...", "rules": "..."}
+  expenses/<YYYY-MM>.json  {"<YYYY-MM-DD>": [{"sum", "note", "by", "at"}]}   расходы, вносит управляющая
+  income/<YYYY-MM>.json    {"updated", "days": {"<YYYY-MM-DD>": {"<филиал>": сумма}}}  доходы из DIKIDI и таблиц
+  payroll/<YYYY-MM>-<a|b>.json  {"by", "at", "amounts": {"<uid>": сумма}}  подтверждённая зарплата за период:
+                    a: с 3 по 16 число (выплата 17-го), b: с 17 числа по 2 число следующего месяца (выплата 3-го)
 
 Переменные окружения: SECRET (ключ подписи, из Lockbox), STORE (путь монтирования), ORIGIN (адрес сайта для CORS).
 """
@@ -146,6 +151,10 @@ def current_user(event):
     return u
 
 
+def msk():
+    return time.strftime("%Y-%m-%d %H:%M", time.gmtime(time.time() + 3 * 3600))
+
+
 def month_keys():
     t = time.gmtime(time.time() + 3 * 3600)  # Москва
     cur = f"{t.tm_year}-{t.tm_mon:02d}"
@@ -160,6 +169,21 @@ def stats_for(uid=None):
         if s:
             ms = s.get("masters", {})
             res[m] = {"updated": s.get("updated"), "masters": ms if uid is None else {uid: ms.get(uid)} if uid in ms else {}}
+    return res
+
+
+ROLES = ("master", "admin", "manager", "owner")
+STAFF_VIEW = ("manager", "owner")
+
+
+def payroll_for(uid=None):
+    res = {}
+    for m in month_keys():
+        for h in ("a", "b"):
+            p = load(f"payroll/{m}-{h}.json", None)
+            if p:
+                am = p.get("amounts", {})
+                res[f"{m}-{h}"] = {"at": p.get("at"), "amounts": am if uid is None else ({uid: am[uid]} if uid in am else {})}
     return res
 
 
@@ -215,9 +239,46 @@ def route(event):
 
     if path == "/me" and method == "GET":
         st = load("settings.json", {})
-        if me["role"] == "owner":
-            return out(event, 200, {"user": public(me), "stats": stats_for(), "people": [public(u) for u in users()], "settings": st})
-        return out(event, 200, {"user": public(me), "stats": stats_for(me["id"]), "rules": st.get("rules", ""), "pay": st.get("pay_text", "")})
+        if me["role"] in STAFF_VIEW:
+            return out(event, 200, {"user": public(me), "stats": stats_for(), "people": [public(u) for u in users()],
+                                    "settings": st, "payroll": payroll_for()})
+        return out(event, 200, {"user": public(me), "stats": stats_for(me["id"]), "rules": st.get("rules", ""),
+                                "pay": st.get("pay_text", ""), "payroll": payroll_for(me["id"])})
+
+    if me["role"] in STAFF_VIEW:
+        if path == "/expenses" and method == "POST":
+            day = str(body.get("date", ""))
+            if not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
+                return out(event, 400, {"error": "Дата: ГГГГ-ММ-ДД"})
+            items = []
+            for it in body.get("items", []):
+                try:
+                    sm = round(float(str(it.get("sum", "")).replace(" ", "").replace(",", ".")), 2)
+                except ValueError:
+                    return out(event, 400, {"error": "Сумма должна быть числом"})
+                if sm:
+                    items.append({"sum": sm, "note": str(it.get("note", ""))[:200], "by": me["name"], "at": msk()})
+            ex = load(f"expenses/{day[:7]}.json", {})
+            ex[day] = items  # полная замена дня: так можно исправить ошибку
+            save(f"expenses/{day[:7]}.json", ex)
+            return out(event, 200, {"ok": True, "day": items})
+        if path == "/expenses" and method == "GET":
+            q = (event.get("queryStringParameters") or {}).get("month") or month_keys()[0]
+            return out(event, 200, {"month": q, "expenses": load(f"expenses/{q}.json", {}), "income": load(f"income/{q}.json", {})})
+        if path == "/payroll/confirm" and method == "POST":
+            period = str(body.get("period", ""))
+            if not re.fullmatch(r"20\d\d-\d\d-[ab]", period):
+                return out(event, 400, {"error": "Период: ГГГГ-ММ-a или ГГГГ-ММ-b"})
+            ids = {u["id"] for u in users()}
+            am = {}
+            for k, v in (body.get("amounts") or {}).items():
+                if k in ids:
+                    try:
+                        am[k] = round(float(v))
+                    except (TypeError, ValueError):
+                        return out(event, 400, {"error": "Суммы должны быть числами"})
+            save(f"payroll/{period}.json", {"by": me["name"], "at": msk(), "amounts": am})
+            return out(event, 200, {"ok": True})
 
     if me["role"] != "owner":
         return out(event, 403, {"error": "Только для владельца"})
@@ -231,7 +292,7 @@ def route(event):
         for p in body.get("people", []):
             uid = p.get("id") or ("m" + secrets.token_hex(3))
             u = old.get(uid, {"id": uid})
-            u.update({"name": str(p["name"])[:60], "role": "owner" if p.get("role") == "owner" else "master",
+            u.update({"name": str(p["name"])[:60], "role": p.get("role") if p.get("role") in ROLES else "master",
                       "branches": [b for b in p.get("branches", []) if b in ("reutov", "lyubertsy", "nekrasovka")]})
             if p.get("phone"):
                 ph = norm_phone(p["phone"])
@@ -265,8 +326,17 @@ def route(event):
             return out(event, 400, {"error": "month: YYYY-MM"})
         ids = {u["id"] for u in users()}
         masters = {k: v for k, v in (body.get("masters") or {}).items() if k in ids and isinstance(v, dict)}
-        save(f"stats/{month}.json", {"updated": body.get("updated") or time.strftime("%Y-%m-%d %H:%M"), "masters": masters})
+        save(f"stats/{month}.json", {"updated": body.get("updated") or msk(), "masters": masters})
         return out(event, 200, {"ok": True, "count": len(masters)})
+
+    if path == "/admin/income" and method == "POST":
+        month = str(body.get("month", ""))
+        if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", month):
+            return out(event, 400, {"error": "month: YYYY-MM"})
+        days = {d: {b: float(v) for b, v in br.items()} for d, br in (body.get("days") or {}).items()
+                if re.fullmatch(r"20\d\d-\d\d-\d\d", d) and isinstance(br, dict)}
+        save(f"income/{month}.json", {"updated": body.get("updated") or msk(), "days": days})
+        return out(event, 200, {"ok": True})
 
     if path == "/admin/settings" and method == "POST":
         st = load("settings.json", {})

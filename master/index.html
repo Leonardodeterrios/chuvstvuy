@@ -5,7 +5,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Кабинет мастера | Чувствуй</title>
 <link rel="icon" href="../favicon.ico">
-<link rel="stylesheet" href="../assets/style.css?v=39">
+<link rel="stylesheet" href="../assets/style.css?v=41">
 </head><body class="mk mr">
 <main class="mk-wrap">
   <div class="cb-top"><p class="k">Кабинет мастера</p><button type="button" class="cb-out" hidden>Выйти</button></div>
@@ -29,45 +29,77 @@
   </section>
 
   <nav class="cb-tabs" hidden>
-    <button type="button" data-tab="num" class="on">Мои цифры</button>
-    <button type="button" data-tab="rev">Отзывы</button>
-    <button type="button" data-tab="pay">Заработок</button>
-    <button type="button" data-tab="rules">Правила</button>
-    <button type="button" data-tab="own" hidden>Владелец</button>
+    <button type="button" data-tab="num" data-roles="master admin">Мои цифры</button>
+    <button type="button" data-tab="pay" data-roles="master admin">Заработок</button>
+    <button type="button" data-tab="rep" data-roles="owner manager">Отчёт</button>
+    <button type="button" data-tab="exp" data-roles="owner manager">Расходы</button>
+    <button type="button" data-tab="sal" data-roles="owner manager">Зарплата</button>
+    <button type="button" data-tab="team" data-roles="owner manager">Команда</button>
+    <button type="button" data-tab="rev" data-roles="master admin owner manager">Отзывы</button>
+    <button type="button" data-tab="rules" data-roles="master admin owner manager">Правила</button>
   </nav>
 
   <section class="cb-p" data-p="num" hidden>
     <div class="cb-month"></div>
-    <div class="cb-cards"></div>
+    <div class="cb-cards cb-numcards"></div>
     <p class="mr-upd cb-upd"></p>
   </section>
 
   <section class="cb-p" data-p="pay" hidden>
-    <div class="cb-cards cb-paycards"></div>
+    <div class="cb-earn"></div>
+    <div class="cb-prog"></div>
+    <div class="cb-parts"></div>
+    <div class="cb-conf"></div>
     <div class="cb-text cb-paytext"></div>
   </section>
 
-  <section class="cb-p" data-p="rules" hidden><div class="cb-text cb-rules"></div></section>
+  <section class="cb-p" data-p="rep" hidden>
+    <div class="cb-month cb-rep-m"></div>
+    <div class="cb-cards cb-repcards"></div>
+    <div class="cb-reptbl"></div>
+  </section>
 
-  <section class="cb-p" data-p="own" hidden>
-    <h2>Команда</h2>
-    <p class="c-hint">Добавьте мастера и его номер телефона. При первом входе он сам задаст PIN. «Сбросить PIN» нужен, если мастер его забыл.</p>
+  <section class="cb-p" data-p="exp" hidden>
+    <h2>Расходы за день</h2>
+    <label class="c-l" for="cb-exp-d">Дата</label>
+    <input id="cb-exp-d" class="c-in-f" type="date">
+    <div class="cb-exp-rows"></div>
+    <button type="button" class="btn line cb-exp-add">Ещё строка</button>
+    <p class="mk-err cb-exp-err" role="alert"></p>
+    <button type="button" class="btn lamp cb-exp-save">Сохранить расходы</button>
+    <h2>Расходы за месяц</h2>
+    <div class="cb-exp-list"></div>
+  </section>
+
+  <section class="cb-p" data-p="sal" hidden>
+    <div class="cb-month cb-sal-m"></div>
+    <p class="c-hint">Суммы посчитаны по журналу DIKIDI и таблицам. Проверьте, поправьте, если нужно, и подтвердите: сотрудники увидят точную сумму.</p>
+    <div class="cb-sal"></div>
+    <p class="mk-err cb-sal-err" role="alert"></p>
+    <button type="button" class="btn lamp cb-sal-ok">Подтвердить зарплату</button>
+  </section>
+
+  <section class="cb-p" data-p="team" hidden>
+    <p class="c-hint cb-team-hint">Добавьте сотрудника и его номер телефона. При первом входе он сам задаст PIN. «Сбросить PIN» нужен, если человек его забыл.</p>
     <ul class="cb-people"></ul>
     <div class="cb-add">
-      <input class="c-in-f cb-add-name" placeholder="Имя и фамилия">
+      <input class="c-in-f cb-add-name" placeholder="Имя и фамилия, как в DIKIDI">
       <input class="c-in-f cb-add-phone" type="tel" inputmode="tel" placeholder="+7 900 000-00-00">
+      <select class="c-in-f cb-add-role"><option value="master">Мастер</option><option value="admin">Администратор</option><option value="manager">Управляющая</option><option value="owner">Владелец</option></select>
       <div class="cb-add-br"></div>
       <button type="button" class="btn line cb-add-go">Добавить</button>
     </div>
-    <h2>Цифры всех мастеров</h2>
-    <div class="cb-all"></div>
-    <h2>Как считается заработок</h2>
-    <textarea class="c-in-f cb-ed-pay" rows="6" placeholder="Текст для мастеров: как считается зарплата и бонусы"></textarea>
-    <h2>Правила и материалы</h2>
-    <textarea class="c-in-f cb-ed-rules" rows="10" placeholder="Стандарты работы. Пустая строка начинает новый абзац, строка с # становится заголовком"></textarea>
     <p class="mk-err cb-oerr" role="alert"></p>
-    <button type="button" class="btn lamp cb-save">Сохранить тексты</button>
+    <div class="cb-own-texts">
+      <h2>Как считается заработок</h2>
+      <textarea class="c-in-f cb-ed-pay" rows="6" placeholder="Текст для сотрудников: как считается зарплата"></textarea>
+      <h2>Правила и материалы</h2>
+      <textarea class="c-in-f cb-ed-rules" rows="10" placeholder="Пустая строка начинает новый абзац, строка с # становится заголовком, строка с - пунктом списка"></textarea>
+      <button type="button" class="btn lamp cb-save">Сохранить тексты</button>
+    </div>
   </section>
+
+  <section class="cb-p" data-p="rules" hidden><div class="cb-text cb-rules"></div></section>
 
   <section class="cb-p cb-pub" data-p="rev">
     <h2 class="cb-rev-h">Конкурс отзывов</h2>
@@ -86,5 +118,5 @@
   </section>
 </main>
 <script type="application/json" id="cb-cfg">{"api": "https://d5dniefgu6mmr949ck0n.uvah0e6r.apigw.yandexcloud.net", "branches": {"reutov": "Реутов", "lyubertsy": "Люберцы", "nekrasovka": "Некрасовка"}, "masters": ["Евгения", "Тибанова Наталья", "Солдатова Анастасия", "Баринова Дарья", "Селезнёва Анна", "Серова Наталия", "Завьялова Галина", "Калимуллина Диляра", "Титова Надежда", "Саяна", "Завадич Полина", "Польщикова Ксения", "Полховская Кристина", "Тишкина Ирина", "Дементьева Корнелия", "Кальницкая Ирина", "Жасмин"]}</script>
-<script src="../assets/cabinet.js?v=39"></script>
+<script src="../assets/cabinet.js?v=41"></script>
 </body></html>

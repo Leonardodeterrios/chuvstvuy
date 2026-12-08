@@ -1,7 +1,9 @@
-/* Кабинет мастера: вход по PIN, свои цифры, отзывы, заработок, правила, раздел владельца.
-   Сервер: Yandex Cloud Functions за API-шлюзом, адрес в data.json → site.cabinet_api.
-   Вход: номер телефона из списка владельца + PIN, при первом входе PIN задаётся.
-   Демо без сервера: /master/#demo (мастер) или /master/#demo-owner (владелец). */
+/* Кабинет «Чувствуй»: мастера, администраторы, управляющая, владельцы.
+   Вход: номер телефона из списка + PIN, при первом входе PIN задаётся.
+   Сервер: Yandex Cloud Functions за API-шлюзом, адрес в data.json → site.cabinet_api (код: server/cabinet/index.py).
+   Цифры считает ночной сбор (tools/cabinet.md) и загружает через window.cabinetUpload / cabinetIncome.
+   Периоды зарплаты: «a» с 3 по 16 число (выплата 17-го), «b» с 17 числа по 2 число следующего месяца (выплата 3-го).
+   Демо без сервера: #demo (мастер), #demo-owner (владелец), #demo-manager (управляющая). */
 (function () {
   "use strict";
   var CFG = JSON.parse(document.getElementById("cb-cfg").textContent);
@@ -9,20 +11,59 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var KEY = "cv_cab";
-  var DEMO = /^#demo/.test(location.hash) ? (location.hash === "#demo-owner" ? "owner" : "master") : "";
-  var state = { token: null, me: null };
+  var DM = location.hash.match(/^#demo(?:-(owner|manager))?$/);
+  var DEMO = DM ? (DM[1] || "master") : "";
+  var ROLE = { master: "мастер", admin: "администратор", manager: "управляющая", owner: "владелец" };
+  var BN = CFG.branches;
+  var MON = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+  var MON1 = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
+  var state = { token: null, data: null };
 
   function store(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} }
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function num(n) { return n == null || n === "" ? "нет данных" : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
-  function rub(n) { return n == null ? "нет данных" : num(Math.round(n)) + " ₽"; }
-  function monthName(k) {
-    var m = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
-    var p = k.split("-"); return m[+p[1] - 1] + " " + p[0];
+  function num(n) { return n == null || n === "" ? "нет данных" : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+  function rub(n) { return n == null ? "нет данных" : num(n) + " ₽"; }
+  function monthName(k) { var p = k.split("-"); return MON1[+p[1] - 1] + " " + p[0]; }
+  function today() { return new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); }
+  function addMonth(m, n) { var d = new Date(m + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); }
+  function show(sel, on) { var el = $(sel); if (el) el.hidden = !on; }
+  function rich(t) {
+    return String(t || "").split(/\n{2,}/).map(function (b) {
+      b = b.trim(); if (!b) return "";
+      if (/^#\s*/.test(b)) return "<h3>" + esc(b.replace(/^#\s*/, "")) + "</h3>";
+      if (/^[-•]\s/m.test(b)) return "<ul>" + b.split(/\n/).map(function (l) { return "<li>" + esc(l.replace(/^[-•]\s*/, "")) + "</li>"; }).join("") + "</ul>";
+      return "<p>" + esc(b).replace(/\n/g, "<br>") + "</p>";
+    }).join("");
+  }
+
+  // ---------- периоды зарплаты ----------
+  function periodsNow() {
+    var t = today(), m = t.slice(0, 7), d = +t.slice(8);
+    if (d >= 17) return [m + "-b", m + "-a"];
+    if (d >= 3) return [m + "-a", addMonth(m, -1) + "-b"];
+    return [addMonth(m, -1) + "-b", addMonth(m, -1) + "-a"];
+  }
+  function periodName(per) {
+    var m = per.slice(0, 7), k = per.slice(8), mi = +m.slice(5) - 1;
+    if (k === "a") return "с 3 по 16 " + MON[mi];
+    var n = addMonth(m, 1); return "с 17 " + MON[mi] + " по 2 " + MON[+n.slice(5) - 1];
+  }
+  function payDay(per) {
+    var m = per.slice(0, 7), mi = +m.slice(5) - 1;
+    return per.slice(8) === "a" ? "17 " + MON[mi] : "3 " + MON[+addMonth(m, 1).slice(5) - 1];
+  }
+  function estimate(data, uid, per) {
+    var v = null;
+    Object.keys(data.stats || {}).forEach(function (m) {
+      var s = ((data.stats[m].masters || {})[uid] || {}).periods || {};
+      if (s[per] != null) v = s[per];
+    });
+    return v;
   }
 
   function api(path, method, body) {
+    if (DEMO) return Promise.reject(new Error("Демо: не сохраняется"));
     if (!API) return Promise.reject(new Error("Кабинет ещё не подключён к серверу"));
     var h = { "Content-Type": "application/json" };
     if (state.token) h.Authorization = "Bearer " + state.token;
@@ -38,100 +79,79 @@
   }
 
   // ---------- экраны ----------
-  function show(sel, on) { var el = $(sel); if (el) el.hidden = !on; }
   function tab(name) {
     $$(".cb-tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === name); });
     $$(".cb-p").forEach(function (p) { p.hidden = p.dataset.p !== name; });
     try { sessionStorage.setItem("cv_cab_tab", name); } catch (e) {}
   }
-
   function screenLogin() {
     show(".cb-login", true); show(".cb-tabs", false); show(".cb-out", false);
     $$(".cb-p").forEach(function (p) { p.hidden = !p.classList.contains("cb-pub"); });
     $(".cb-hello").textContent = "Кабинет мастера";
     try { var last = localStorage.getItem("cv_cab_phone"); if (last && !$("#cb-phone").value) $("#cb-phone").value = last; } catch (e) {}
   }
-
   function screenCabinet(data) {
-    state.me = data.user;
+    state.data = data;
+    var role = data.user.role, staff = role === "owner" || role === "manager";
     show(".cb-login", false); show(".cb-tabs", true); show(".cb-out", true);
-    var owner = data.user.role === "owner";
-    $('.cb-tabs [data-tab="own"]').hidden = !owner;
-    $(".cb-hello").textContent = (owner ? "" : "Здравствуйте, ") + data.user.name.split(" ").slice(-1)[0] + (owner ? ": владелец" : "!");
-    renderNums(data);
-    renderPay(data);
+    $$(".cb-tabs button").forEach(function (b) { b.hidden = b.dataset.roles.split(" ").indexOf(role) < 0; });
+    var first = data.user.name.split(" ").slice(-1)[0];
+    $(".cb-hello").textContent = staff ? first + ": " + ROLE[role] : "Здравствуйте, " + first + "!";
     renderRules(data);
     markMe(data.user.name);
-    if (owner) renderOwner(data);
+    if (staff) { renderReport(data); renderExpenses(); renderSalary(data); renderTeam(data); }
+    else { renderNums(data); renderPay(data); }
     var t = null; try { t = sessionStorage.getItem("cv_cab_tab"); } catch (e) {}
-    tab(t && (t !== "own" || owner) ? t : (owner ? "own" : "num"));
+    var ok = $$(".cb-tabs button").filter(function (b) { return !b.hidden; }).map(function (b) { return b.dataset.tab; });
+    tab(ok.indexOf(t) >= 0 ? t : ok[0]);
   }
 
-  // ---------- мои цифры ----------
-  var FIELDS = [
-    ["sessions", "Сеансов", num],
-    ["hours", "Часов массажа", num],
-    ["load", "Загрузка смен", function (v) { return v == null ? "нет данных" : Math.round(v) + "%"; }],
-    ["clients", "Клиентов", num],
-    ["returned_pct", "Вернулись", function (v) { return v == null ? "нет данных" : Math.round(v) + "%"; }],
-    ["new_clients", "Новых клиентов", num]
-  ];
-  function myStats(data, uid) {
-    var months = Object.keys(data.stats || {}).sort().reverse();
-    return months.map(function (m) { return { m: m, upd: data.stats[m].updated, s: (data.stats[m].masters || {})[uid] }; });
-  }
-  function cards(s, fields) {
-    return fields.map(function (f) {
-      var v = s ? s[f[0]] : null;
-      return '<div class="cb-card"><b>' + esc(f[2](v)) + "</b><span>" + esc(f[1]) + "</span>" + (s && s[f[0] + "_hint"] ? "<small>" + esc(s[f[0] + "_hint"]) + "</small>" : "") + "</div>";
-    }).join("");
-  }
-  function monthSwitch(box, list, render) {
-    box.innerHTML = list.map(function (x, i) { return '<button type="button" class="' + (i ? "" : "on") + '" data-i="' + i + '">' + esc(monthName(x.m)) + "</button>"; }).join("");
+  // ---------- общие куски ----------
+  function months(stats) { return Object.keys(stats || {}).sort().reverse(); }
+  function switcher(box, items, render) {
+    box.innerHTML = items.map(function (x, i) { return '<button type="button" class="' + (i ? "" : "on") + '" data-k="' + x[0] + '">' + esc(x[1]) + "</button>"; }).join("");
     $$("button", box).forEach(function (b) {
-      b.onclick = function () { $$("button", box).forEach(function (o) { o.classList.toggle("on", o === b); }); render(list[+b.dataset.i]); };
+      b.onclick = function () { $$("button", box).forEach(function (o) { o.classList.toggle("on", o === b); }); render(b.dataset.k); };
     });
-    if (list.length) render(list[0]);
+    if (items.length) render(items[0][0]);
   }
+  function card(label, value, hint, cls) {
+    return '<div class="cb-card' + (cls ? " " + cls : "") + '"><b>' + esc(value) + "</b><span>" + esc(label) + "</span>" + (hint ? "<small>" + esc(hint) + "</small>" : "") + "</div>";
+  }
+  function list(rows) { return '<ul class="cb-list">' + rows.map(function (r) { return "<li><span>" + esc(r[0]) + "</span><b>" + esc(r[1]) + "</b></li>"; }).join("") + "</ul>"; }
+
+  // ---------- мастер и администратор: цифры ----------
   function renderNums(data) {
-    var list = myStats(data, data.user.id);
-    if (data.user.role === "owner") { $(".cb-cards").innerHTML = '<p class="c-hint">Цифры каждого мастера в разделе «Владелец».</p>'; return; }
-    if (!list.length) { $(".cb-cards").innerHTML = '<p class="c-hint">Цифры появятся после первой загрузки из DIKIDI.</p>'; return; }
-    monthSwitch($(".cb-month"), list, function (x) {
-      $(".cb-cards").innerHTML = x.s ? cards(x.s, FIELDS) : '<p class="c-hint">За этот месяц цифр пока нет.</p>';
-      $(".cb-upd").textContent = x.upd ? "Обновлено " + x.upd + " по данным DIKIDI." : "";
+    var ms = months(data.stats), uid = data.user.id;
+    if (!ms.length) { $(".cb-numcards").innerHTML = '<p class="c-hint">Цифры появятся после первой загрузки из DIKIDI.</p>'; return; }
+    switcher($(".cb-month"), ms.map(function (m) { return [m, monthName(m)]; }), function (m) {
+      var s = (data.stats[m].masters || {})[uid];
+      $(".cb-numcards").innerHTML = s && s.cards ? s.cards.map(function (c) { return card(c[0], c[1], c[2]); }).join("") : '<p class="c-hint">За этот месяц цифр пока нет.</p>';
+      $(".cb-upd").textContent = data.stats[m].updated ? "Обновлено " + data.stats[m].updated + "." : "";
     });
   }
 
-  // ---------- заработок ----------
-  var PAY = [
-    ["earn", "Заработано", rub],
-    ["bonus", "Бонусы", rub],
-    ["next_bonus", "До следующего бонуса", function (v) { return v == null ? "нет данных" : String(v); }]
-  ];
+  // ---------- мастер и администратор: заработок ----------
   function renderPay(data) {
-    var txt = data.user.role === "owner" ? (data.settings || {}).pay_text : data.pay;
-    $(".cb-paytext").innerHTML = rich(txt || "Как считается заработок, владельцы напишут здесь.");
-    if (data.user.role === "owner") { $(".cb-paycards").innerHTML = ""; return; }
-    var list = myStats(data, data.user.id);
-    $(".cb-paycards").innerHTML = list.length && list[0].s ? cards(list[0].s, PAY) : '<p class="c-hint">Заработок появится после первого расчёта.</p>';
+    var uid = data.user.id, ms = months(data.stats), m = ms[0], s = m ? (data.stats[m].masters || {})[uid] : null;
+    var per = periodsNow()[0], est = estimate(data, uid, per), conf = data.payroll || {};
+    $(".cb-paytext").innerHTML = rich(data.pay || "");
+    var cards = "";
+    if (est != null) cards += card("Заработано " + periodName(per) + ", примерно", rub(est), "Выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot");
+    if (s && s.earn != null) cards += card("За " + monthName(m).split(" ")[0] + ", примерно", rub(s.earn));
+    $(".cb-earn").innerHTML = cards ? '<div class="cb-cards">' + cards + "</div>" : '<p class="c-hint">Заработок появится после первого расчёта.</p>';
+    if (s && s.proj) {
+      var pct = Math.max(4, Math.min(100, Math.round(100 * (s.earn || 0) / s.proj)));
+      $(".cb-prog").innerHTML = '<div class="cb-goal"><p>Если работать в том же темпе, за ' + esc(monthName(m).split(" ")[0]) + " выйдет около <b>" + rub(s.proj) + '</b></p><div class="cb-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<p class="cb-goal-s"><span>' + rub(s.earn) + " сейчас</span><span>" + rub(s.proj) + " прогноз</span></p>" + (s.proj_hint ? '<p class="cb-tip">' + esc(s.proj_hint) + "</p>" : "") + "</div>";
+    } else $(".cb-prog").innerHTML = "";
+    $(".cb-parts").innerHTML = s && s.parts && s.parts.length ? "<h2>Из чего складывается за месяц</h2>" + list(s.parts.map(function (p) { return [p[0], rub(p[1])]; })) : "";
+    var keys = Object.keys(conf).sort().reverse().filter(function (k) { return conf[k].amounts[uid] != null; });
+    $(".cb-conf").innerHTML = keys.length ? "<h2>Подтверждено управляющей</h2>" + list(keys.map(function (k) { return [periodName(k), rub(conf[k].amounts[uid])]; })) : "";
   }
 
-  // ---------- правила ----------
-  function rich(t) {
-    return String(t || "").split(/\n{2,}/).map(function (b) {
-      b = b.trim(); if (!b) return "";
-      if (/^#\s*/.test(b)) return "<h3>" + esc(b.replace(/^#\s*/, "")) + "</h3>";
-      if (/^[-•]\s/m.test(b)) return "<ul>" + b.split(/\n/).map(function (l) { return "<li>" + esc(l.replace(/^[-•]\s*/, "")) + "</li>"; }).join("") + "</ul>";
-      return "<p>" + esc(b).replace(/\n/g, "<br>") + "</p>";
-    }).join("");
-  }
-  function renderRules(data) {
-    var t = data.user.role === "owner" ? (data.settings || {}).rules : data.rules;
-    $(".cb-rules").innerHTML = rich(t || "Правила и материалы появятся здесь.");
-  }
-
-  // ---------- отзывы: своё место ----------
+  // ---------- правила, отзывы ----------
+  function renderRules(data) { $(".cb-rules").innerHTML = rich((data.settings ? data.settings.rules : data.rules) || "Правила и материалы появятся здесь."); }
   function markMe(name) {
     var li = null;
     $$(".mr-list li").forEach(function (x) { var me = x.dataset.name === name; x.classList.toggle("me", me); if (me) li = x; });
@@ -141,33 +161,102 @@
     o.textContent = "Ваше место: " + li.querySelector("i").textContent + ". Отзывов: " + li.querySelector(".mr-n").firstChild.textContent + "." + (t ? " " + t[0].toUpperCase() + t.slice(1) + "." : "");
   }
 
-  // ---------- владелец ----------
-  function renderOwner(data) {
-    var people = data.people || [];
-    var bn = CFG.branches;
-    var BR = Object.keys(bn);
-    function brChecks(sel, name) {
-      return BR.map(function (b) { return '<label class="cb-chk"><input type="checkbox" name="' + name + '" value="' + b + '"' + (sel.indexOf(b) >= 0 ? " checked" : "") + "> " + esc(bn[b]) + "</label>"; }).join("");
+  // ---------- деньги: доходы и расходы ----------
+  var MONEY = {};
+  function loadMonth(m) {
+    if (MONEY[m]) return Promise.resolve(MONEY[m]);
+    if (DEMO) { MONEY[m] = demoMoney(m); return Promise.resolve(MONEY[m]); }
+    return api("/expenses?month=" + m).then(function (j) { MONEY[m] = j; return j; });
+  }
+  function sumItems(items) { return (items || []).reduce(function (a, x) { return a + (+x.sum || 0); }, 0); }
+  function sumObj(o) { return Object.keys(o || {}).reduce(function (a, k) { return a + (+o[k] || 0); }, 0); }
+  function dm(d) { return d.slice(8) + "." + d.slice(5, 7); }
+
+  function renderReport(data) {
+    var m0 = today().slice(0, 7);
+    switcher($(".cb-rep-m"), [[m0, monthName(m0)], [addMonth(m0, -1), monthName(addMonth(m0, -1))]], function (m) {
+      loadMonth(m).then(function (j) {
+        var inc = (j.income || {}).days || {}, ex = j.expenses || {};
+        var days = Object.keys(inc).concat(Object.keys(ex)).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort().reverse();
+        var tIn = 0, tEx = 0, byBr = {};
+        days.forEach(function (d) { var b = inc[d] || {}; Object.keys(b).forEach(function (k) { tIn += b[k]; byBr[k] = (byBr[k] || 0) + b[k]; }); tEx += sumItems(ex[d]); });
+        var st = (data.stats || {})[m], pay = st ? Object.keys(st.masters || {}).reduce(function (a, k) { return a + (+st.masters[k].earn || 0); }, 0) : 0;
+        $(".cb-repcards").innerHTML = card("Чистая прибыль", rub(tIn - tEx - pay), "доходы минус расходы и зарплата", "cb-hot") + card("Доходы", rub(tIn)) + card("Расходы", rub(tEx)) + card("Зарплата, примерно", rub(pay)) +
+          Object.keys(byBr).map(function (k) { return card(BN[k] || k, rub(byBr[k]), "доход за месяц"); }).join("");
+        $(".cb-reptbl").innerHTML = days.length ? '<div class="cb-scroll"><table class="cb-tbl"><tr><th>День</th><th>Доходы</th><th>Расходы</th><th>На что</th></tr>' + days.map(function (d) {
+          return "<tr><td>" + dm(d) + "</td><td>" + rub(sumObj(inc[d])) + "</td><td>" + rub(sumItems(ex[d])) + '</td><td class="cb-wrap">' + esc((ex[d] || []).map(function (x) { return x.note; }).filter(Boolean).join(", ")) + "</td></tr>";
+        }).join("") + "</table></div>" + ((j.income || {}).updated ? '<p class="mr-upd">Доходы обновлены ' + esc(j.income.updated) + ". Некрасовка по кассе, Реутов и Люберцы по проведённым записям DIKIDI.</p>" : "") : '<p class="c-hint">За этот месяц данных пока нет.</p>';
+      }).catch(function (e) { $(".cb-reptbl").innerHTML = '<p class="mk-err">' + esc(e.message) + "</p>"; });
+    });
+  }
+
+  function expRow(x) {
+    return '<div class="cb-exp-row"><input class="c-in-f cb-exp-sum" inputmode="decimal" placeholder="Сумма" value="' + esc(x ? x.sum : "") + '"><input class="c-in-f cb-exp-note" maxlength="200" placeholder="На что" value="' + esc(x ? x.note : "") + '"></div>';
+  }
+  function renderExpenses() {
+    var d = $("#cb-exp-d"); if (!d.value) d.value = today();
+    function fill() {
+      loadMonth(d.value.slice(0, 7)).then(function (j) {
+        var ex = j.expenses || {}, items = ex[d.value] || [], ks = Object.keys(ex).sort().reverse();
+        $(".cb-exp-rows").innerHTML = (items.length ? items : [null, null]).map(expRow).join("");
+        $(".cb-exp-list").innerHTML = ks.length ? list(ks.map(function (k) { return [dm(k) + " · " + (ex[k].map(function (x) { return x.note; }).filter(Boolean).join(", ") || "без описания"), rub(sumItems(ex[k]))]; })) +
+          '<p class="mr-upd">Итого за месяц: ' + rub(ks.reduce(function (a, k) { return a + sumItems(ex[k]); }, 0)) + "</p>" : '<p class="c-hint">В этом месяце расходов пока нет.</p>';
+      }).catch(function (e) { $(".cb-exp-err").textContent = e.message; });
     }
-    $(".cb-people").innerHTML = people.map(function (p, i) {
-      return '<li data-id="' + esc(p.id) + '"><div><b>' + esc(p.name) + "</b><small>" + esc(p.role === "owner" ? "владелец" : (p.branches || []).map(function (b) { return bn[b]; }).join(", ")) +
+    d.onchange = fill; fill();
+    $(".cb-exp-add").onclick = function () { $(".cb-exp-rows").insertAdjacentHTML("beforeend", expRow(null)); };
+    $(".cb-exp-save").onclick = function () {
+      var items = $$(".cb-exp-row").map(function (r) { return { sum: $(".cb-exp-sum", r).value.trim(), note: $(".cb-exp-note", r).value.trim() }; }).filter(function (x) { return x.sum; });
+      api("/expenses", "POST", { date: d.value, items: items }).then(function () {
+        delete MONEY[d.value.slice(0, 7)]; $(".cb-exp-err").textContent = "Сохранено"; fill(); renderReport(state.data);
+      }).catch(function (e) { $(".cb-exp-err").textContent = e.message; });
+    };
+  }
+
+  // ---------- зарплата: проверка и подтверждение ----------
+  function renderSalary(data) {
+    var people = (data.people || []).filter(function (p) { return p.role === "master" || p.role === "admin"; });
+    var pers = periodsNow().reverse(); // сначала прошедший период: его проверяют к выплате
+    switcher($(".cb-sal-m"), pers.map(function (p) { return [p, periodName(p) + ", выплата " + payDay(p)]; }), function (per) {
+      var conf = (data.payroll || {})[per] || {};
+      $(".cb-sal").innerHTML = '<div class="cb-scroll"><table class="cb-tbl"><tr><th>Сотрудник</th><th>По расчёту</th><th>К выплате</th></tr>' + people.map(function (p) {
+        var est = estimate(data, p.id, per), c = (conf.amounts || {})[p.id];
+        return '<tr data-id="' + esc(p.id) + '"><td>' + esc(p.name) + "<small>" + esc(ROLE[p.role]) + "</small></td><td>" + (est == null ? "" : rub(est)) +
+          '</td><td><input class="c-in-f cb-sal-in" inputmode="numeric" value="' + esc(c != null ? c : (est != null ? Math.round(est) : "")) + '"></td></tr>';
+      }).join("") + "</table></div>" + (conf.at ? '<p class="mr-upd">Подтверждено ' + esc(conf.at) + (conf.by ? ", " + esc(conf.by) : "") + ".</p>" : "");
+      $(".cb-sal-ok").onclick = function () {
+        var am = {}; $$(".cb-sal tr[data-id]").forEach(function (tr) { var v = $(".cb-sal-in", tr).value.replace(/\s/g, ""); if (v !== "") am[tr.dataset.id] = v; });
+        api("/payroll/confirm", "POST", { period: per, amounts: am }).then(function () {
+          $(".cb-sal-err").textContent = "Подтверждено. Сотрудники видят точные суммы.";
+          return api("/me").then(function (j) { state.data = j; renderSalary(j); });
+        }).catch(function (e) { $(".cb-sal-err").textContent = e.message; });
+      };
+    });
+  }
+
+  // ---------- команда ----------
+  function renderTeam(data) {
+    var people = data.people || [], owner = data.user.role === "owner";
+    $(".cb-add").hidden = !owner; $(".cb-own-texts").hidden = !owner; $(".cb-team-hint").hidden = !owner;
+    $(".cb-people").innerHTML = people.map(function (p) {
+      return '<li data-id="' + esc(p.id) + '"><div><b>' + esc(p.name) + "</b><small>" + esc(ROLE[p.role] || "") +
+        ((p.branches || []).length && p.role !== "owner" && p.role !== "manager" ? ", " + p.branches.map(function (b) { return BN[b]; }).join(", ") : "") +
         (p.ph4 ? " · номер …" + esc(p.ph4) : "") + (p.has_pin ? " · PIN задан" : " · ещё не входил") + "</small></div>" +
-        '<div class="cb-pbtn">' + (p.has_pin && p.id !== data.user.id ? '<button type="button" class="btn line cb-reset">Сбросить PIN</button>' : "") +
-        (p.role !== "owner" ? '<button type="button" class="btn line cb-del" aria-label="Удалить">Удалить</button>' : "") + "</div></li>";
+        (owner ? '<div class="cb-pbtn">' + (p.has_pin && p.id !== data.user.id ? '<button type="button" class="btn line cb-reset">Сбросить PIN</button>' : "") +
+          (p.id !== data.user.id ? '<button type="button" class="btn line cb-del">Удалить</button>' : "") + "</div>" : "") + "</li>";
     }).join("");
-    $(".cb-add-br").innerHTML = brChecks([], "cb-nb");
-    function savePeople(list, msg) {
-      if (DEMO) { $(".cb-oerr").textContent = "Демо: не сохраняется"; return; }
-      api("/admin/people", "POST", { people: list }).then(function (j) { data.people = j.people; renderOwner(data); $(".cb-oerr").textContent = msg; })
+    if (!owner) return;
+    $(".cb-add-br").innerHTML = Object.keys(BN).map(function (b) { return '<label class="cb-chk"><input type="checkbox" name="cb-nb" value="' + b + '"> ' + esc(BN[b]) + "</label>"; }).join("");
+    function base() { return people.map(function (p) { return { id: p.id, name: p.name, role: p.role, branches: p.branches }; }); }
+    function save(lst, msg) {
+      api("/admin/people", "POST", { people: lst }).then(function (j) { data.people = j.people; renderTeam(data); renderSalary(data); $(".cb-oerr").textContent = msg; })
         .catch(function (e) { $(".cb-oerr").textContent = e.message; });
     }
-    function base() { return people.map(function (p) { return { id: p.id, name: p.name, role: p.role, branches: p.branches }; }); }
     $$(".cb-reset").forEach(function (b) {
       b.onclick = function () {
-        var id = b.closest("li").dataset.id;
         if (!confirm("Сбросить PIN? Человек задаст новый при следующем входе.")) return;
-        if (DEMO) { $(".cb-oerr").textContent = "Демо: не сохраняется"; return; }
-        api("/admin/reset", "POST", { id: id }).then(function () { return api("/me"); }).then(function (j) { renderOwner(j); $(".cb-oerr").textContent = "PIN сброшен"; })
+        api("/admin/reset", "POST", { id: b.closest("li").dataset.id }).then(function () { return api("/me"); })
+          .then(function (j) { state.data = j; renderTeam(j); $(".cb-oerr").textContent = "PIN сброшен"; })
           .catch(function (e) { $(".cb-oerr").textContent = e.message; });
       };
     });
@@ -175,54 +264,34 @@
       b.onclick = function () {
         var li = b.closest("li");
         if (!confirm("Удалить " + li.querySelector("b").textContent + " из кабинета?")) return;
-        savePeople(base().filter(function (p) { return p.id !== li.dataset.id; }), "Удалено");
+        save(base().filter(function (p) { return p.id !== li.dataset.id; }), "Удалено");
       };
     });
     $(".cb-add-go").onclick = function () {
-      var name = $(".cb-add-name").value.trim(), phone = $(".cb-add-phone").value.trim();
+      var name = $(".cb-add-name").value.trim(), phone = $(".cb-add-phone").value.trim(), role = $(".cb-add-role").value;
       var brs = $$('input[name="cb-nb"]:checked').map(function (x) { return x.value; });
       if (!name || !phone) { $(".cb-oerr").textContent = "Введите имя и номер"; return; }
-      if (!brs.length) { $(".cb-oerr").textContent = "Отметьте филиал"; return; }
-      savePeople(base().concat([{ name: name, phone: phone, role: "master", branches: brs }]), "Добавлено. Отправьте мастеру ссылку chuvstvuy.com/master");
+      if ((role === "master" || role === "admin") && !brs.length) { $(".cb-oerr").textContent = "Отметьте филиал"; return; }
+      save(base().concat([{ name: name, phone: phone, role: role, branches: brs }]), "Добавлено. Отправьте человеку ссылку chuvstvuy.com/master");
       $(".cb-add-name").value = ""; $(".cb-add-phone").value = "";
     };
-    // таблица цифр
-    var months = Object.keys(data.stats || {}).sort().reverse();
-    var m = months[0];
-    if (!m) { $(".cb-all").innerHTML = '<p class="c-hint">Цифр пока нет: появятся после первой загрузки из DIKIDI.</p>'; }
-    else {
-      var ms = data.stats[m].masters || {};
-      var head = "<tr><th>Мастер</th>" + FIELDS.concat(PAY.slice(0, 2)).map(function (f) { return "<th>" + esc(f[1]) + "</th>"; }).join("") + "</tr>";
-      var rows = people.filter(function (p) { return p.role !== "owner"; }).map(function (p) {
-        var s = ms[p.id] || {};
-        return "<tr><td>" + esc(p.name) + "</td>" + FIELDS.concat(PAY.slice(0, 2)).map(function (f) { return "<td>" + (s[f[0]] == null ? "" : esc(f[2](s[f[0]]))) + "</td>"; }).join("") + "</tr>";
-      }).join("");
-      $(".cb-all").innerHTML = "<p class=\"c-hint\">" + esc(monthName(m)) + (data.stats[m].updated ? ", обновлено " + esc(data.stats[m].updated) : "") + '</p><div class="cb-scroll"><table class="cb-tbl">' + head + rows + "</table></div>";
-    }
     var st = data.settings || {};
-    $(".cb-ed-pay").value = st.pay_text || "";
-    $(".cb-ed-rules").value = st.rules || "";
+    $(".cb-ed-pay").value = st.pay_text || ""; $(".cb-ed-rules").value = st.rules || "";
     $(".cb-save").onclick = function () {
       var body = { pay_text: $(".cb-ed-pay").value, rules: $(".cb-ed-rules").value };
-      if (DEMO) { $(".cb-oerr").textContent = "Демо: не сохраняется"; return; }
-      api("/admin/settings", "POST", body).then(function () {
-        $(".cb-oerr").textContent = "Сохранено";
-        data.settings = Object.assign(st, body); renderRules(data); renderPay(data);
-      }).catch(function (e) { $(".cb-oerr").textContent = e.message; });
+      api("/admin/settings", "POST", body).then(function () { data.settings = Object.assign(st, body); renderRules(data); $(".cb-oerr").textContent = "Сохранено"; })
+        .catch(function (e) { $(".cb-oerr").textContent = e.message; });
     };
   }
-  // для ночной загрузки цифр: вызывается со страницы, где вошёл владелец
-  window.cabinetUpload = function (month, masters, updated) {
-    return api("/admin/stats", "POST", { month: month, masters: masters, updated: updated });
-  };
+
+  // ---------- для ночного сбора (страница, где вошёл владелец) ----------
   window.cabinetPeople = function () { return api("/me").then(function (j) { return j.people; }); };
+  window.cabinetUpload = function (month, masters, updated) { return api("/admin/stats", "POST", { month: month, masters: masters, updated: updated }); };
+  window.cabinetIncome = function (month, days, updated) { return api("/admin/income", "POST", { month: month, days: days, updated: updated }); };
+  window.cabinetMonth = function (month) { return api("/expenses?month=" + month); };
 
   // ---------- вход и выход ----------
-  function logout(silent) {
-    state.token = null; store(null);
-    if (!silent) screenLogin(); else screenLogin();
-  }
-  $(".cb-out").onclick = function () { logout(); };
+  $(".cb-out").onclick = function () { state.token = null; store(null); screenLogin(); };
   var setting = false;
   $(".cb-go").onclick = function () {
     var phone = $("#cb-phone").value.trim(), pin = $("#cb-pin").value.trim(), err = $(".cb-err");
@@ -235,7 +304,7 @@
     api(setting ? "/setpin" : "/login", "POST", { phone: phone, pin: pin }).then(function (j) {
       try { localStorage.setItem("cv_cab_phone", phone); } catch (e) {}
       state.token = j.token; store(j.token); $("#cb-pin").value = ""; $("#cb-pin2").value = "";
-      setting = false; show(".cb-pin2", false); $(".cb-go").textContent = "Войти";
+      setting = false; show(".cb-pin2", false); $(".cb-go").textContent = "Войти"; $(".cb-pin-l").textContent = "PIN";
       return load();
     }).catch(function (e) {
       if (e.need) {
@@ -247,28 +316,43 @@
       } else err.textContent = e.message;
     });
   };
-  $("#cb-pin2").addEventListener("keydown", function (e) { if (e.key === "Enter") $(".cb-go").click(); });
-  $("#cb-pin").addEventListener("keydown", function (e) { if (e.key === "Enter") $(".cb-go").click(); });
+  ["#cb-pin", "#cb-pin2"].forEach(function (s) { $(s).addEventListener("keydown", function (e) { if (e.key === "Enter") $(".cb-go").click(); }); });
   $$(".cb-tabs button").forEach(function (b) { b.onclick = function () { tab(b.dataset.tab); }; });
-
   function load() {
     return api("/me").then(screenCabinet).catch(function (e) { screenLogin(); $(".cb-err").textContent = e.message === "Нужно войти" ? "" : e.message; });
   }
 
   // ---------- демо ----------
+  function demoMoney(m) {
+    var inc = {}, ex = {};
+    for (var i = 0; i < 8; i++) {
+      var k = m + "-0" + (i + 1);
+      inc[k] = { reutov: 21000 + i * 900, lyubertsy: 26000 + i * 700, nekrasovka: 32000 + i * 1100 };
+      ex[k] = i % 3 ? [{ sum: 1800 + i * 150, note: "масло, полотенца" }] : [{ sum: 4500, note: "химчистка" }, { sum: 900, note: "вода" }];
+    }
+    return { income: { updated: "08.12.2026 03:00", days: inc }, expenses: ex };
+  }
   function demo(role) {
-    var masters = CFG.masters.slice(0, 6).map(function (n, i) { return { id: "d" + i, name: n, role: "master", branches: ["reutov"], has_pin: i % 2 === 0, ph4: String(1000 + i * 1111).slice(-4) }; });
-    var me = role === "owner" ? { id: "o", name: "Екатерина", role: "owner", branches: [], has_pin: true } : masters[1];
-    var st = {}; masters.forEach(function (m, i) {
-      st[m.id] = { sessions: 42 - i * 3, hours: 48 - i * 3, load: 78 - i * 5, clients: 35 - i * 2, returned_pct: 52 - i * 4, new_clients: 9 - i, earn: 61500 - i * 4200, bonus: 3000 - i * 400, next_bonus: "ещё 4 сеанса до +2 000 ₽" };
+    var per = periodsNow();
+    var people = CFG.masters.slice(0, 6).map(function (n, i) { return { id: "d" + i, name: n, role: "master", branches: ["reutov"], has_pin: i % 2 === 0, ph4: String(1000 + i * 1111).slice(-4) }; });
+    people.push({ id: "a1", name: "Лилия", role: "admin", branches: ["nekrasovka"], has_pin: true, ph4: "7788" });
+    var me = role === "owner" ? { id: "o", name: "Екатерина", role: "owner", has_pin: true } : role === "manager" ? { id: "mm", name: "Мария", role: "manager", has_pin: true } : people[1];
+    var st = {};
+    people.forEach(function (p, i) {
+      var earn = 38500 - i * 2600, pp = {}; pp[per[0]] = Math.round(earn * 0.45); pp[per[1]] = Math.round(earn * 0.55);
+      st[p.id] = p.role === "admin"
+        ? { cards: [["Смен", "6"], ["Выручка в смены", "212 400 ₽"], ["Абонементов продано", "3"]], earn: 26400, periods: pp, proj: 68000, proj_hint: "Ещё 2 смены дадут около 7 000 ₽", parts: [["Смены (тест)", 18000], ["Доплаты (тест)", 8400]] }
+        : { cards: [["Сеансов", String(39 - i * 3)], ["Часов массажа", String(42 - i * 3)], ["Загрузка смен", (78 - i * 5) + "%"], ["Клиентов", String(33 - i * 2)], ["Вернулись", (48 - i * 4) + "%"], ["Мужчин", String(5 - i % 3)]],
+          earn: earn, periods: pp, proj: Math.round(earn * 31 / 8 / 100) * 100, proj_hint: "Ещё 2 смены дадут около 8 000 ₽ (тестовая цифра)",
+          parts: [["Сеансы (тест)", 30000], ["Доплаты (тест)", 5000]] };
     });
-    var prev = {}; masters.forEach(function (m, i) { prev[m.id] = { sessions: 51 - i * 2, hours: 60 - i * 2, load: 81 - i * 3, clients: 44 - i, returned_pct: 48 - i * 2, new_clients: 12 - i, earn: 70200 - i * 3000, bonus: 4000 }; });
-    var data = { user: me, stats: { "2026-12": { updated: "08.12.2026 03:00", masters: st }, "2026-11": { updated: "30.11.2026 23:00", masters: prev } },
-      people: [me].concat(masters), pay: "# Тестовый текст\n\nЗдесь будет ваша формула: процент от сеанса, бонусы за отзывы и вернувшихся клиентов.",
+    var pr = {}; pr[per[1]] = { at: "03.12.2026 12:10", by: "Мария", amounts: { d1: 31200 } };
+    var data = { user: me, stats: { "2026-12": { updated: "08.12.2026 03:00", masters: st } }, people: [me].concat(people),
+      pay: "Здесь будет описание, как считается заработок.",
       rules: "# Тестовые правила\n\nСтандарты работы, как встречать клиента, как просить отзыв.\n\n- Пункт один\n- Пункт два",
-      settings: { pay_text: "Здесь будет формула зарплаты.", rules: "# Тестовые правила\n\nТекст правил." } };
+      settings: { pay_text: "Формула зарплаты.", rules: "# Тестовые правила\n\nТекст правил." }, payroll: pr };
     screenCabinet(data);
-    var note = document.createElement("p"); note.className = "cb-demo"; note.textContent = "Демо на тестовых цифрах. Настоящие данные появятся после подключения сервера.";
+    var note = document.createElement("p"); note.className = "cb-demo"; note.textContent = "Демо на тестовых цифрах. Настоящие данные появятся после первой ночной загрузки.";
     $(".cb-top").after(note);
   }
 
