@@ -210,7 +210,7 @@ def cert_block(pre="", b=None):
         {note}
         <div class="row">{buy}<a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
       </div>
-      <div class="ph">{pic("master-1", "Мастер центра «Чувствуй» за работой", "(max-width:900px) 100vw, 50vw", pre=pre)}</div>
+      <div class="ph">{pic("gift-1", "Подарочный сертификат «Чувствуй» в зелёном конверте", "(max-width:900px) 100vw, 50vw", pre=pre)}</div>
     </div>
   </section>"""
 
