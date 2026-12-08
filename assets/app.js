@@ -202,6 +202,46 @@ if(gal){
   addEventListener('pointerup',e=>{if(!down)return;const dx=e.clientX-down.x;const i=Math.round(down.l/sl.clientWidth)+(dx<-40?1:dx>40?-1:0);down=null;sl.style.scrollSnapType='';go(i)});
 }
 
+/* связь с администратором: WhatsApp, Telegram или MAX.
+   Все ссылки wa.me на сайте открывают маленькое окно выбора. WhatsApp получает текст сам,
+   в Telegram и MAX текст копируется, клиент вставляет его в чат. Последний выбор стоит первым. */
+const MS=(()=>{try{return JSON.parse($('#msgr').textContent)}catch(_){return null}})();
+let msm=null;
+const copyText=t=>{try{navigator.clipboard.writeText(t).catch(()=>{})}catch(_){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(_){}x.remove()}};
+const toast=t=>{let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),6000)};
+const msgr=text=>{
+  if(!MS||(!MS.tg&&!MS.max)){location.href=waText(MS?MS.wa:'',text||'');return}
+  const L=[['wa','WhatsApp'],['tg','Telegram'],['max','MAX']].filter(([k])=>MS[k]);
+  let last='';try{last=localStorage.getItem('cv_msgr')||''}catch(_){}
+  L.sort((x,y)=>(y[0]===last)-(x[0]===last));
+  if(!msm){
+    msm=document.createElement('div');msm.className='qmodal msm';msm.hidden=true;msm.setAttribute('role','dialog');msm.setAttribute('aria-modal','true');msm.setAttribute('aria-label','Написать администратору');
+    msm.innerHTML='<div class="qm-in"><button type="button" class="qm-x" aria-label="Закрыть"></button><p class="k">Администратор</p><h3 class="ms-h">Где вам удобнее?</h3><div class="ms-row"></div><p class="ms-note"></p></div>';
+    document.body.appendChild(msm);
+    const close=()=>{msm.hidden=true;if(!$$('.qmodal').some(m=>m!==msm&&!m.hidden))html.classList.remove('modal')};
+    msm._close=close;
+    msm.querySelector('.qm-x').addEventListener('click',close);
+    msm.addEventListener('click',e=>{if(e.target===msm)close()});
+    addEventListener('keydown',e=>{if(e.key==='Escape'&&!msm.hidden)close()});
+  }
+  const row=msm.querySelector('.ms-row');
+  row.innerHTML=L.map(([k,n])=>`<a class="ms-b ms-${k}" href="${(k==='wa'?waText(MS.wa,text||''):MS[k]).replace(/"/g,'&quot;')}" target="_blank" rel="noopener" data-k="${k}" data-goal="msg_${k}"><b>${n}</b>${k!=='wa'&&text?'<span>текст скопируется</span>':''}</a>`).join('');
+  row.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{
+    const k=a.dataset.k;try{localStorage.setItem('cv_msgr',k)}catch(_){}
+    if(k!=='wa'&&text){copyText(text);toast('Текст скопирован. В чате нажмите «Вставить» и отправьте.')}
+    setTimeout(msm._close,300);
+  }));
+  msm.querySelector('.ms-note').textContent=text?'В WhatsApp сообщение подставится само. В Telegram и MAX вставьте скопированный текст в чат.':'';
+  msm.hidden=false;html.classList.add('modal');
+};
+document.addEventListener('click',e=>{
+  const a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');
+  if(!a||a.hasAttribute('data-direct')||!MS||(!MS.tg&&!MS.max))return;
+  e.preventDefault();
+  let t='';try{t=new URL(a.href).searchParams.get('text')||''}catch(_){}
+  msgr(t);
+},true);
+
 /* сеансы 30 / 50 / 100 минут: тело или лицо, выбор массажа и запись в WhatsApp с готовым текстом */
 const waText=(href,txt)=>href.startsWith('https://wa.me/')?href.split('?')[0]+'?text='+encodeURIComponent(txt):href;
 const cardApi={},VISIT={v:'first'};
@@ -481,8 +521,8 @@ if(cm&&CD){
     if(CD.pay){/* сюда подключится сервер оплаты: POST заказа, ответ с ссылкой на оплату */return}
     const t=`Здравствуйте! Хочу купить подарочный сертификат в филиале ${order.branch}: ${order.what}${mode==='proc'?` (${rub(order.amount)})`:''}, срок действия: ${order.term}.`+
       (order.to?` Получатель: ${order.to}.`:'')+(order.msg?` Пожелание: «${order.msg}».`:'')+` Меня зовут ${order.name}, почта для сертификата: ${order.email}.`
-    const a=document.createElement('a');a.href=waText(CD.wa,t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
-    err.textContent='';f.querySelector('.c-small').textContent='Заказ открылся в WhatsApp. Отправьте сообщение, и администратор пришлёт ссылку на оплату.';
+    msgr(t);
+    err.textContent='';f.querySelector('.c-small').textContent='Отправьте сообщение администратору, и он пришлёт ссылку на оплату.';
   });
   const open=()=>{lastC=document.activeElement;cm.hidden=false;html.classList.add('modal');show(0);render()};
   let lastC=null;

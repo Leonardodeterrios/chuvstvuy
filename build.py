@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "32"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "33"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -52,6 +52,7 @@ def head(title, desc, path, pre, extra="", home=False):
 <meta name="theme-color" content="#0d1210">
 <link rel="preload" href="{pre}assets/fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
+<script type="application/json" id="msgr">{json.dumps({"wa": S["whatsapp"], "tg": S.get("telegram", ""), "max": S.get("max", "")})}</script>
 <script>(function(d){{d.className+=" js";var k=0;try{{var n=performance.getEntriesByType("navigation")[0];k=sessionStorage.getItem("cv_nav")&&!(n&&n.type==="reload")||(n&&n.type==="back_forward");sessionStorage.removeItem("cv_nav")}}catch(_){{}}if(!k)d.className+=" loading"}})(document.documentElement)</script>
 {extra}{metrika()}
 </head>
@@ -86,14 +87,15 @@ def header(pre, current=None, cta_href=None, cta_goal="book_header", cta_text="�
 
 def footer(pre, slug=None):
     br = "".join(f'<li><a href="{pre}{b["slug"]}/">{e(b["name"])} — {e(b["address"])}</a></li>' for b in B)
-    tg = f'<li><a href="{e(S["telegram"])}" data-goal="telegram">Telegram</a></li>' if S["telegram"] else ""
+    tg = (f'<li><a href="{e(S["telegram"])}" data-goal="telegram" data-direct>Telegram</a></li>' if S.get("telegram") else "") + \
+         (f'<li><a href="{e(S["max"])}" data-goal="max" data-direct>MAX</a></li>' if S.get("max") else "")
     return f"""<footer class="band dark">
   <div class="wrap">
     <div><a class="flogo" href="{pre}">ЧУВСТВУЙ</a><p>Центры массажа в Реутове, Люберцах и Москве</p></div>
     <div><p>Филиалы</p><ul>{br}</ul><a class="f-more" href="{pre}massazh/">Виды массажа<i aria-hidden="true"></i></a></div>
     <div><p>Администратор</p><ul>
       <li><a href="tel:{S['phone']}" data-goal="call">{S['phone_text']}</a></li>
-      <li><a href="{e(S['whatsapp'])}" data-goal="whatsapp">WhatsApp</a></li>{tg}
+      <li><a href="{e(S['whatsapp'])}" data-goal="whatsapp" data-direct>WhatsApp</a></li>{tg}
     </ul></div>
   </div>
   <div class="wrap legal">
@@ -286,7 +288,7 @@ def cert_modal(b, pre="../"):
         <button type="button" class="btn lamp c-next">Дальше</button>
         <button type="submit" class="btn lamp c-pay" data-needs-consent="cert" hidden>{"Оплатить" if C["pay_api"] else "Оформить заказ"}</button>
       </div>
-      <p class="c-small">{"" if C["pay_api"] else "Онлайн-оплата скоро появится. Сейчас заказ уйдёт администратору в WhatsApp, он пришлёт ссылку на оплату."}</p>
+      <p class="c-small">{"" if C["pay_api"] else "Онлайн-оплата скоро появится. Сейчас заказ уйдёт администратору в мессенджер, он пришлёт ссылку на оплату."}</p>
     </form>
   </div>
 </div>
@@ -343,7 +345,7 @@ def cert_make_page():
 <main class="mk-wrap">
   <p class="k">Для администратора · <span class="mk-branch"></span></p>
   <h1>Сертификат для клиента</h1>
-  <p class="mk-lead">Только после оплаты. Скопируйте сообщение клиента с заказом из WhatsApp и вставьте сюда.</p>
+  <p class="mk-lead">Только после оплаты. Скопируйте сообщение клиента с заказом из мессенджера и вставьте сюда.</p>
   <div class="mk-step1">
     <label class="c-l" for="f-paste">Сообщение клиента</label>
     <textarea id="f-paste" class="c-in-f" rows="6" placeholder="Здравствуйте! Хочу купить подарочный сертификат..."></textarea>
@@ -437,7 +439,7 @@ def branch(b):
       <div class="row">
         <a class="btn lamp" href="{e(book)}" data-goal="book">Записаться онлайн</a>
         <a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a>
-        <a class="btn line" href="{e(S['whatsapp'])}" data-goal="whatsapp">WhatsApp</a>
+        <a class="btn line" href="{e(S['whatsapp'])}" data-goal="write">Написать</a>
         <a class="btn line" href="{e(maps_link(b))}" data-goal="route">Маршрут</a>
       </div>
     </div>
@@ -676,7 +678,7 @@ def branch_menu(b):
       <div class="row">
         <a class="btn lamp" href="#sess" data-goal="to_sess">Выбрать массаж</a>
         <a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a>
-        <a class="btn line" href="{e(S['whatsapp'])}" data-goal="whatsapp">WhatsApp</a>
+        <a class="btn line" href="{e(S['whatsapp'])}" data-goal="write">Написать</a>
         <a class="btn line" href="{e(maps_link(b))}" data-goal="route">Маршрут</a>
       </div>
     </div>
@@ -693,7 +695,7 @@ def branch_menu(b):
       {happy}
       {spa}
       {soon}
-      <p class="pd-note">Онлайн-запись проходит в сервисе DIKIDI, запись через администратора в WhatsApp. Как мы обрабатываем данные: <a href="{pre}privacy/">политика обработки персональных данных</a>.</p>
+      <p class="pd-note">Онлайн-запись проходит в сервисе DIKIDI, запись через администратора в WhatsApp, Telegram или MAX. Как мы обрабатываем данные: <a href="{pre}privacy/">политика обработки персональных данных</a>.</p>
     </div>
   </section>
 
