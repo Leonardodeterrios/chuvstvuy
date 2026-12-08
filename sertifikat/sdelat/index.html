@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Сертификат для клиента | Чувствуй</title>
+<link rel="stylesheet" href="../../assets/style.css?v=31">
+</head><body class="mk">
+<main class="mk-wrap">
+  <p class="k">Для администратора · <span class="mk-branch"></span></p>
+  <h1>Сертификат для клиента</h1>
+  <p class="mk-lead">Отправляйте после оплаты. Проверьте данные, впишите номер, скачайте и отправьте клиенту.</p>
+  <div class="mk-grid">
+    <canvas id="cv" width="1200" height="1697" aria-label="Готовый сертификат"></canvas>
+    <div class="mk-form">
+      <label class="c-l" for="f-num">Номер сертификата</label><input id="f-num" class="c-in-f" autocomplete="off">
+      <p class="c-hint">Следующий номер по порядку подставляется сам на этом телефоне. Если продавали с другого, поправьте.</p>
+      <label class="c-l" for="f-to">Имя получателя</label><input id="f-to" class="c-in-f" maxlength="40">
+      <label class="c-l" for="f-msg">Пожелание</label><input id="f-msg" class="c-in-f" maxlength="140">
+      <label class="c-l" for="f-val">Что дарим</label><input id="f-val" class="c-in-f" maxlength="80">
+      <label class="c-l" for="f-term">Срок</label><input id="f-term" class="c-in-f" maxlength="80">
+      <p class="mk-err" role="alert"></p>
+      <div class="mk-btns"><button type="button" class="btn lamp mk-share">Отправить</button><button type="button" class="btn line mk-dl">Скачать</button></div>
+    </div>
+  </div>
+</main>
+<script type="application/json" id="cfg">{"branches": {"lyubertsy": {"name": "Люберцы", "letter": "Л", "tpl": "../../img/cert-lyubertsy-1200.jpg"}}}</script>
+<script src="../../assets/cert-make.js?v=31"></script>
+</body></html>

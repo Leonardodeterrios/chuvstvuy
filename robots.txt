@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
+Disallow: /sertifikat/sdelat/
 Sitemap: https://chuvstvuy.com/sitemap.xml

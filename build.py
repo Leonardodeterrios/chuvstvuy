@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "30"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "31"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -235,7 +235,7 @@ def cert_modal(b, pre="../"):
     data = {"branch": b["name"], "min": C["min"][b["slug"]], "max": C["max"], "chips": [c for c in C["chips"] if c >= C["min"][b["slug"]]],
             "procs": procs, "maxCount": C["max_count"], "terms": C["terms"], "term": C["term_default"], "where": where, "pay": C["pay_api"],
             "wa": S["whatsapp"], "cover": f"{pre}img/{b['cover']}-800.jpg",
-            "letter": C["letters"][b["slug"]]}
+            "letter": C["letters"][b["slug"]], "slug": b["slug"], "make": f"{pre}sertifikat/sdelat/"}
     tpl = C["templates"].get(b["slug"])
     if tpl:
         data["tpl"] = f"{pre}img/{tpl}-1200.jpg"
@@ -322,6 +322,46 @@ def cert_rules_page():
 """
     return doc_page("sertifikat", "Правила подарочных сертификатов", "Подарочные сертификаты",
                     "Что можно подарить, где и сколько действует сертификат, как им воспользоваться.", body)
+
+
+def cert_make_page():
+    """Страница для администратора: готовый сертификат по ссылке из заказа. Не для поиска."""
+    pre = "../../"
+    cfg = {"branches": {}}
+    for x in B:
+        tpl = C["templates"].get(x["slug"])
+        if tpl:
+            cfg["branches"][x["slug"]] = {"name": x["name"], "letter": C["letters"][x["slug"]], "tpl": f"{pre}img/{tpl}-1200.jpg"}
+    return f"""<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Сертификат для клиента | Чувствуй</title>
+<link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
+</head><body class="mk">
+<main class="mk-wrap">
+  <p class="k">Для администратора · <span class="mk-branch"></span></p>
+  <h1>Сертификат для клиента</h1>
+  <p class="mk-lead">Отправляйте после оплаты. Проверьте данные, впишите номер, скачайте и отправьте клиенту.</p>
+  <div class="mk-grid">
+    <canvas id="cv" width="1200" height="1697" aria-label="Готовый сертификат"></canvas>
+    <div class="mk-form">
+      <label class="c-l" for="f-num">Номер сертификата</label><input id="f-num" class="c-in-f" autocomplete="off">
+      <p class="c-hint">Следующий номер по порядку подставляется сам на этом телефоне. Если продавали с другого, поправьте.</p>
+      <label class="c-l" for="f-to">Имя получателя</label><input id="f-to" class="c-in-f" maxlength="40">
+      <label class="c-l" for="f-msg">Пожелание</label><input id="f-msg" class="c-in-f" maxlength="140">
+      <label class="c-l" for="f-val">Что дарим</label><input id="f-val" class="c-in-f" maxlength="80">
+      <label class="c-l" for="f-term">Срок</label><input id="f-term" class="c-in-f" maxlength="80">
+      <p class="mk-err" role="alert"></p>
+      <div class="mk-btns"><button type="button" class="btn lamp mk-share">Отправить</button><button type="button" class="btn line mk-dl">Скачать</button></div>
+    </div>
+  </div>
+</main>
+<script type="application/json" id="cfg">{json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")}</script>
+<script src="{pre}assets/cert-make.js?v={VER}"></script>
+</body></html>
+"""
 
 
 def home():
@@ -916,8 +956,9 @@ write("massazh/index.html", massage_page())
 write("privacy/index.html", privacy_page())
 write("soglasie/index.html", consent_page())
 write("sertifikat/index.html", cert_rules_page())
+write("sertifikat/sdelat/index.html", cert_make_page())
 urls = ["/"] + [f"/{b['slug']}/" for b in B] + ["/massazh/", "/sertifikat/", "/privacy/", "/soglasie/"]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + "".join(f"  <url><loc>{S['domain']}{u}</loc></url>\n" for u in urls) + "</urlset>\n")
-write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {S['domain']}/sitemap.xml\n")
+write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /sertifikat/sdelat/\nSitemap: {S['domain']}/sitemap.xml\n")
 print("Готово:", ", ".join(["index.html"] + [f"{b['slug']}/index.html" for b in B] + ["massazh/index.html", "privacy/index.html", "soglasie/index.html", "sertifikat/index.html"]))

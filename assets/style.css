@@ -387,17 +387,17 @@ footer li{margin:4px 0}
 .c-in.has-tpl{width:min(920px,100%);display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);column-gap:30px;align-items:start}
 .c-in.has-tpl>*{grid-column:2}
 .c-in.has-tpl>.c-preview{grid-column:1;grid-row:1/span 4;position:sticky;top:0}
-.c-preview.tpl{aspect-ratio:794/1123;border-radius:6px;container-type:inline-size;margin:0;color:#12352a}
+.c-preview.tpl{aspect-ratio:794/1123;border-radius:6px;container-type:inline-size;margin:0;color:#fff}
 .c-preview.tpl .cp-bg{filter:none}.c-preview.tpl .cp-bg::after{display:none}
 .cpt{position:absolute;left:13.2%;width:73.4%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 3cqw;overflow:hidden}
-.cpt p{margin:0;max-width:100%;color:#12352a;font-family:Montserrat;line-height:1.12;overflow-wrap:anywhere}
+.cpt p{margin:0;max-width:100%;color:#fff;font-family:Montserrat;line-height:1.12;overflow-wrap:anywhere}
 .cpt-to{top:35.9%;height:10.24%}.cpt-val{top:49.15%;height:10.64%}
-.cpt-term{top:89.97%;height:4.36%;left:41.07%;width:52.25%;padding:0 1.5cqw}
-.c-preview.tpl .cp-to{font-weight:600;font-size:6.2cqw}.c-preview.tpl .cp-to.ph{opacity:.45}
-.c-preview.tpl .cp-msg{font-family:Roboto;font-size:2.3cqw;margin-top:.8cqw;color:#12352a;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.c-preview.tpl .cp-val{font-weight:700;font-size:7.4cqw;color:#12352a}
-.c-preview.tpl .cp-term{font-weight:600;font-size:2.5cqw;white-space:nowrap}
-.c-preview.tpl .cp-num{position:absolute;top:95.3%;left:41.07%;width:52.25%;margin:0;text-align:center;font-family:Montserrat;font-weight:500;font-size:2.6cqw;color:#fff}
+.cpt-term{top:90.2%;height:4%;left:13.2%;width:73.4%;padding:0}
+.c-preview.tpl .cp-to{font-weight:600;font-size:6.2cqw}.c-preview.tpl .cp-to.ph{opacity:.4}
+.c-preview.tpl .cp-msg{font-family:Roboto;font-size:2.3cqw;margin-top:.8cqw;color:#f4f0e8;opacity:.85;font-style:italic;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c-preview.tpl .cp-val{font-weight:700;font-size:7.4cqw;color:#f0c070}
+.c-preview.tpl .cp-term{font-weight:500;font-size:2.6cqw;white-space:nowrap;letter-spacing:.02em}
+.c-preview.tpl .cp-num{position:absolute;top:94.6%;left:13.2%;width:73.4%;margin:0;text-align:center;font-family:Montserrat;font-weight:600;font-size:2.4cqw;letter-spacing:.08em;color:#f0c070}
 @media(max-width:760px){.c-in.has-tpl{display:block}.c-in.has-tpl>.c-preview{position:relative;width:min(250px,66%);margin:0 auto 16px}}
 .c-steps{display:flex;gap:6px;list-style:none;margin:10px 52px 14px 0;padding:0;counter-reset:st}
 .c-steps li{flex:1;counter-increment:st;font-size:13px;color:var(--soft);padding-top:8px;border-top:3px solid var(--line);transition:border-color .3s,color .3s}
@@ -567,3 +567,15 @@ html.modal body{overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.slogan i,.l-slogan i{transform:none}.js .c-head>*,.js .bcard{opacity:1;transform:none}@view-transition{navigation:none}}
 #sess,#test{scroll-margin-top:64px}
+
+/* страница администратора: готовый сертификат */
+body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;margin:0}
+.mk-wrap{width:min(980px,100%);margin:0 auto;padding:28px 20px 48px}
+.mk-wrap h1{font:700 clamp(26px,5vw,36px)/1.1 Montserrat,sans-serif;margin:6px 0 8px}
+.mk-lead{margin:0 0 22px;color:var(--soft)}
+.mk-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+.mk canvas{width:100%;height:auto;border-radius:8px;box-shadow:0 24px 50px -28px rgba(13,18,16,.7)}
+.mk-form{display:flex;flex-direction:column;gap:6px}.mk-form .c-in-f{margin-bottom:8px}
+.mk-err{min-height:1.2em;margin:4px 0;color:#a3392b;font-size:14px}
+.mk-btns{display:flex;gap:10px;flex-wrap:wrap}.mk-btns .btn{flex:1}
+@media(max-width:720px){.mk-grid{grid-template-columns:1fr}.mk canvas{width:min(340px,100%);margin:0 auto;display:block}}

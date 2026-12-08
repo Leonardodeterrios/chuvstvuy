@@ -1,0 +1,55 @@
+/* Страница для администратора: готовый сертификат из заказа.
+   Данные заказа лежат в адресе после # и не уходят на сервер. */
+(function(){
+const CFG=JSON.parse(document.getElementById('cfg').textContent);
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),ctx=cv.getContext('2d'),W=1200,H=1697,S=W/794;
+const f={to:$('#f-to'),msg:$('#f-msg'),val:$('#f-val'),term:$('#f-term'),num:$('#f-num')},err=$('.mk-err');
+let o={};
+try{const h=location.hash.slice(1);o=JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g,'+').replace(/_/g,'/')))))}catch(_){}
+const br=CFG.branches[o.b]||null;
+if(!br){err.textContent='В ссылке нет данных заказа. Откройте ссылку из сообщения WhatsApp целиком.';return}
+$('.mk-branch').textContent=br.name;
+f.to.value=o.to||'';f.msg.value=o.m||'';f.val.value=o.v||'';f.term.value=o.t||'';
+const yy=String(new Date().getFullYear()).slice(-2),key=`cv_cert_${br.letter}${yy}`;
+let last=0;try{last=+localStorage.getItem(key)||0}catch(_){}
+f.num.value=`${br.letter}-${yy}-${String(last+1).padStart(3,'0')}`;
+const bg=new Image();bg.src=br.tpl;
+/* текст по ширине: уменьшаем шрифт, пока строки не влезут */
+const lines=(t,w)=>{const out=[];let cur='';for(const word of t.split(/\s+/)){const nx=cur?cur+' '+word:word;if(ctx.measureText(nx).width>w&&cur){out.push(cur);cur=word}else cur=nx}if(cur)out.push(cur);return out};
+const block=(t,font,size,min,w,maxL)=>{let s=size,ls;do{ctx.font=font.replace('#',s);ls=lines(t,w);if(ls.length<=maxL&&ls.every(l=>ctx.measureText(l).width<=w))break;s-=1}while(s>min);return{ls,s}};
+const center=(ls,s,cy,lh=1.15)=>{const tot=ls.length*s*lh;ls.forEach((l,i)=>ctx.fillText(l,W/2,cy-tot/2+s*lh*(i+.5)))};
+const draw=()=>{
+  ctx.clearRect(0,0,W,H);if(bg.complete&&bg.naturalWidth)ctx.drawImage(bg,0,0,W,H);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const pw=(583-40)*S;
+  /* плашка 1: имя и пожелание */
+  const to=f.to.value.trim(),msg=f.msg.value.trim();
+  const n=block(to||' ','600 #px Montserrat',msg?54:70,24,pw,1);
+  let m={ls:[],s:0};if(msg){m=block(msg,'italic 400 #px Roboto',26,16,pw,2)}
+  const gap=msg?10:0,totH=n.s*1.1+gap+m.ls.length*m.s*1.2,top=(403+115/2)*S-totH/2;
+  ctx.fillStyle='#fff';ctx.font=`600 ${n.s}px Montserrat`;ctx.fillText(to,W/2,top+n.s*.55);
+  if(msg){ctx.fillStyle='rgba(244,240,232,.88)';ctx.font=`italic 400 ${m.s}px Roboto`;m.ls.forEach((l,i)=>ctx.fillText(l,W/2,top+n.s*1.1+gap+m.s*1.2*(i+.5)))}
+  /* плашка 2: что дарим */
+  const v=block(f.val.value.trim(),'700 #px Montserrat',84,26,pw,2);
+  ctx.fillStyle='#f0c070';ctx.font=`700 ${v.s}px Montserrat`;center(v.ls,v.s,(552+119/2)*S,1.12);
+  /* срок и номер */
+  const t=block(f.term.value.trim(),'500 #px Montserrat',31,18,W*.8,1);
+  ctx.fillStyle='#fff';ctx.font=`500 ${t.s}px Montserrat`;ctx.fillText(t.ls[0]||'',W/2,H*.922);
+  ctx.fillStyle='#f0c070';ctx.font='600 29px Montserrat';
+  try{ctx.letterSpacing='2px'}catch(_){}
+  ctx.fillText(`Номер сертификата: ${f.num.value.trim()}`,W/2,H*.958);
+  try{ctx.letterSpacing='0px'}catch(_){}
+};
+const ready=Promise.all([document.fonts.load('600 40px Montserrat'),document.fonts.load('700 40px Montserrat'),document.fonts.load('400 20px Roboto'),new Promise(r=>{if(bg.complete)r();else{bg.onload=r;bg.onerror=r}})]);
+ready.then(draw);
+Object.values(f).forEach(i=>i.addEventListener('input',draw));
+const fname=()=>`Сертификат ${f.num.value.trim()||br.letter}.jpg`;
+const blob=()=>new Promise(r=>cv.toBlob(r,'image/jpeg',.92));
+const remember=()=>{const mm=f.num.value.trim().match(/-(\d+)$/);if(mm){try{localStorage.setItem(key,String(Math.max(last,+mm[1])))}catch(_){}}};
+const check=()=>{if(!/\d/.test(f.num.value)){err.textContent='Впишите номер сертификата';f.num.focus();return false}err.textContent='';return true};
+$('.mk-dl').addEventListener('click',async()=>{if(!check())return;draw();const b=await blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);remember()});
+const sh=$('.mk-share');
+sh.hidden=!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}));
+sh.addEventListener('click',async()=>{if(!check())return;draw();const b=await blob();try{await navigator.share({files:[new File([b],fname(),{type:'image/jpeg'})]});remember()}catch(_){}});
+})();
