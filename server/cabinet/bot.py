@@ -33,7 +33,7 @@ def api(method, **params):
             return {"ok": False, "description": f"HTTP {ex.code}"}
     except Exception as ex:  # сеть: не роняем функцию
         print("tg error", method, type(ex).__name__)
-        return {"ok": False, "description": type(ex).__name__}
+        return {"ok": False, "description": f"{type(ex).__name__}: {str(getattr(ex, 'reason', ''))[:120]}"}
 
 
 def send(chat, text, **kw):

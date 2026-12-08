@@ -436,9 +436,10 @@ def route(event):
     if path == "/admin/tg-setup" and method == "POST":
         # привязка бота к адресу шлюза; токен знает только функция
         host = (event.get("headers") or {}).get("Host") or (event.get("headers") or {}).get("host") or ""
-        r = tg_setup(f"https://{host}/tg") if host else {}
+        me_ = bot.api("getMe")
+        r = tg_setup(f"https://{host}/tg") if host and me_.get("ok") else me_
         linked = [u["name"] for u in users() if u.get("tg")]
-        return out(event, 200, {"ok": bool(r.get("ok")), "error": r.get("description", ""), "host": host, "bot": bool(bot.TOKEN), "linked": linked})
+        return out(event, 200, {"ok": bool(r.get("ok")), "error": r.get("description", ""), "bot_name": (me_.get("result") or {}).get("username"), "tlen": len(bot.TOKEN), "bot": bool(bot.TOKEN), "linked": linked})
 
     if path == "/admin/recompute" and method == "POST":
         return out(event, 200, {"people": recompute(str(body.get("month") or month_keys()[0]))})
