@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "18"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "19"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -322,6 +322,11 @@ def session_card(b, mins, pr, note, best=False, pre="../"):
                   f'<div class="chips" data-g="body">{chips_html(m["body"])}</div><div class="chips" data-g="face" hidden>{chips_html(m["face"])}</div>')
         hint = f"До {m['max']} техник тела или до {m['max']} техник лица. Тело и лицо в одном сеансе не совмещаются."
     extra = ' best' if best else ''
+    if b.get("dikidi"):
+        acts = (f'<div class="s-acts"><a class="btn lamp s-online" href="https://dikidi.net/{b["dikidi"]["company"]}" target="_blank" rel="noopener" data-goal="dikidi_{mins}">Записаться онлайн</a>'
+                f'<a class="btn line s-go" href="{e(book_link(b))}" data-goal="book_{mins}">Через администратора</a></div>')
+    else:
+        acts = f'<a class="btn lamp s-go" href="{e(book_link(b))}" data-goal="book_{mins}">Записаться на {mins} минут</a>'
     return f"""<div class="sess{extra}" data-mins="{mins}" data-branch="{e(b['name'])}" data-dur="{mins} минут" data-price="{rub(price)}"{var} data-max="{m['max']}" data-mix="{1 if m['mix'] else 0}">
         <div class="s-head"><b>{mins} минут</b><span class="s-p"><span class="pv">{rub(price)}</span>{old}</span></div>
         {f'<p class="s-tag">{tag}</p>' if tag else ''}
@@ -332,15 +337,15 @@ def session_card(b, mins, pr, note, best=False, pre="../"):
           <p class="s-hint">{e(hint)}</p>
           <a class="more" href="{pre}massazh/">Подробнее о каждом массаже</a>
         </div></div>
-        <a class="btn lamp s-go" href="{e(book_link(b))}" data-goal="book_{mins}">Записаться на {mins} минут</a>
+        {acts}
       </div>"""
 
 
-def quiz_data():
+def quiz_data(b=None):
     t = {x["id"]: {"n": x["name"], "s": x["short"], "g": x["group"]} for x in D["techniques"]}
     menu = {k: {"max": v["max"], "mix": v["mix"], "ids": v["body"] + v["face"]} for k, v in D["menu"].items()}
     br = [{"slug": b["slug"], "name": b["name"], "menu": bool(b.get("menu"))} for b in B]
-    return '<script type="application/json" id="cvdata">' + json.dumps({"t": t, "menu": menu, "br": br}, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+    return '<script type="application/json" id="cvdata">' + json.dumps({"t": t, "menu": menu, "br": br, "dk": (b or {}).get("dikidi")}, ensure_ascii=False).replace("</", "<\\/") + "</script>"
 
 
 def quiz_modal(slug):
@@ -423,8 +428,11 @@ def branch_menu(b):
     </div>
   </section>"""
     spa = ""
+    dk = b.get("dikidi") or {}
+    spa_id = dk.get("s", {}).get("spa")
+    spa_online = f'<a class="btn lamp" href="https://dikidi.net/{dk["company"]}?p=2.pi-ssm-sd&amp;s={spa_id}" target="_blank" rel="noopener" data-goal="dikidi_spa">Записаться онлайн</a>' if spa_id else ""
     if b.get("spa"):
-        spa = f"""<div class="spa"><div><b>SPA для лица Baby face</b><span>1,5 часа ухода за лицом</span></div><span class="s-p">{rub(b['spa'])}</span><a class="btn ink" href="{e(book)}" data-goal="book_spa" data-text="SPA для лица Baby face, 1,5 часа ({rub(b['spa'])})">Записаться</a></div>"""
+        spa = f"""<div class="spa"><div><b>SPA для лица Baby face</b><span>1,5 часа ухода за лицом</span></div><span class="s-p">{rub(b['spa'])}</span>{spa_online}<a class="btn ink" href="{e(book)}" data-goal="book_spa" data-text="SPA для лица Baby face, 1,5 часа ({rub(b['spa'])})">{"Через администратора" if spa_online else "Записаться"}</a></div>"""
     others = "".join(f'<a href="{pre}{o["slug"]}/"><b>{e(o["name"])}</b><span>{e(o["address"])}</span></a>' for o in B if o is not b)
     title = f"{b['h1']} — любой массаж, {b['lead_label']} {lead} | Чувствуй"
     desc = f"Центр массажа «Чувствуй» — {b['city']}, {b['address']}. Массаж 30, 50 и 100 минут: выберите технику и запишитесь онлайн. От {rub(price['30'])} за 30 минут."
@@ -481,7 +489,7 @@ def branch_menu(b):
   </section>
 </main>
 <div class="dock"><a class="btn lamp" href="#sess" data-goal="book_dock">Записаться</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
-""" + quiz_modal(b['slug']) + quiz_data() + footer(pre)
+""" + quiz_modal(b['slug']) + quiz_data(b) + footer(pre)
 
 
 def massage_page():

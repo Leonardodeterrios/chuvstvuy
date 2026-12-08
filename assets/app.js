@@ -198,6 +198,42 @@ if(gal){
 /* сеансы 30 / 50 / 100 минут: тело или лицо, выбор массажа и запись в WhatsApp с готовым текстом */
 const waText=(href,txt)=>href.startsWith('https://wa.me/')?href.split('?')[0]+'?text='+encodeURIComponent(txt):href;
 const cardApi={},VISIT={v:'first'};
+/* DIKIDI: какая услуга открывается и нужен ли комментарий с пожеланиями */
+const DK=(()=>{try{return JSON.parse($('#cvdata').textContent).dk}catch(_){return null}})();
+const FACE=id=>id.startsWith('face');
+const dkResolve=(card,ids)=>{
+  if(!DK)return null;
+  const S=DK.s,mins=card.dataset.mins,first=!!card.dataset.first&&VISIT.v==='first';
+  let id=null,note=ids.length>0;
+  if(mins==='100'){id=S[ids.some(FACE)?'100:mix':'100:body']}
+  else if(mins==='50'){
+    const g=ids.length&&FACE(ids[0])?'face':'body';
+    if(first){id=S['50f:'+g]||S['50f:body']}
+    else if(ids.length){id=S['50:'+ids[0]];note=ids.length>1||!id;if(!id)id=S['50:any_'+g]||null}
+    else id=S['50:any_body']||null;
+  }else{
+    if(ids.length){id=S['30:'+ids[0]];note=ids.length>1||!id;if(!id)id=S['30:neck']||S['30:back']||null}
+  }
+  const url=id?`https://dikidi.net/${DK.company}?p=2.pi-ssm-sd&s=${id}`:`https://dikidi.net/${DK.company}?p=1.pi-ssm`;
+  return {url,note};
+};
+let dkm=null;
+const dkModal=(url,text)=>{
+  if(!dkm){
+    dkm=document.createElement('div');dkm.className='qmodal dkm';dkm.hidden=true;dkm.setAttribute('role','dialog');dkm.setAttribute('aria-modal','true');
+    dkm.innerHTML='<div class="qm-in"><button type="button" class="qm-x" aria-label="Закрыть"></button><p class="k">Запись онлайн</p><h3 class="dk-h">Ваш выбор скопирован</h3><p class="dk-t"></p><div class="dk-box"></div><a class="btn lamp dk-go" target="_blank" rel="noopener">Перейти к выбору времени</a><p class="dk-small">Окно записи откроется в новой вкладке.</p></div>';
+    document.body.appendChild(dkm);
+    const close=()=>{dkm.hidden=true;html.classList.remove('modal')};
+    dkm.querySelector('.qm-x').addEventListener('click',close);
+    dkm.addEventListener('click',e=>{if(e.target===dkm)close()});
+    dkm.querySelector('.dk-go').addEventListener('click',()=>setTimeout(close,300));
+    addEventListener('keydown',e=>{if(e.key==='Escape'&&!dkm.hidden)close()});
+  }
+  dkm.querySelector('.dk-t').textContent='На последнем шаге записи вставьте этот текст в поле «Комментарий». Так мастер заранее узнает, какой массаж вы хотите.';
+  dkm.querySelector('.dk-box').textContent=text;
+  dkm.querySelector('.dk-go').href=url;
+  dkm.hidden=false;html.classList.add('modal');
+};
 $$('.sess').forEach(card=>{
   const btn=card.querySelector('.pick-btn'),label=btn.querySelector('span'),chips=[...card.querySelectorAll('.chip')],go=card.querySelector('.s-go'),hint=card.querySelector('.s-hint');
   const tabs=[...card.querySelectorAll('.seg button')],groups=[...card.querySelectorAll('.chips')];
@@ -208,8 +244,23 @@ $$('.sess').forEach(card=>{
     label.textContent=s.length?s.join(' + '):'Выберите массаж';btn.classList.toggle('on',s.length>0);
     const fv=card.dataset.first&&VISIT.v==='first'?', первый визит':'';
     go.href=waText(go.href,`Здравствуйте! Хочу записаться в филиал ${branch}: ${dur}${s.length?', '+s.join(', '):''} (${card.dataset.price}${fv}).`);
+    if(card._sync)card._sync();
   };
   card._render=render;
+  const onl=card.querySelector('.s-online');
+  const pickedIds=()=>on().map(c=>c.dataset.id);
+  const syncOnline=()=>{if(!onl)return;const r=dkResolve(card,pickedIds());if(r)onl.href=r.url};
+  card._online=()=>{
+    const r=dkResolve(card,pickedIds());if(!r)return;
+    const names=on().map(c=>c.textContent);
+    if(!r.note){window.open(r.url,'_blank','noopener');return}
+    const fv=card.dataset.first&&VISIT.v==='first'?', первый визит':'';
+    const txt=`Пожелания: ${names.join(' + ')} (${card.dataset.dur}${fv})`;
+    try{navigator.clipboard.writeText(txt).catch(()=>{})}catch(_){}
+    dkModal(r.url,txt);
+  };
+  card._sync=syncOnline;syncOnline();
+  if(onl)onl.addEventListener('click',e=>{const r=dkResolve(card,pickedIds());if(r&&r.note){e.preventDefault();card._online()}});
   const tab=g=>{
     if(!tabs.length)return;
     tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.g===g)));
@@ -228,12 +279,12 @@ $$('.sess').forEach(card=>{
     if(!was&&on().length>=max){hint.textContent=`В этот сеанс помещается до ${max} техник: снимите одну, чтобы выбрать другую.`;c.classList.remove('no');void c.offsetWidth;c.classList.add('no');return}
     hint.textContent=base;c.setAttribute('aria-pressed',String(!was));render();
   }));
-  cardApi[mins]=ids=>{
+  cardApi[mins]=(ids,quiet)=>{
     chips.forEach(c=>c.setAttribute('aria-pressed','false'));
     const first=chips.find(c=>c.dataset.id===ids[0]);
     if(first&&tabs.length)tab(first.closest('.chips').dataset.g);
     ids.forEach(id=>{const c=chips.find(x=>x.dataset.id===id);if(c)c.setAttribute('aria-pressed','true')});
-    render();open(true);
+    render();if(quiet)return;open(true);
     card.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
     card.classList.remove('flash');void card.offsetWidth;card.classList.add('flash');
   };
@@ -320,7 +371,8 @@ $$('.quiz').forEach(qz=>{
     if(modal&&card){
       const go=card.querySelector('.s-go');
       const href=waText(go.getAttribute('href'),`Здравствуйте! Хочу записаться в филиал ${card.dataset.branch}: ${mins} минут, ${names.join(', ')} (${card.dataset.price}). Массаж подобран по тесту на сайте.`);
-      actions=`<div class="q-acts"><a class="btn lamp" href="${esc(href)}" data-goal="quiz_book">Записаться по итогам теста</a><button type="button" class="btn line q-self" data-goal="quiz_self">Выбрать самостоятельно</button></div>`;
+      const onl=card.querySelector('.s-online');
+      actions=`<div class="q-acts">${onl?'<button type="button" class="btn lamp q-online" data-goal="quiz_dikidi">Записаться онлайн по итогам теста</button>':''}<a class="btn ${onl?'line':'lamp'}" href="${esc(href)}" data-goal="quiz_book">${onl?'Записаться через администратора':'Записаться по итогам теста'}</a><button type="button" class="btn line q-self" data-goal="quiz_self">Выбрать самостоятельно</button></div>`;
     }else if(slug&&cardApi[mins]){
       actions=`<button type="button" class="btn lamp q-use">Выбрать в записи</button>`;
     }else{
@@ -332,6 +384,7 @@ $$('.quiz').forEach(qz=>{
     const u=res.querySelector('.q-use');if(u)u.addEventListener('click',()=>cardApi[mins](pick));
     res.querySelectorAll('a[data-slug]').forEach(a=>a.addEventListener('click',()=>{try{sessionStorage.setItem('cv_pick',JSON.stringify({mins,ids:pick}))}catch(_){}}));
     res.querySelector('.q-again').addEventListener('click',()=>{step=0;ans=[];show(run);ask()});
+    const qo=res.querySelector('.q-online');if(qo)qo.addEventListener('click',()=>{const c=$(`.sess[data-mins="${mins}"]`);cardApi[mins](pick,true);closeQuiz();c._online()});
     const sf=res.querySelector('.q-self');if(sf)sf.addEventListener('click',()=>{closeQuiz();const t=$('#sess');if(t)t.scrollIntoView({behavior:reduce?'auto':'smooth'})});
     if(modal){const box=qz.closest('.qm-in');if(box)box.scrollTop=0}else qz.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
   };
