@@ -116,7 +116,7 @@ document.addEventListener('click',e=>{
 
 /* шапка темнеет после первого экрана */
 const top=$('.top'),first=$('.hero,.bhero');
-if(top){const f=()=>top.classList.toggle('solid',!first||scrollY>first.offsetHeight-80);addEventListener('scroll',f,{passive:true});f()}
+if(top){const f=()=>top.classList.toggle('solid',!first||scrollY>40);addEventListener('scroll',f,{passive:true});f()}
 
 /* фото откликается на касание: мягкая волна, как по маслу */
 const VS='attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
