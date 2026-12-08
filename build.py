@@ -438,7 +438,7 @@ def branch(b):
       <ul class="facts">{''.join(facts)}</ul>
       <div class="row">
         <a class="btn lamp" href="{e(book)}" data-goal="book">Записаться онлайн</a>
-        <a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a>
+        <a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a>
         <a class="btn line" href="{e(S['whatsapp'])}" data-goal="write">Написать</a>
         <a class="btn line" href="{e(maps_link(b))}" data-goal="route">Маршрут</a>
       </div>
@@ -677,7 +677,7 @@ def branch_menu(b):
       <button type="button" class="q-open" data-goal="quiz_open"><span>Не знаете, что выбрать?</span><b>Пройдите тест</b><i aria-hidden="true"></i></button>
       <div class="row">
         <a class="btn lamp" href="#sess" data-goal="to_sess">Выбрать массаж</a>
-        <a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a>
+        <a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a>
         <a class="btn line" href="{e(S['whatsapp'])}" data-goal="write">Написать</a>
         <a class="btn line" href="{e(maps_link(b))}" data-goal="route">Маршрут</a>
       </div>
