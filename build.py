@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "15"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "16"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -74,6 +74,7 @@ def header(pre, current=None, cta_href=None, cta_goal="book_header", cta_text="�
     links = "".join(
         f'<a href="{pre}{b["slug"]}/"{" aria-current=page" if b["slug"] == current else ""}>{e(b["name"])}</a>' for b in B
     )
+    links += f'<a href="{pre}massazh/"{" aria-current=page" if current == "massazh" else ""}>Виды массажа</a>'
     cta = cta_href or f"{pre}#places"
     return f"""<header class="top">
   <a class="logo" href="{pre}">ЧУВСТВУЙ</a>
@@ -88,7 +89,7 @@ def footer(pre):
     return f"""<footer class="band dark">
   <div class="wrap">
     <div><a class="flogo" href="{pre}">ЧУВСТВУЙ</a><p>Центры массажа в Реутове, Люберцах и Москве</p></div>
-    <div><p>Филиалы</p><ul>{br}</ul></div>
+    <div><p>Филиалы</p><ul>{br}<li><a href="{pre}massazh/">Виды массажа</a></li></ul></div>
     <div><p>Администратор</p><ul>
       <li><a href="tel:{S['phone']}" data-goal="call">{S['phone_text']}</a></li>
       <li><a href="{e(S['whatsapp'])}" data-goal="whatsapp">WhatsApp</a></li>{tg}
@@ -293,21 +294,60 @@ def gallery(b, pre):
     return slides, dots, len(shots)
 
 
-def session_card(b, mins, price, note, best=False):
+TECH = {t["id"]: t for t in D["techniques"]}
+
+
+def chips_html(ids):
+    return "".join(f'<button type="button" class="chip" aria-pressed="false" data-id="{x}">{e(TECH[x]["name"])}</button>' for x in ids)
+
+
+def session_card(b, mins, price, note, best=False, pre="../"):
     m = D["menu"][mins]
-    chips = "".join(f'<button type="button" class="chip" aria-pressed="false">{e(x)}</button>' for x in m["items"])
     sid = f"s{mins}"
+    if m["mix"]:
+        groups = (f'<p class="g-l">Тело</p><div class="chips" data-g="body">{chips_html(m["body"])}</div>'
+                  f'<p class="g-l">Лицо</p><div class="chips" data-g="face">{chips_html(m["face"])}</div>')
+        hint = f"До {m['max']} техник, можно совместить тело и лицо."
+    else:
+        groups = (f'<div class="seg" role="tablist"><button type="button" role="tab" aria-selected="true" data-g="body">Тело</button>'
+                  f'<button type="button" role="tab" aria-selected="false" data-g="face">Лицо</button></div>'
+                  f'<div class="chips" data-g="body">{chips_html(m["body"])}</div><div class="chips" data-g="face" hidden>{chips_html(m["face"])}</div>')
+        hint = f"До {m['max']} техник тела или до {m['max']} техник лица. Тело и лицо в одном сеансе не совмещаются."
     extra = ' best' if best else ''
-    return f"""<div class="sess{extra}" data-branch="{e(b['name'])}" data-dur="{mins} минут" data-price="{rub(price)}" data-max="{m['max']}">
+    return f"""<div class="sess{extra}" data-mins="{mins}" data-branch="{e(b['name'])}" data-dur="{mins} минут" data-price="{rub(price)}" data-max="{m['max']}" data-mix="{1 if m['mix'] else 0}">
         <div class="s-head"><b>{mins} минут</b><span class="s-p">{rub(price)}</span></div>
         <p class="s-note">{e(note)}</p>
         <button type="button" class="pick-btn" aria-expanded="false" aria-controls="{sid}"><span>Выберите массаж</span><i aria-hidden="true"></i></button>
         <div class="s-body" id="{sid}"><div>
-          <div class="chips">{chips}</div>
-          <p class="s-hint">Можно совместить до {m['max']} видов. Окончательно решите с мастером на месте.</p>
+          {groups}
+          <p class="s-hint">{e(hint)}</p>
+          <a class="more" href="{pre}massazh/">Подробнее о каждом массаже</a>
         </div></div>
         <a class="btn lamp s-go" href="{e(book_link(b))}" data-goal="book_{mins}">Записаться на {mins} минут</a>
       </div>"""
+
+
+def quiz_data():
+    t = {x["id"]: {"n": x["name"], "s": x["short"], "g": x["group"]} for x in D["techniques"]}
+    menu = {k: {"max": v["max"], "mix": v["mix"], "ids": v["body"] + v["face"]} for k, v in D["menu"].items()}
+    br = [{"slug": b["slug"], "name": b["name"], "menu": bool(b.get("menu"))} for b in B]
+    return '<script type="application/json" id="cvdata">' + json.dumps({"t": t, "menu": menu, "br": br}, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+
+
+def quiz_block(slug="", dark=False):
+    cls = "band quizband dark" if dark else "band quizband"
+    return f"""<section class="{cls}" id="test">
+    <div class="wrap quiz" data-branch="{slug}">
+      <div class="q-intro">
+        <p class="k">Тест, 4 вопроса</p>
+        <h2 class="h">Какой массаж нужен именно вам</h2>
+        <p class="lead">Ответьте на четыре коротких вопроса, и мы подскажем технику и длительность сеанса.</p>
+        <button type="button" class="btn lamp q-start">Пройти тест</button>
+      </div>
+      <div class="q-run" hidden></div>
+      <div class="q-res" hidden></div>
+    </div>
+  </section>"""
 
 
 def branch_menu(b):
@@ -370,6 +410,8 @@ def branch_menu(b):
     </div>
   </section>
 
+  {quiz_block(b['slug'])}
+
   {cert_block(pre)}
 
   <section class="band" style="padding-top:clamp(40px,6vw,72px)">
@@ -380,7 +422,109 @@ def branch_menu(b):
   </section>
 </main>
 <div class="dock"><a class="btn lamp" href="#sess" data-goal="book_dock">Записаться</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
-""" + footer(pre)
+""" + quiz_data() + footer(pre)
+
+
+def massage_page():
+    pre = "../"
+    menu = D["menu"]
+
+    def durs(t):
+        return [k for k, v in menu.items() if t["id"] in v["body"] + v["face"]]
+
+    def pair_html(t):
+        out = []
+        for pid in t["pairs"]:
+            p = TECH[pid]
+            only100 = p["group"] != t["group"]
+            out.append(f'<a href="#{pid}">{e(p["name"])}</a>' + (' <small>в сеансе 100 минут</small>' if only100 else ''))
+        return "".join(f"<li>{x}</li>" for x in out)
+
+    def art(t):
+        d = durs(t)
+        return f"""<article class="tech" id="{t['id']}">
+        <div class="ph">{pic(t['img'], t['name'], "(max-width:900px) 100vw, 40vw", pre=pre)}</div>
+        <div class="tx">
+          <h3>{e(t['name'])}</h3>
+          <p class="t-short">{e(t['short'])}</p>
+          <p>{e(t['long'])}</p>
+          <dl>
+            <dt>Кому подойдёт</dt><dd>{e(t['for'])}</dd>
+            <dt>Ощущения</dt><dd>{e(t['feel'])}</dd>
+            <dt>Длительность</dt><dd>{', '.join(x + ' минут' for x in d)}</dd>
+          </dl>
+          <p class="pairs-l">Хорошо сочетается с</p>
+          <ul class="pairs">{pair_html(t)}</ul>
+        </div>
+      </article>"""
+
+    body = [t for t in D["techniques"] if t["group"] == "body"]
+    face = [t for t in D["techniques"] if t["group"] == "face"]
+    nav = "".join(f'<a href="#{t["id"]}">{e(t["name"])}</a>' for t in D["techniques"])
+    combos = [("Антицеллюлитный", "Медовый", "для подтянутой кожи бёдер и ягодиц"),
+              ("Лимфодренажный", "Антицеллюлитный", "меньше отёков и более гладкая кожа"),
+              ("Спортивный", "Массаж спины и шеи", "когда забиты спина и плечи"),
+              ("Нейрорелаксация", "Массаж головы", "полностью выключиться и отдохнуть"),
+              ("Массаж лица классический", "Массаж лица лимфодренажный", "свежее лицо и чёткий овал")]
+    combo_html = "".join(f"<li><b>{e(a)} + {e(c)}</b><span>{e(w)}</span></li>" for a, c, w in combos)
+    branches = "".join(f'<a class="place" href="{pre}{b["slug"]}/"><div class="ph">{pic(b["cover"], "Центр массажа «Чувствуй», " + b["name"], "(max-width:900px) 100vw, 33vw", pre=pre)}</div>'
+                       f'<div class="tx"><h3>{e(b["name"])}</h3><span class="addr">{e(b["address"])}</span><span class="go">Цены и запись</span></div></a>' for b in B)
+    title = "Виды массажа: описание техник и как их совмещать | Чувствуй"
+    desc = "Спортивный, лимфодренажный, антицеллюлитный, медовый, нейрорелаксация, массаж лица. Кому подходит каждая техника, ощущения и удачные сочетания. Тест: какой массаж нужен вам."
+    return head(title, desc, "/massazh/", pre) + '<body class="mpage">\n' + loader(pre) + header(pre, "massazh", "#branches", "book_header") + f"""<main>
+  <section class="mhero">
+    <div class="wrap">
+      <a class="crumb" href="{pre}">← Все филиалы</a>
+      <h1>Виды массажа</h1>
+      <p class="lead">Чем отличаются техники, кому какая подходит и как их совмещать в одном сеансе.</p>
+      <div class="row"><a class="btn lamp" href="#test">Пройти тест: какой массаж нужен вам</a></div>
+      <nav class="mnav" aria-label="Техники">{nav}</nav>
+    </div>
+  </section>
+
+  <section class="band" id="rules">
+    <div class="wrap">
+      <p class="k">Как совмещать</p>
+      <h2 class="h">Правила сеанса</h2>
+      <div class="rules">
+        <div><b>30 и 50 минут</b><p>Выберите массаж тела или массаж лица, до двух техник. Тело и лицо в одном таком сеансе не совмещаются.</p></div>
+        <div><b>100 минут</b><p>До трёх техник, можно совместить тело и лицо. Например, спортивный, массаж головы и массаж лица.</p></div>
+        <div><b>Цена не меняется</b><p>Цена зависит только от длительности. Окончательно технику можно выбрать вместе с мастером.</p></div>
+      </div>
+      <h3 class="sub">Удачные сочетания</h3>
+      <ul class="combos">{combo_html}</ul>
+    </div>
+  </section>
+
+  <section class="band" style="padding-top:0">
+    <div class="wrap">
+      <h2 class="h">Массаж тела</h2>
+      <div class="techs">{''.join(art(t) for t in body)}</div>
+      <h2 class="h" style="margin-top:clamp(48px,7vw,88px)">Массаж лица</h2>
+      <div class="techs">{''.join(art(t) for t in face)}</div>
+      <div class="spa-note"><b>SPA для лица Baby face</b><p>Отдельная процедура ухода за лицом на 1,5 часа. Записаться можно в любом филиале.</p></div>
+    </div>
+  </section>
+
+  <section class="band contra">
+    <div class="wrap">
+      <p class="k">Важно знать</p>
+      <h2 class="h">Когда массаж лучше перенести</h2>
+      <p class="lead">Массаж не проводят при повышенной температуре, острых воспалениях и заболеваниях кожи в зоне массажа. При беременности, варикозе и хронических заболеваниях посоветуйтесь с врачом и предупредите администратора при записи.</p>
+    </div>
+  </section>
+
+  {quiz_block("", dark=True)}
+
+  <section class="band places" id="branches">
+    <div class="wrap">
+      <p class="k">Запись</p>
+      <h2 class="h">Выберите филиал</h2>
+      <div class="grid">{branches}</div>
+    </div>
+  </section>
+</main>
+""" + quiz_data() + footer(pre)
 
 
 def write(rel, text):
@@ -392,8 +536,9 @@ def write(rel, text):
 write("index.html", home())
 for b in B:
     write(f"{b['slug']}/index.html", branch_menu(b) if b.get("menu") else branch(b))
-urls = ["/"] + [f"/{b['slug']}/" for b in B]
+write("massazh/index.html", massage_page())
+urls = ["/"] + [f"/{b['slug']}/" for b in B] + ["/massazh/"]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + "".join(f"  <url><loc>{S['domain']}{u}</loc></url>\n" for u in urls) + "</urlset>\n")
 write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {S['domain']}/sitemap.xml\n")
-print("Готово:", ", ".join(["index.html"] + [f"{b['slug']}/index.html" for b in B]))
+print("Готово:", ", ".join(["index.html"] + [f"{b['slug']}/index.html" for b in B] + ["massazh/index.html"]))

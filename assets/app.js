@@ -195,30 +195,120 @@ if(gal){
   addEventListener('pointerup',e=>{if(!down)return;const dx=e.clientX-down.x;const i=Math.round(down.l/sl.clientWidth)+(dx<-40?1:dx>40?-1:0);down=null;sl.style.scrollSnapType='';go(i)});
 }
 
-/* сеансы 30 / 50 / 100 минут: выбор массажа и запись в WhatsApp с готовым текстом */
+/* сеансы 30 / 50 / 100 минут: тело или лицо, выбор массажа и запись в WhatsApp с готовым текстом */
 const waText=(href,txt)=>href.startsWith('https://wa.me/')?href.split('?')[0]+'?text='+encodeURIComponent(txt):href;
+const cardApi={};
 $$('.sess').forEach(card=>{
   const btn=card.querySelector('.pick-btn'),label=btn.querySelector('span'),chips=[...card.querySelectorAll('.chip')],go=card.querySelector('.s-go'),hint=card.querySelector('.s-hint');
-  const max=+card.dataset.max,base=hint.textContent,{branch,dur,price}=card.dataset;
-  const on=()=>chips.filter(c=>c.getAttribute('aria-pressed')==='true').map(c=>c.textContent);
+  const tabs=[...card.querySelectorAll('.seg button')],groups=[...card.querySelectorAll('.chips')];
+  const max=+card.dataset.max,base=hint.textContent,{branch,dur,price,mins}=card.dataset;
+  const on=()=>chips.filter(c=>c.getAttribute('aria-pressed')==='true');
   const render=()=>{
-    const s=on();
+    const s=on().map(c=>c.textContent);
     label.textContent=s.length?s.join(' + '):'Выберите массаж';btn.classList.toggle('on',s.length>0);
     go.href=waText(go.href,`Здравствуйте! Хочу записаться в филиал ${branch}: ${dur}${s.length?', '+s.join(', '):''} (${price}).`);
   };
-  btn.addEventListener('click',()=>{
-    const open=!card.classList.contains('open');
+  const tab=g=>{
+    if(!tabs.length)return;
+    tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.g===g)));
+    groups.forEach(x=>x.hidden=x.dataset.g!==g);
+    chips.forEach(c=>{if(c.closest('.chips').dataset.g!==g)c.setAttribute('aria-pressed','false')});
+    hint.textContent=base;render();
+  };
+  tabs.forEach(t=>t.addEventListener('click',()=>tab(t.dataset.g)));
+  const open=v=>{
     $$('.sess.open').forEach(o=>{if(o!==card){o.classList.remove('open');o.querySelector('.pick-btn').setAttribute('aria-expanded','false')}});
-    card.classList.toggle('open',open);btn.setAttribute('aria-expanded',String(open));
-  });
+    card.classList.toggle('open',v);btn.setAttribute('aria-expanded',String(v));
+  };
+  btn.addEventListener('click',()=>open(!card.classList.contains('open')));
   chips.forEach(c=>c.addEventListener('click',()=>{
     const was=c.getAttribute('aria-pressed')==='true';
-    if(!was&&on().length>=max){hint.textContent=`В этот сеанс помещается до ${max} видов: снимите один, чтобы выбрать другой.`;c.classList.remove('no');void c.offsetWidth;c.classList.add('no');return}
+    if(!was&&on().length>=max){hint.textContent=`В этот сеанс помещается до ${max} техник: снимите одну, чтобы выбрать другую.`;c.classList.remove('no');void c.offsetWidth;c.classList.add('no');return}
     hint.textContent=base;c.setAttribute('aria-pressed',String(!was));render();
   }));
+  cardApi[mins]=ids=>{
+    chips.forEach(c=>c.setAttribute('aria-pressed','false'));
+    const first=chips.find(c=>c.dataset.id===ids[0]);
+    if(first&&tabs.length)tab(first.closest('.chips').dataset.g);
+    ids.forEach(id=>{const c=chips.find(x=>x.dataset.id===id);if(c)c.setAttribute('aria-pressed','true')});
+    render();open(true);
+    card.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
+    card.classList.remove('flash');void card.offsetWidth;card.classList.add('flash');
+  };
   render();
 });
 $$('.spa [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Здравствуйте! Хочу записаться в филиал ${b?b.dataset.branch:''}: ${a.dataset.text}.`)});
+/* выбор пришёл из теста на другой странице */
+try{const p=JSON.parse(sessionStorage.getItem('cv_pick')||'null');if(p&&cardApi[p.mins]){sessionStorage.removeItem('cv_pick');setTimeout(()=>cardApi[p.mins](p.ids),html.classList.contains('ready')?300:1200)}}catch(_){}
+
+/* тест: какой массаж нужен именно вам */
+const CV=(()=>{try{return JSON.parse($('#cvdata').textContent)}catch(_){return null}})();
+$$('.quiz').forEach(qz=>{
+  if(!CV)return;
+  const Q=[
+    {q:'Чего хочется больше всего?',a:[
+      ['Расслабиться и снять стресс',{relax:3,head:2,general:1}],
+      ['Убрать боль и зажатость в мышцах',{sport:3,back_neck:3,back:1}],
+      ['Чтобы ушли отёки и тяжесть',{lymph:3,face_lymph:1}],
+      ['Подтянуть фигуру и кожу',{anti:3,honey:2,lymph:1}],
+      ['Свежее, отдохнувшее лицо',{face_classic:3,face_lymph:3}]]},
+    {q:'Где чаще всего чувствуете напряжение?',a:[
+      ['Шея и плечи',{back_neck:3,neck:3,head:1}],
+      ['Спина',{back_neck:2,back:3,sport:1}],
+      ['Ноги',{lymph:2,anti:1,sport:1}],
+      ['Устаёт всё тело',{general:3,relax:1}],
+      ['Лицо: отёки по утрам, усталый вид',{face_lymph:2,face_classic:2}]]},
+    {q:'Какое давление вам нравится?',a:[
+      ['Мягкое, почти невесомое',{relax:2,lymph:1,face_lymph:1,head:1}],
+      ['Среднее',{general:2,back_neck:1,face_classic:1,back:1}],
+      ['Сильное, чтобы чувствовать каждую мышцу',{sport:3,anti:1,honey:1}]]},
+    {q:'Сколько времени готовы себе подарить?',a:[
+      ['30 минут, быстро и по делу','30'],
+      ['50 минут, классический сеанс','50'],
+      ['100 минут, полный отдых','100']]}
+  ];
+  const run=qz.querySelector('.q-run'),res=qz.querySelector('.q-res'),intro=qz.querySelector('.q-intro'),slug=qz.dataset.branch;
+  let step=0,ans=[];
+  const show=el=>[intro,run,res].forEach(x=>x.hidden=x!==el);
+  const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const ask=()=>{
+    const q=Q[step];
+    run.innerHTML=`<div class="q-top"><span>Вопрос ${step+1} из ${Q.length}</span>${step?'<button type="button" class="q-back">Назад</button>':''}</div><div class="q-bar"><i style="width:${(step/Q.length)*100}%"></i></div><h3>${esc(q.q)}</h3><div class="q-opts">${q.a.map((a,i)=>`<button type="button" data-i="${i}">${esc(a[0])}</button>`).join('')}</div>`;
+    requestAnimationFrame(()=>{const b=run.querySelector('.q-bar i');if(b)b.style.width=((step+.4)/Q.length*100)+'%'});
+    run.querySelectorAll('.q-opts button').forEach(b=>b.addEventListener('click',()=>{ans[step]=+b.dataset.i;step++;step<Q.length?ask():result()}));
+    const bk=run.querySelector('.q-back');if(bk)bk.addEventListener('click',()=>{step--;ask()});
+  };
+  const result=()=>{
+    const sc={};
+    for(let i=0;i<3;i++)Object.entries(Q[i].a[ans[i]][1]).forEach(([k,v])=>sc[k]=(sc[k]||0)+v);
+    const mins=Q[3].a[ans[3]][1],m=CV.menu[mins];
+    const ok=Object.keys(sc).filter(k=>m.ids.includes(k)).sort((a,b)=>sc[b]-sc[a]);
+    if(!ok.length)ok.push(mins==='30'?'back_neck':'general');
+    const top=ok[0],pick=[top];
+    for(const k of ok.slice(1)){
+      if(pick.length>=(mins==='100'?3:2))break;
+      if(!m.mix&&CV.t[k].g!==CV.t[top].g)continue;
+      if(sc[k]>=sc[top]*.6)pick.push(k);
+    }
+    if(mins==='100'&&pick.length<2){const extra=CV.t[top].g==='face'?'head':'face_classic';if(m.ids.includes(extra))pick.push(extra)}
+    const names=pick.map(k=>CV.t[k].n);
+    const brs=CV.br;
+    let actions;
+    if(slug&&cardApi[mins]){
+      actions=`<button type="button" class="btn lamp q-use">Выбрать в записи</button>`;
+    }else{
+      const link=sl=>{const a=$(`.top nav a[href*="${sl}/"]`);return a?a.getAttribute('href'):`../${sl}/`};
+      actions=brs.map(b=>`<a class="btn ${b.menu?'lamp':'line'}" href="${esc(link(b.slug))}" data-slug="${b.slug}">${esc(b.name)}</a>`).join('');
+    }
+    res.innerHTML=`<p class="k">Вам подойдёт</p><h3>${esc(names.join(' + '))}</h3><p class="q-dur">${mins} минут</p><ul class="q-why">${pick.map(k=>`<li><b>${esc(CV.t[k].n)}</b><span>${esc(CV.t[k].s)}</span></li>`).join('')}</ul>${slug?'':'<p class="q-top" style="margin:0 0 10px">Выберите филиал, и мы подставим этот массаж в запись:</p>'}<div class="row">${actions}<button type="button" class="btn line q-again">Пройти заново</button></div>`;
+    show(res);
+    const u=res.querySelector('.q-use');if(u)u.addEventListener('click',()=>cardApi[mins](pick));
+    res.querySelectorAll('a[data-slug]').forEach(a=>a.addEventListener('click',()=>{try{sessionStorage.setItem('cv_pick',JSON.stringify({mins,ids:pick}))}catch(_){}}));
+    res.querySelector('.q-again').addEventListener('click',()=>{step=0;ans=[];show(run);ask()});
+    qz.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+  };
+  qz.querySelector('.q-start').addEventListener('click',()=>{show(run);ask()});
+});
 
 /* сеанс 100 минут: собираем из техник, цена не меняется */
 const cards=$$('.tcard'),mix=$('#mix');

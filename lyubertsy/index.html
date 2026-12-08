@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Onest:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/style.css?v=15">
+<link rel="stylesheet" href="../assets/style.css?v=16">
 <script>(function(d){d.className+=" js";var k=0;try{var n=performance.getEntriesByType("navigation")[0];k=sessionStorage.getItem("cv_nav")&&!(n&&n.type==="reload")||(n&&n.type==="back_forward");sessionStorage.removeItem("cv_nav")}catch(_){}if(!k)d.className+=" loading"})(document.documentElement)</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "HealthAndBeautyBusiness", "name": "Центр массажа «Чувствуй» — Люберцы", "url": "https://chuvstvuy.com/lyubertsy/", "telephone": "+79955015872", "priceRange": "1 900 ₽ – 5 500 ₽", "image": "https://chuvstvuy.com/img/lyub-3-1600.jpg", "address": {"@type": "PostalAddress", "streetAddress": "Весенняя ул., 10", "addressLocality": "Люберцы", "addressCountry": "RU"}, "openingHours": "Mo-Su 10:00-22:00"}</script>
 
@@ -29,7 +29,7 @@
 </div>
 <header class="top">
   <a class="logo" href="../">ЧУВСТВУЙ</a>
-  <nav aria-label="Филиалы"><a href="../reutov/">Реутов</a><a href="../lyubertsy/" aria-current=page>Люберцы</a><a href="../nekrasovka/">Некрасовка</a><a class="btn lamp" href="#sess" data-goal="book_header">Записаться</a></nav>
+  <nav aria-label="Филиалы"><a href="../reutov/">Реутов</a><a href="../lyubertsy/" aria-current=page>Люберцы</a><a href="../nekrasovka/">Некрасовка</a><a href="../massazh/">Виды массажа</a><a class="btn lamp" href="#sess" data-goal="book_header">Записаться</a></nav>
 </header>
 <main>
   <section class="bhero gal" aria-label="Как у нас внутри">
@@ -53,35 +53,51 @@
     <div class="wrap">
       <p class="k">Запись</p>
       <h2 class="h">Выберите время и массаж</h2>
-      <div class="sessions"><div class="sess" data-branch="Люберцы" data-dur="30 минут" data-price="1 900 ₽" data-max="2">
+      <div class="sessions"><div class="sess" data-mins="30" data-branch="Люберцы" data-dur="30 минут" data-price="1 900 ₽" data-max="2" data-mix="0">
         <div class="s-head"><b>30 минут</b><span class="s-p">1 900 ₽</span></div>
         <p class="s-note">Массаж на выбор</p>
         <button type="button" class="pick-btn" aria-expanded="false" aria-controls="s30"><span>Выберите массаж</span><i aria-hidden="true"></i></button>
         <div class="s-body" id="s30"><div>
-          <div class="chips"><button type="button" class="chip" aria-pressed="false">Массаж спины</button><button type="button" class="chip" aria-pressed="false">Массаж шеи</button><button type="button" class="chip" aria-pressed="false">Массаж спины и шеи</button><button type="button" class="chip" aria-pressed="false">Массаж головы</button><button type="button" class="chip" aria-pressed="false">Массаж рук</button><button type="button" class="chip" aria-pressed="false">Массаж лица</button></div>
-          <p class="s-hint">Можно совместить до 2 видов. Окончательно решите с мастером на месте.</p>
+          <div class="seg" role="tablist"><button type="button" role="tab" aria-selected="true" data-g="body">Тело</button><button type="button" role="tab" aria-selected="false" data-g="face">Лицо</button></div><div class="chips" data-g="body"><button type="button" class="chip" aria-pressed="false" data-id="back_neck">Массаж спины и шеи</button><button type="button" class="chip" aria-pressed="false" data-id="back">Массаж спины</button><button type="button" class="chip" aria-pressed="false" data-id="neck">Массаж шеи</button><button type="button" class="chip" aria-pressed="false" data-id="head">Массаж головы</button><button type="button" class="chip" aria-pressed="false" data-id="hands">Массаж рук</button></div><div class="chips" data-g="face" hidden><button type="button" class="chip" aria-pressed="false" data-id="face_classic">Массаж лица классический</button><button type="button" class="chip" aria-pressed="false" data-id="face_lymph">Массаж лица лимфодренажный</button></div>
+          <p class="s-hint">До 2 техник тела или до 2 техник лица. Тело и лицо в одном сеансе не совмещаются.</p>
+          <a class="more" href="../massazh/">Подробнее о каждом массаже</a>
         </div></div>
         <a class="btn lamp s-go" href="https://wa.me/79955015872" data-goal="book_30">Записаться на 30 минут</a>
-      </div><div class="sess" data-branch="Люберцы" data-dur="50 минут" data-price="2 900 ₽" data-max="2">
+      </div><div class="sess" data-mins="50" data-branch="Люберцы" data-dur="50 минут" data-price="2 900 ₽" data-max="2" data-mix="0">
         <div class="s-head"><b>50 минут</b><span class="s-p">2 900 ₽</span></div>
         <p class="s-note">Любой массаж</p>
         <button type="button" class="pick-btn" aria-expanded="false" aria-controls="s50"><span>Выберите массаж</span><i aria-hidden="true"></i></button>
         <div class="s-body" id="s50"><div>
-          <div class="chips"><button type="button" class="chip" aria-pressed="false">Общий оздоравливающий</button><button type="button" class="chip" aria-pressed="false">Спортивный</button><button type="button" class="chip" aria-pressed="false">Нейрорелаксация</button><button type="button" class="chip" aria-pressed="false">Лимфодренажный</button><button type="button" class="chip" aria-pressed="false">Антицеллюлитный</button><button type="button" class="chip" aria-pressed="false">Медовый</button><button type="button" class="chip" aria-pressed="false">Массаж лица классический</button><button type="button" class="chip" aria-pressed="false">Массаж лица лимфодренажный</button><button type="button" class="chip" aria-pressed="false">Массаж спины и шеи</button><button type="button" class="chip" aria-pressed="false">Массаж головы</button><button type="button" class="chip" aria-pressed="false">Массаж рук</button></div>
-          <p class="s-hint">Можно совместить до 2 видов. Окончательно решите с мастером на месте.</p>
+          <div class="seg" role="tablist"><button type="button" role="tab" aria-selected="true" data-g="body">Тело</button><button type="button" role="tab" aria-selected="false" data-g="face">Лицо</button></div><div class="chips" data-g="body"><button type="button" class="chip" aria-pressed="false" data-id="general">Общий оздоравливающий</button><button type="button" class="chip" aria-pressed="false" data-id="sport">Спортивный</button><button type="button" class="chip" aria-pressed="false" data-id="relax">Нейрорелаксация</button><button type="button" class="chip" aria-pressed="false" data-id="lymph">Лимфодренажный</button><button type="button" class="chip" aria-pressed="false" data-id="anti">Антицеллюлитный</button><button type="button" class="chip" aria-pressed="false" data-id="honey">Медовый</button><button type="button" class="chip" aria-pressed="false" data-id="back_neck">Массаж спины и шеи</button><button type="button" class="chip" aria-pressed="false" data-id="head">Массаж головы</button><button type="button" class="chip" aria-pressed="false" data-id="hands">Массаж рук</button></div><div class="chips" data-g="face" hidden><button type="button" class="chip" aria-pressed="false" data-id="face_classic">Массаж лица классический</button><button type="button" class="chip" aria-pressed="false" data-id="face_lymph">Массаж лица лимфодренажный</button></div>
+          <p class="s-hint">До 2 техник тела или до 2 техник лица. Тело и лицо в одном сеансе не совмещаются.</p>
+          <a class="more" href="../massazh/">Подробнее о каждом массаже</a>
         </div></div>
         <a class="btn lamp s-go" href="https://wa.me/79955015872" data-goal="book_50">Записаться на 50 минут</a>
-      </div><div class="sess best" data-branch="Люберцы" data-dur="100 минут" data-price="5 500 ₽" data-max="3">
+      </div><div class="sess best" data-mins="100" data-branch="Люберцы" data-dur="100 минут" data-price="5 500 ₽" data-max="3" data-mix="1">
         <div class="s-head"><b>100 минут</b><span class="s-p">5 500 ₽</span></div>
         <p class="s-note">Несколько техник в одном сеансе. Выгоднее двух сеансов по 50 минут.</p>
         <button type="button" class="pick-btn" aria-expanded="false" aria-controls="s100"><span>Выберите массаж</span><i aria-hidden="true"></i></button>
         <div class="s-body" id="s100"><div>
-          <div class="chips"><button type="button" class="chip" aria-pressed="false">Общий оздоравливающий</button><button type="button" class="chip" aria-pressed="false">Спортивный</button><button type="button" class="chip" aria-pressed="false">Нейрорелаксация</button><button type="button" class="chip" aria-pressed="false">Лимфодренажный</button><button type="button" class="chip" aria-pressed="false">Антицеллюлитный</button><button type="button" class="chip" aria-pressed="false">Медовый</button><button type="button" class="chip" aria-pressed="false">Массаж лица классический</button><button type="button" class="chip" aria-pressed="false">Массаж лица лимфодренажный</button><button type="button" class="chip" aria-pressed="false">Массаж спины и шеи</button><button type="button" class="chip" aria-pressed="false">Массаж головы</button><button type="button" class="chip" aria-pressed="false">Массаж рук</button></div>
-          <p class="s-hint">Можно совместить до 3 видов. Окончательно решите с мастером на месте.</p>
+          <p class="g-l">Тело</p><div class="chips" data-g="body"><button type="button" class="chip" aria-pressed="false" data-id="general">Общий оздоравливающий</button><button type="button" class="chip" aria-pressed="false" data-id="sport">Спортивный</button><button type="button" class="chip" aria-pressed="false" data-id="relax">Нейрорелаксация</button><button type="button" class="chip" aria-pressed="false" data-id="lymph">Лимфодренажный</button><button type="button" class="chip" aria-pressed="false" data-id="anti">Антицеллюлитный</button><button type="button" class="chip" aria-pressed="false" data-id="honey">Медовый</button><button type="button" class="chip" aria-pressed="false" data-id="back_neck">Массаж спины и шеи</button><button type="button" class="chip" aria-pressed="false" data-id="head">Массаж головы</button><button type="button" class="chip" aria-pressed="false" data-id="hands">Массаж рук</button></div><p class="g-l">Лицо</p><div class="chips" data-g="face"><button type="button" class="chip" aria-pressed="false" data-id="face_classic">Массаж лица классический</button><button type="button" class="chip" aria-pressed="false" data-id="face_lymph">Массаж лица лимфодренажный</button></div>
+          <p class="s-hint">До 3 техник, можно совместить тело и лицо.</p>
+          <a class="more" href="../massazh/">Подробнее о каждом массаже</a>
         </div></div>
         <a class="btn lamp s-go" href="https://wa.me/79955015872" data-goal="book_100">Записаться на 100 минут</a>
       </div></div>
       <div class="spa"><div><b>SPA для лица Baby face</b><span>1,5 часа ухода за лицом</span></div><span class="s-p">3 900 ₽</span><a class="btn ink" href="https://wa.me/79955015872" data-goal="book_spa" data-text="SPA для лица Baby face, 1,5 часа (3 900 ₽)">Записаться</a></div>
+    </div>
+  </section>
+
+  <section class="band quizband" id="test">
+    <div class="wrap quiz" data-branch="lyubertsy">
+      <div class="q-intro">
+        <p class="k">Тест, 4 вопроса</p>
+        <h2 class="h">Какой массаж нужен именно вам</h2>
+        <p class="lead">Ответьте на четыре коротких вопроса, и мы подскажем технику и длительность сеанса.</p>
+        <button type="button" class="btn lamp q-start">Пройти тест</button>
+      </div>
+      <div class="q-run" hidden></div>
+      <div class="q-res" hidden></div>
     </div>
   </section>
 
@@ -105,16 +121,16 @@
   </section>
 </main>
 <div class="dock"><a class="btn lamp" href="#sess" data-goal="book_dock">Записаться</a><a class="btn milk" href="tel:+79955015872" data-goal="call">Позвонить</a></div>
-<footer class="band dark">
+<script type="application/json" id="cvdata">{"t": {"general": {"n": "Общий оздоравливающий", "s": "Массаж всего тела: расслабляет мышцы и возвращает бодрость.", "g": "body"}, "sport": {"n": "Спортивный", "s": "Глубокая проработка забитых мышц и зажимов.", "g": "body"}, "relax": {"n": "Нейрорелаксация", "s": "Медленный массаж, который снимает стресс.", "g": "body"}, "lymph": {"n": "Лимфодренажный", "s": "Уходят отёки и тяжесть в ногах.", "g": "body"}, "anti": {"n": "Антицеллюлитный", "s": "Работа по зонам: бёдра, ягодицы, живот.", "g": "body"}, "honey": {"n": "Медовый", "s": "Подтягивает кожу и тонизирует.", "g": "body"}, "back_neck": {"n": "Массаж спины и шеи", "s": "Спина, плечи и шея: зоны, которые страдают от сидячей работы.", "g": "body"}, "back": {"n": "Массаж спины", "s": "Только спина, спокойно и подробно.", "g": "body"}, "neck": {"n": "Массаж шеи", "s": "Шея и воротниковая зона.", "g": "body"}, "head": {"n": "Массаж головы", "s": "Кожа головы, затылок и виски.", "g": "body"}, "hands": {"n": "Массаж рук", "s": "Кисти, предплечья и плечи.", "g": "body"}, "face_classic": {"n": "Массаж лица классический", "s": "Расслабляет и подтягивает лицо.", "g": "face"}, "face_lymph": {"n": "Массаж лица лимфодренажный", "s": "Чётче овал, меньше отёков.", "g": "face"}}, "menu": {"30": {"max": 2, "mix": false, "ids": ["back_neck", "back", "neck", "head", "hands", "face_classic", "face_lymph"]}, "50": {"max": 2, "mix": false, "ids": ["general", "sport", "relax", "lymph", "anti", "honey", "back_neck", "head", "hands", "face_classic", "face_lymph"]}, "100": {"max": 3, "mix": true, "ids": ["general", "sport", "relax", "lymph", "anti", "honey", "back_neck", "head", "hands", "face_classic", "face_lymph"]}}, "br": [{"slug": "reutov", "name": "Реутов", "menu": true}, {"slug": "lyubertsy", "name": "Люберцы", "menu": true}, {"slug": "nekrasovka", "name": "Некрасовка", "menu": false}]}</script><footer class="band dark">
   <div class="wrap">
     <div><a class="flogo" href="../">ЧУВСТВУЙ</a><p>Центры массажа в Реутове, Люберцах и Москве</p></div>
-    <div><p>Филиалы</p><ul><li><a href="../reutov/">Реутов — ул. Октября, 52</a></li><li><a href="../lyubertsy/">Люберцы — Весенняя ул., 10</a></li><li><a href="../nekrasovka/">Некрасовка — ул. Вертолётчиков, 4 к1</a></li></ul></div>
+    <div><p>Филиалы</p><ul><li><a href="../reutov/">Реутов — ул. Октября, 52</a></li><li><a href="../lyubertsy/">Люберцы — Весенняя ул., 10</a></li><li><a href="../nekrasovka/">Некрасовка — ул. Вертолётчиков, 4 к1</a></li><li><a href="../massazh/">Виды массажа</a></li></ul></div>
     <div><p>Администратор</p><ul>
       <li><a href="tel:+79955015872" data-goal="call">+7 995 501-58-72</a></li>
       <li><a href="https://wa.me/79955015872" data-goal="whatsapp">WhatsApp</a></li>
     </ul></div>
   </div>
 </footer>
-<script src="../assets/app.js?v=15" defer></script>
+<script src="../assets/app.js?v=16" defer></script>
 </body>
 </html>
