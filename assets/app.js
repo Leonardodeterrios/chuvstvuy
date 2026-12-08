@@ -242,6 +242,16 @@ $$('.spa [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Зд
 try{const p=JSON.parse(sessionStorage.getItem('cv_pick')||'null');if(p&&cardApi[p.mins]){sessionStorage.removeItem('cv_pick');setTimeout(()=>cardApi[p.mins](p.ids),html.classList.contains('ready')?300:1200)}}catch(_){}
 
 /* тест: какой массаж нужен именно вам */
+const qm=$('.qmodal');
+let lastFocus=null;
+function closeQuiz(){if(!qm||qm.hidden)return;qm.hidden=true;html.classList.remove('modal');if(lastFocus)lastFocus.focus({preventScroll:true})}
+function openQuiz(){if(!qm)return;lastFocus=document.activeElement;qm.hidden=false;html.classList.add('modal');const q=qm.querySelector('.quiz');if(q&&q._start)q._start();const x=qm.querySelector('.qm-x');if(x)x.focus({preventScroll:true})}
+if(qm){
+  $$('.q-open').forEach(b=>b.addEventListener('click',openQuiz));
+  qm.querySelector('.qm-x').addEventListener('click',closeQuiz);
+  qm.addEventListener('click',e=>{if(e.target===qm)closeQuiz()});
+  addEventListener('keydown',e=>{if(e.key==='Escape')closeQuiz()});
+}
 const CV=(()=>{try{return JSON.parse($('#cvdata').textContent)}catch(_){return null}})();
 $$('.quiz').forEach(qz=>{
   if(!CV)return;
@@ -294,19 +304,27 @@ $$('.quiz').forEach(qz=>{
     const names=pick.map(k=>CV.t[k].n);
     const brs=CV.br;
     let actions;
-    if(slug&&cardApi[mins]){
+    const modal=qz.dataset.modal==='1';
+    const card=$(`.sess[data-mins="${mins}"]`);
+    if(modal&&card){
+      const go=card.querySelector('.s-go');
+      const href=waText(go.getAttribute('href'),`Здравствуйте! Хочу записаться в филиал ${card.dataset.branch}: ${mins} минут, ${names.join(', ')} (${card.dataset.price}). Массаж подобран по тесту на сайте.`);
+      actions=`<div class="q-acts"><a class="btn lamp" href="${esc(href)}" data-goal="quiz_book">Записаться по итогам теста</a><button type="button" class="btn line q-self" data-goal="quiz_self">Выбрать самостоятельно</button></div>`;
+    }else if(slug&&cardApi[mins]){
       actions=`<button type="button" class="btn lamp q-use">Выбрать в записи</button>`;
     }else{
       const link=sl=>{const a=$(`.top nav a[href*="${sl}/"]`);return a?a.getAttribute('href'):`../${sl}/`};
       actions=brs.map(b=>`<a class="btn ${b.menu?'lamp':'line'}" href="${esc(link(b.slug))}" data-slug="${b.slug}">${esc(b.name)}</a>`).join('');
     }
-    res.innerHTML=`<p class="k">Вам подойдёт</p><h3>${esc(names.join(' + '))}</h3><p class="q-dur">${mins} минут</p><ul class="q-why">${pick.map(k=>`<li><b>${esc(CV.t[k].n)}</b><span>${esc(CV.t[k].s)}</span></li>`).join('')}</ul>${slug?'':'<p class="q-top" style="margin:0 0 10px">Выберите филиал, и мы подставим этот массаж в запись:</p>'}<div class="row">${actions}<button type="button" class="btn line q-again">Пройти заново</button></div>`;
+    res.innerHTML=`<p class="k">Вам подойдёт</p><h3>${esc(names.join(' + '))}</h3><p class="q-dur">${mins} минут${card?`, ${esc(card.dataset.price)}`:""}</p><ul class="q-why">${pick.map(k=>`<li><b>${esc(CV.t[k].n)}</b><span>${esc(CV.t[k].s)}</span></li>`).join('')}</ul>${slug?'':'<p class="q-top" style="margin:0 0 10px">Выберите филиал, и мы подставим этот массаж в запись:</p>'}${modal?`${actions}<button type="button" class="q-again">Пройти тест заново</button>`:`<div class="row">${actions}<button type="button" class="btn line q-again">Пройти заново</button></div>`}`;
     show(res);
     const u=res.querySelector('.q-use');if(u)u.addEventListener('click',()=>cardApi[mins](pick));
     res.querySelectorAll('a[data-slug]').forEach(a=>a.addEventListener('click',()=>{try{sessionStorage.setItem('cv_pick',JSON.stringify({mins,ids:pick}))}catch(_){}}));
     res.querySelector('.q-again').addEventListener('click',()=>{step=0;ans=[];show(run);ask()});
-    qz.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+    const sf=res.querySelector('.q-self');if(sf)sf.addEventListener('click',()=>{closeQuiz();const t=$('#sess');if(t)t.scrollIntoView({behavior:reduce?'auto':'smooth'})});
+    if(modal){const box=qz.closest('.qm-in');if(box)box.scrollTop=0}else qz.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
   };
+  qz._start=()=>{step=0;ans=[];show(run);ask()};
   qz.querySelector('.q-start').addEventListener('click',()=>{show(run);ask()});
 });
 

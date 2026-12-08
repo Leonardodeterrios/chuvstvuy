@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "16"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "17"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -337,6 +337,21 @@ def quiz_data():
     return '<script type="application/json" id="cvdata">' + json.dumps({"t": t, "menu": menu, "br": br}, ensure_ascii=False).replace("</", "<\\/") + "</script>"
 
 
+def quiz_modal(slug):
+    return f"""<div class="qmodal" hidden role="dialog" aria-modal="true" aria-label="Тест: какой массаж нужен именно вам">
+  <div class="qm-in">
+    <button type="button" class="qm-x" aria-label="Закрыть тест"></button>
+    <p class="k">Тест, 4 вопроса</p>
+    <div class="quiz" data-branch="{slug}" data-modal="1">
+      <div class="q-intro" hidden><button type="button" class="q-start" hidden></button></div>
+      <div class="q-run"></div>
+      <div class="q-res" hidden></div>
+    </div>
+  </div>
+</div>
+"""
+
+
 def quiz_block(slug="", dark=False):
     cls = "band quizband dark" if dark else "band quizband"
     return f"""<section class="{cls}" id="test">
@@ -394,6 +409,7 @@ def branch_menu(b):
       <p class="gal-k"><span>Как у нас внутри</span><span class="cnt"><b>1</b> / {n}</span><span class="gal-hint">листайте фото<i aria-hidden="true"></i><i aria-hidden="true"></i></span></p>
       <h1>{e(b['h1'])}</h1>
       <ul class="facts">{''.join(facts)}</ul>
+      <button type="button" class="q-open" data-goal="quiz_open"><span>Не знаете, что выбрать?</span><b>Пройдите тест</b><i aria-hidden="true"></i></button>
       <div class="row">
         <a class="btn lamp" href="#sess" data-goal="to_sess">Выбрать массаж</a>
         <a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a>
@@ -413,8 +429,6 @@ def branch_menu(b):
     </div>
   </section>
 
-  {quiz_block(b['slug'])}
-
   {cert_block(pre)}
 
   <section class="band" style="padding-top:clamp(40px,6vw,72px)">
@@ -425,7 +439,7 @@ def branch_menu(b):
   </section>
 </main>
 <div class="dock"><a class="btn lamp" href="#sess" data-goal="book_dock">Записаться</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
-""" + quiz_data() + footer(pre)
+""" + quiz_modal(b['slug']) + quiz_data() + footer(pre)
 
 
 def massage_page():
