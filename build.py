@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "9"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "10"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -51,7 +51,7 @@ def head(title, desc, path, pre, extra="", home=False):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Onest:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
-<script>(function(d){{d.className+=" js";try{{if(!sessionStorage.getItem("cv_seen"))d.className+=" loading"}}catch(_){{{'d.className+=" loading"' if home else ''}}}}})(document.documentElement)</script>
+<script>(function(d){{d.className+=" js";var k=0;try{{var n=performance.getEntriesByType("navigation")[0];k=sessionStorage.getItem("cv_nav")&&!(n&&n.type==="reload")||(n&&n.type==="back_forward");sessionStorage.removeItem("cv_nav")}}catch(_){{}}if(!k)d.className+=" loading"}})(document.documentElement)</script>
 {extra}{metrika()}
 </head>
 """

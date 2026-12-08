@@ -88,13 +88,18 @@ if(ld&&html.classList.contains('loading')){
     bar.style.setProperty('--p',shown.toFixed(4));
     if(shown<1)return requestAnimationFrame(step);
     setTimeout(()=>{
-      try{sessionStorage.setItem('cv_seen','1')}catch(_){}
       ld.classList.add('out');ready();
       setTimeout(()=>{html.classList.remove('loading');ld.remove()},950);
     },280);
   };
   requestAnimationFrame(step);
 }else{ld&&ld.remove();requestAnimationFrame(ready)}
+
+/* переход внутри сайта: на следующей странице загрузку не показываем */
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[href]');
+  if(a&&a.origin===location.origin&&!a.hash&&a.target!=='_blank')try{sessionStorage.setItem('cv_nav','1')}catch(_){}
+});
 
 /* цели Метрики: клики по записи, телефону, мессенджерам */
 document.addEventListener('click',e=>{
