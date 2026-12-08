@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "19"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "20"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -47,9 +47,7 @@ def head(title, desc, path, pre, extra="", home=False):
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0d1210">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Onest:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="{pre}assets/fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
 <script>(function(d){{d.className+=" js";var k=0;try{{var n=performance.getEntriesByType("navigation")[0];k=sessionStorage.getItem("cv_nav")&&!(n&&n.type==="reload")||(n&&n.type==="back_forward");sessionStorage.removeItem("cv_nav")}}catch(_){{}}if(!k)d.className+=" loading"}})(document.documentElement)</script>
 {extra}{metrika()}
@@ -83,7 +81,7 @@ def header(pre, current=None, cta_href=None, cta_goal="book_header", cta_text="�
 """
 
 
-def footer(pre):
+def footer(pre, slug=None):
     br = "".join(f'<li><a href="{pre}{b["slug"]}/">{e(b["name"])} — {e(b["address"])}</a></li>' for b in B)
     tg = f'<li><a href="{e(S["telegram"])}" data-goal="telegram">Telegram</a></li>' if S["telegram"] else ""
     return f"""<footer class="band dark">
@@ -94,6 +92,10 @@ def footer(pre):
       <li><a href="tel:{S['phone']}" data-goal="call">{S['phone_text']}</a></li>
       <li><a href="{e(S['whatsapp'])}" data-goal="whatsapp">WhatsApp</a></li>{tg}
     </ul></div>
+  </div>
+  <div class="wrap legal">
+    <p>{e(op_req(op_for(slug))) if slug else "Центры массажа «Чувствуй»: " + e("; ".join(o["short"] + " (" + ", ".join(b["name"] for b in B if b["slug"] in o["branches"]) + ")" for o in OPS))}</p>
+    <p><a href="{pre}privacy/">Политика обработки персональных данных</a><a href="{pre}soglasie/">Согласие на обработку персональных данных</a></p>
   </div>
 </footer>
 <script src="{pre}assets/app.js?v={VER}" defer></script>
@@ -474,6 +476,7 @@ def branch_menu(b):
       {visit}
       <div class="sessions">{cards}</div>
       {spa}
+      <p class="pd-note">Онлайн-запись проходит в сервисе DIKIDI, запись через администратора в WhatsApp. Как мы обрабатываем данные: <a href="{pre}privacy/">политика обработки персональных данных</a>.</p>
     </div>
   </section>
 
@@ -489,7 +492,7 @@ def branch_menu(b):
   </section>
 </main>
 <div class="dock"><a class="btn lamp" href="#sess" data-goal="book_dock">Записаться</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
-""" + quiz_modal(b['slug']) + quiz_data(b) + footer(pre)
+""" + quiz_modal(b['slug']) + quiz_data(b) + footer(pre, b['slug'])
 
 
 def massage_page():
@@ -595,6 +598,140 @@ def massage_page():
 """ + quiz_data() + footer(pre)
 
 
+OPS = D["operators"]
+
+
+def op_for(slug):
+    return next(o for o in OPS if slug in o["branches"])
+
+
+def op_req(o):
+    parts = [e(o["name"])]
+    if o["inn"]:
+        parts.append(f"ИНН {e(o['inn'])}")
+    if o["ogrnip"]:
+        parts.append(f"ОГРНИП {e(o['ogrnip'])}")
+    if o["address"]:
+        parts.append(f"адрес: {e(o['address'])}")
+    return ", ".join(parts)
+
+
+def op_contact(o):
+    c = []
+    if o["email"]:
+        c.append(f'электронная почта <a href="mailto:{e(o["email"])}">{e(o["email"])}</a>')
+    c.append(f'телефон <a href="tel:{S["phone"]}">{S["phone_text"]}</a>')
+    return ", ".join(c)
+
+
+def branches_of(o):
+    return ", ".join(f"{b['name']} ({b['address']})" for b in B if b["slug"] in o["branches"])
+
+
+def doc_page(slug, title, h1, lead, body):
+    pre = "../"
+    return head(f"{title} | Чувствуй", lead, f"/{slug}/", pre) + '<body class="docpage">\n' + loader(pre) + header(pre, None, f"{pre}#choose", "book_header") + f"""<main>
+  <section class="mhero">
+    <div class="wrap">
+      <a class="crumb" href="{pre}">← Все филиалы</a>
+      <h1>{e(h1)}</h1>
+      <p class="lead">{e(lead)}</p>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap doc">{body}</div>
+  </section>
+</main>
+""" + footer(pre)
+
+
+def privacy_page():
+    ops = "".join(f"<li><b>{op_req(o)}</b>: филиалы {e(branches_of(o))}.</li>" for o in OPS)
+    contacts = "".join(f"<li>{e(o['short'])}: {op_contact(o)}.</li>" for o in OPS)
+    body = f"""
+<p class="doc-date">Редакция от {S['policy_date']}</p>
+<h2>1. Кто обрабатывает данные</h2>
+<p>Политика действует для сайта центров массажа «Чувствуй» и составлена по Федеральному закону от 27.07.2006 № 152-ФЗ «О персональных данных». Оператором данных является предприниматель, который ведёт филиал, выбранный посетителем:</p>
+<ul>{ops}</ul>
+<p>Если посетитель не выбрал филиал, оператором считается ИП Афанасьева Р. А.</p>
+
+<h2>2. Какие данные мы обрабатываем</h2>
+<ul>
+<li>имя и фамилия;</li>
+<li>номер телефона и адрес электронной почты;</li>
+<li>сведения о записи: филиал, услуга, дата и время, пожелания к массажу;</li>
+<li>сведения о покупке подарочных сертификатов и абонементов: номер, сумма или количество процедур, дата, имя получателя сертификата;</li>
+<li>технические данные, если посетитель разрешил файлы cookie: IP-адрес, сведения о браузере и устройстве, действия на сайте.</li>
+</ul>
+<p>Мы не обрабатываем специальные категории данных (о здоровье, убеждениях и т. п.) и биометрические данные. Если для массажа важны противопоказания, о них лучше сообщить мастеру лично.</p>
+
+<h2>3. Зачем</h2>
+<ul>
+<li>запись на услуги и напоминания о визите;</li>
+<li>связь с клиентом по его обращению;</li>
+<li>продажа, выдача и учёт подарочных сертификатов и абонементов, отправка сертификата покупателю;</li>
+<li>исполнение договора оказания услуг, выдача кассовых чеков, бухгалтерский и налоговый учёт;</li>
+<li>статистика посещаемости сайта, только с согласия посетителя.</li>
+</ul>
+
+<h2>4. На каком основании</h2>
+<p>Согласие субъекта персональных данных, исполнение договора, стороной которого является субъект, и исполнение обязанностей оператора по закону (например, о применении контрольно-кассовой техники).</p>
+
+<h2>5. Что мы делаем с данными</h2>
+<p>Сбор, запись, систематизация, накопление, хранение, уточнение, извлечение, использование, передача (предоставление, доступ), блокирование, удаление и уничтожение, с использованием средств автоматизации и без них. Запись, хранение и систематизация данных граждан России ведутся в базах данных на территории Российской Федерации.</p>
+
+<h2>6. Кому передаются данные</h2>
+<p>Данные передаются только для целей из раздела 3 и только тем, кто помогает их достичь:</p>
+<ul>
+<li>сервису онлайн-записи DIKIDI, когда посетитель записывается онлайн;</li>
+<li>банку и платёжному сервису при оплате на сайте, а также оператору фискальных данных для выдачи чека;</li>
+<li>администратору филиала, когда посетитель пишет в мессенджер. Мессенджер посетитель выбирает сам, переписка в нём регулируется правилами мессенджера.</li>
+</ul>
+<p>Данные не продаются и не передаются для рекламы третьих лиц.</p>
+
+<h2>7. Сколько хранятся</h2>
+<p>До достижения целей обработки или до отзыва согласия. Сведения о платежах хранятся столько, сколько требует налоговое и бухгалтерское законодательство. После этого данные удаляются или обезличиваются.</p>
+
+<h2>8. Права посетителя</h2>
+<p>Посетитель может узнать, какие его данные обрабатываются, потребовать их уточнить, заблокировать или удалить, а также отозвать согласие. Для этого достаточно написать или позвонить оператору (раздел 10). Ответ даётся в течение 10 рабочих дней. Посетитель также вправе обратиться в Роскомнадзор.</p>
+
+<h2>9. Файлы cookie</h2>
+<p>Сайт использует только необходимые для работы файлы cookie и хранилище браузера (например, чтобы не показывать экран загрузки при переходе между страницами). Сервисы статистики подключаются только после согласия посетителя, которое можно отозвать, очистив данные сайта в браузере.</p>
+
+<h2>10. Контакты для обращений</h2>
+<ul>{contacts}</ul>
+<p>Согласие на обработку данных оформлено отдельным документом: <a href="../soglasie/">Согласие на обработку персональных данных</a>.</p>
+"""
+    return doc_page("privacy", "Политика обработки персональных данных", "Политика обработки персональных данных",
+                    "Как центры массажа «Чувствуй» собирают, используют и защищают персональные данные посетителей сайта.", body)
+
+
+def consent_page():
+    ops = "".join(f"<li>{op_req(o)}, если выбран филиал: {e(branches_of(o))};</li>" for o in OPS)
+    body = f"""
+<p class="doc-date">Редакция от {S['policy_date']}</p>
+<p>Отмечая галочку согласия в форме на сайте центров массажа «Чувствуй», я свободно, своей волей и в своём интересе даю согласие на обработку моих персональных данных оператору:</p>
+<ul>{ops}</ul>
+<h2>Какие данные</h2>
+<p>Имя и фамилия, номер телефона, адрес электронной почты, сведения о записи и пожеланиях к услуге, сведения о покупке сертификата или абонемента, имя получателя сертификата.</p>
+<h2>Для чего</h2>
+<p>Запись на услуги, связь со мной по моему обращению, оформление, оплата, отправка и учёт подарочного сертификата или абонемента, исполнение договора оказания услуг.</p>
+<h2>Что можно делать с данными</h2>
+<p>Сбор, запись, систематизация, накопление, хранение, уточнение, извлечение, использование, передача (предоставление, доступ) сервису онлайн-записи и платёжному сервису для указанных целей, блокирование, удаление и уничтожение, с использованием средств автоматизации и без них.</p>
+<h2>Срок и отзыв</h2>
+<p>Согласие действует до достижения целей обработки, но не дольше 3 лет с момента его предоставления. Я могу отозвать согласие в любой момент, написав или позвонив оператору: {op_contact(OPS[0])}. После отзыва оператор прекращает обработку и уничтожает данные в течение 30 дней, кроме данных, которые нужно хранить по закону.</p>
+<p>Подробнее о том, как обрабатываются данные: <a href="../privacy/">Политика обработки персональных данных</a>.</p>
+"""
+    return doc_page("soglasie", "Согласие на обработку персональных данных", "Согласие на обработку персональных данных",
+                    "Текст согласия, которое посетитель даёт, отмечая галочку в форме на сайте.", body)
+
+
+def consent_box(pre, gid):
+    """Галочка согласия для любой формы: кнопка отправки неактивна, пока галочка не отмечена."""
+    return (f'<label class="consent"><input type="checkbox" data-consent="{gid}"><span>Я даю <a href="{pre}soglasie/" target="_blank">согласие на обработку персональных данных</a> '
+            f'и ознакомлен(а) с <a href="{pre}privacy/" target="_blank">политикой обработки персональных данных</a></span></label>')
+
+
 def write(rel, text):
     path = os.path.join(ROOT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -605,8 +742,10 @@ write("index.html", home())
 for b in B:
     write(f"{b['slug']}/index.html", branch_menu(b) if b.get("menu") else branch(b))
 write("massazh/index.html", massage_page())
-urls = ["/"] + [f"/{b['slug']}/" for b in B] + ["/massazh/"]
+write("privacy/index.html", privacy_page())
+write("soglasie/index.html", consent_page())
+urls = ["/"] + [f"/{b['slug']}/" for b in B] + ["/massazh/", "/privacy/", "/soglasie/"]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + "".join(f"  <url><loc>{S['domain']}{u}</loc></url>\n" for u in urls) + "</urlset>\n")
 write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {S['domain']}/sitemap.xml\n")
-print("Готово:", ", ".join(["index.html"] + [f"{b['slug']}/index.html" for b in B] + ["massazh/index.html"]))
+print("Готово:", ", ".join(["index.html"] + [f"{b['slug']}/index.html" for b in B] + ["massazh/index.html", "privacy/index.html", "soglasie/index.html"]))

@@ -101,6 +101,13 @@ document.addEventListener('click',e=>{
   if(a&&a.origin===location.origin&&!a.hash&&a.target!=='_blank')try{sessionStorage.setItem('cv_nav','1')}catch(_){}
 });
 
+/* согласие на обработку ПД: кнопка формы активна только с отмеченной галочкой */
+$$('[data-consent]').forEach(cb=>{
+  const btns=$$(`[data-needs-consent="${cb.dataset.consent}"]`);
+  const sync=()=>btns.forEach(b=>{b.disabled=!cb.checked;b.setAttribute('aria-disabled',String(!cb.checked))});
+  cb.addEventListener('change',sync);sync();
+});
+
 /* цели Метрики: клики по записи, телефону, мессенджерам */
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-goal]');
