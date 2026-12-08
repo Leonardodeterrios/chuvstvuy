@@ -23,6 +23,9 @@ def book_link(b):
 
 
 def maps_link(b):
+    """Карточка филиала в Яндекс Картах, если задана, иначе поиск по адресу."""
+    if b.get("maps"):
+        return b["maps"]
     from urllib.parse import quote
     return "https://yandex.ru/maps/?text=" + quote(b["address_full"])
 

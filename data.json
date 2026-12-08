@@ -73,7 +73,8 @@
           "100:body": 22634098,
           "100:mix": 22634092
         }
-      }
+      },
+      "maps": "https://yandex.ru/maps/org/massage_center_chuvstvuy/148481236827/"
     },
     {
       "slug": "lyubertsy",
@@ -132,7 +133,8 @@
           "100:mix": 17933985,
           "spa": 18515573
         }
-      }
+      },
+      "maps": ""
     },
     {
       "slug": "nekrasovka",
@@ -257,7 +259,8 @@
           "100:mix": 18265597,
           "spa": 17659909
         }
-      }
+      },
+      "maps": ""
     }
   ],
   "services": [
