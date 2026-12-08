@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "8"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "9"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -57,10 +57,11 @@ def head(title, desc, path, pre, extra="", home=False):
 """
 
 
-def loader():
+def loader(pre=""):
     """Экран загрузки: переливающийся фон, слоган, полоска. Показывается один раз за визит."""
-    return """<div class="loader" aria-hidden="true">
+    return f"""<div class="loader" aria-hidden="true">
   <div class="flow"><i></i><i></i><i></i><i></i></div>
+  <div class="water"><img src="{pre}img/water-1024.jpg" srcset="{pre}img/water-512.jpg 512w, {pre}img/water-1024.jpg 1024w" sizes="100vw" alt="" fetchpriority="high"></div>
   <div class="l-in">
     <p class="l-slogan"><span><i>Не ищи смысл.</i></span><span><i>Просто чувствуй</i></span></p>
     <div class="l-bar"><i></i></div>
@@ -230,7 +231,7 @@ def branch(b):
     if b["rating"]:
         ld["aggregateRating"] = {"@type": "AggregateRating", "ratingValue": b["rating"].replace(",", "."), "reviewCount": b["reviews"]}
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
-    return head(title, desc, f"/{b['slug']}/", pre, extra) + '<body class="branch-page">\n' + loader() + header(pre, b["slug"], book, "book_header") + f"""<main>
+    return head(title, desc, f"/{b['slug']}/", pre, extra) + '<body class="branch-page">\n' + loader(pre) + header(pre, b["slug"], book, "book_header") + f"""<main>
   <section class="bhero">
     <div class="liquid" style="view-transition-name:ph-{b['slug']}">{pic(b["cover"], "", "100vw", lazy=False, pre=pre)}</div>
     <div class="in">

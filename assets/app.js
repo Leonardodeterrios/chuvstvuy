@@ -2,12 +2,78 @@
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 
+/* живая вода на экране загрузки: картинка течёт, преломляется, блики как свет сквозь воду, рябь от касания */
+function water(box){
+  if(!box)return;
+  const im=box.querySelector('img');
+  const show=()=>im.classList.add('ok');
+  if(im.complete&&im.naturalWidth)show();else im.addEventListener('load',show,{once:true});
+  if(reduce)return;
+  const cv=document.createElement('canvas');box.prepend(cv);
+  const gl=cv.getContext('webgl',{antialias:false});if(!gl){cv.remove();return}
+  const VS='attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
+  const FS=`precision mediump float;varying vec2 v;uniform sampler2D tx;uniform vec2 res,img,m;uniform float t,p;
+float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+float fbm(vec2 q){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(q);q=q*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+void main(){
+  vec2 uv=vec2(v.x,1.-v.y);float ra=res.x/res.y,ia=img.x/img.y;
+  vec2 sc=ra>ia?vec2(1.,ia/ra):vec2(ra/ia,1.);
+  float T=t*.07;
+  vec2 q=uv*vec2(ra,1.)*2.4;
+  vec2 w=vec2(fbm(q+vec2(T,-T*.6)),fbm(q+vec2(5.2,1.3)-T*.8));
+  vec2 off=(w-.5)*.05;
+  vec2 d=uv-m;d.x*=ra;float dl=length(d);
+  float rip=sin(dl*38.-t*4.2)*exp(-dl*4.5)*p;
+  off+=normalize(d+1e-4)*rip*.014;
+  vec2 c=(uv-.5)*sc*(.86+.03*sin(t*.13))+.5+vec2(sin(t*.045),cos(t*.037))*.025+off;
+  vec3 col=vec3(texture2D(tx,c+off*.15).r,texture2D(tx,c).g,texture2D(tx,c-off*.15).b);
+  float k=fbm(q*1.7+w*2.6+vec2(-T*1.6,T));
+  float caus=pow(smoothstep(.5,.82,k),3.);
+  col+=vec3(.55,1.,.82)*caus*.22+vec3(1.,.9,.7)*max(rip,0.)*.12;
+  col*=.82+.32*fbm(q*.7-vec2(T*1.4,0.));
+  gl_FragColor=vec4(col,1.);
+}`;
+  const sh=(ty,src)=>{const o=gl.createShader(ty);gl.shaderSource(o,src);gl.compileShader(o);return o};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){cv.remove();return}
+  gl.useProgram(pr);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  const U=k=>gl.getUniformLocation(pr,k),u={res:U('res'),img:U('img'),m:U('m'),t:U('t'),p:U('p')};
+  let ok=false,alive=true,mx=.5,my=.5,tx=.5,ty=.5,pw=0,tp=0;
+  const load=()=>{try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.uniform2f(u.img,im.naturalWidth,im.naturalHeight);ok=true;box.classList.add('gl');cv.classList.add('on')}catch(_){cv.remove();alive=false}};
+  if(im.complete&&im.naturalWidth)load();else im.addEventListener('load',load,{once:true});
+  const fit=()=>{const k=Math.min(devicePixelRatio||1,1);cv.width=Math.round(innerWidth*k);cv.height=Math.round(innerHeight*k);gl.viewport(0,0,cv.width,cv.height)};
+  addEventListener('resize',fit);fit();
+  const pos=e=>[e.clientX/innerWidth,e.clientY/innerHeight];
+  ld.addEventListener('pointermove',e=>{[tx,ty]=pos(e);tp=.8});
+  ld.addEventListener('pointerdown',e=>{[tx,ty]=pos(e);mx=tx;my=ty;pw=1.6;tp=0});
+  const t0=performance.now();
+  setTimeout(()=>{if(pw<.2){mx=tx=.5;my=ty=.42;pw=1.2}},600);
+  const draw=()=>{
+    if(!alive||!ld.isConnected)return;
+    if(ok){
+      mx+=(tx-mx)*.07;my+=(ty-my)*.07;pw+=(tp-pw)*.025;
+      gl.uniform2f(u.res,cv.width,cv.height);gl.uniform2f(u.m,mx,my);
+      gl.uniform1f(u.t,(performance.now()-t0)/1000);gl.uniform1f(u.p,pw);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    }
+    requestAnimationFrame(draw);
+  };
+  draw();
+}
+
 /* экран загрузки: полоска идёт по реальной загрузке фото, но не быстрее MIN мс */
 const html=document.documentElement;
 const ready=()=>{html.classList.add('ready');dispatchEvent(new Event('cv:ready'))};
 const ld=$('.loader');
 if(ld&&html.classList.contains('loading')){
-  const bar=ld.querySelector('.l-bar i'),MIN=reduce?400:2400,MAX=4500,t0=performance.now();
+  water(ld.querySelector('.water'));
+  const bar=ld.querySelector('.l-bar i'),MIN=reduce?400:3000,MAX=4500,t0=performance.now();
   const imgs=$$('img:not([loading=lazy])');let done=0;
   const tick=()=>done++;
   imgs.forEach(i=>{if(i.complete)done++;else{i.addEventListener('load',tick,{once:true});i.addEventListener('error',tick,{once:true})}});
