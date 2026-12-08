@@ -2,6 +2,34 @@
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 
+/* экран загрузки: полоска идёт по реальной загрузке фото, но не быстрее MIN мс */
+const html=document.documentElement;
+const ready=()=>{html.classList.add('ready');dispatchEvent(new Event('cv:ready'))};
+const ld=$('.loader');
+if(ld&&html.classList.contains('loading')){
+  const bar=ld.querySelector('.l-bar i'),MIN=reduce?400:2400,MAX=4500,t0=performance.now();
+  const imgs=$$('img:not([loading=lazy])');let done=0;
+  const tick=()=>done++;
+  imgs.forEach(i=>{if(i.complete)done++;else{i.addEventListener('load',tick,{once:true});i.addEventListener('error',tick,{once:true})}});
+  let fonts=false;(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>fonts=true);
+  let shown=0;
+  const step=()=>{
+    const el=performance.now()-t0;
+    const real=(done+(fonts?1:0))/(imgs.length+1);
+    const time=Math.min(1,el/MIN);
+    let goal=el>MAX?1:Math.min(real,time);
+    shown+=(goal-shown)*.09;if(goal===1&&shown>.995)shown=1;
+    bar.style.setProperty('--p',shown.toFixed(4));
+    if(shown<1)return requestAnimationFrame(step);
+    setTimeout(()=>{
+      try{sessionStorage.setItem('cv_seen','1')}catch(_){}
+      ld.classList.add('out');ready();
+      setTimeout(()=>{html.classList.remove('loading');ld.remove()},950);
+    },280);
+  };
+  requestAnimationFrame(step);
+}else{ld&&ld.remove();requestAnimationFrame(ready)}
+
 /* цели Метрики: клики по записи, телефону, мессенджерам */
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-goal]');
@@ -54,7 +82,8 @@ $$('.liquid').forEach(el=>{
   host.addEventListener('pointerleave',()=>tp=0);
   host.addEventListener('pointerdown',e=>{[tx,ty]=pos(e);mx=tx;my=ty;p=1.5;tp=e.pointerType==='mouse'?1:0});
   const t0=performance.now();
-  setTimeout(()=>{if(p<.2){mx=tx=fx;my=ty=.55;p=1.3}},900); // приветственная волна
+  const hello=()=>setTimeout(()=>{if(p<.2){mx=tx=fx;my=ty=.55;p=1.3}},700); // приветственная волна
+  html.classList.contains('ready')?hello():addEventListener('cv:ready',hello,{once:true});
   const draw=()=>{
     if(ready&&vis){
       mx+=(tx-mx)*.08;my+=(ty-my)*.08;p+=(tp-p)*.03;
@@ -77,7 +106,6 @@ if(cards.length&&mix){
     bar.innerHTML=on.map(()=>'<i></i>').join('');
     what.textContent=on.length?on.map(c=>c.dataset.name).join(' + '):'Нажмите на техники выше';
     sub.textContent=on.length>1?'Мастер распределит время между техниками. Цена та же.':base;
-    cards.forEach(c=>c.querySelector('.tick').textContent=c.getAttribute('aria-pressed')==='true'?'✓':'+');
   };
   cards.forEach(c=>c.addEventListener('click',()=>{
     const was=c.getAttribute('aria-pressed')==='true';

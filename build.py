@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "7"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "8"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -51,19 +51,32 @@ def head(title, desc, path, pre, extra=""):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Onest:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
+<script>(function(d){{d.className+=" js";try{{if(!sessionStorage.getItem("cv_seen"))d.className+=" loading"}}catch(_){{}}}})(document.documentElement)</script>
 {extra}{metrika()}
 </head>
 """
 
 
-def header(pre, current=None, cta_href=None, cta_goal="book_header"):
+def loader():
+    """Экран загрузки: переливающийся фон, слоган, полоска. Показывается один раз за визит."""
+    return """<div class="loader" aria-hidden="true">
+  <div class="flow"><i></i><i></i><i></i><i></i></div>
+  <div class="l-in">
+    <p class="l-slogan"><span><i>Не ищи смысл.</i></span><span><i>Просто чувствуй</i></span></p>
+    <div class="l-bar"><i></i></div>
+  </div>
+</div>
+"""
+
+
+def header(pre, current=None, cta_href=None, cta_goal="book_header", cta_text="Записаться"):
     links = "".join(
         f'<a href="{pre}{b["slug"]}/"{" aria-current=page" if b["slug"] == current else ""}>{e(b["name"])}</a>' for b in B
     )
     cta = cta_href or f"{pre}#places"
     return f"""<header class="top">
   <a class="logo" href="{pre}">ЧУВСТВУЙ</a>
-  <nav aria-label="Филиалы">{links}<a class="btn lamp" href="{e(cta)}" data-goal="{cta_goal}">Записаться</a></nav>
+  <nav aria-label="Филиалы">{links}<a class="btn lamp" href="{e(cta)}" data-goal="{cta_goal}">{e(cta_text)}</a></nav>
 </header>
 """
 
@@ -108,6 +121,12 @@ def plist(b, extra=True):
     return '<ul class="plist">' + "".join(out) + "</ul>"
 
 
+def plural(n, one, few, many):
+    m10, m100 = n % 10, n % 100
+    w = one if m10 == 1 and m100 != 11 else few if 2 <= m10 <= 4 and not 12 <= m100 <= 14 else many
+    return f"{n} {w}"
+
+
 def sessions(n):
     return f"{n} сеанса" if n in (2, 3, 4) else f"{n} сеансов"
 
@@ -115,7 +134,7 @@ def sessions(n):
 def long_block(pre, cta_href, cta_text, price_note):
     cards = "".join(
         f'<button type="button" class="tcard" aria-pressed="false" data-name="{e(c["name"])}">{pic(c["img"], c["name"], "(max-width:900px) 50vw, 25vw", pre=pre)}'
-        f'<span class="tick" aria-hidden="true">+</span><span class="t"><b>{e(c["name"])}</b><span>{e(c["text"])}</span></span></button>' for c in D["cards"])
+        f'<span class="tick" aria-hidden="true"></span><span class="t"><b>{e(c["name"])}</b><span>{e(c["text"])}</span></span></button>' for c in D["cards"])
     return f"""<section class="band dark long" id="long">
     <div class="wrap">
       <div class="head">
@@ -155,57 +174,23 @@ def cert_block(pre=""):
 
 
 def home():
-    pick = "".join(
-        f'<a href="{b["slug"]}/"><b>{e(b["name"])}<small>{e(b["address"])}</small></b><i>{rub(b["lead_price"])}<small>{e(b["lead_label"])}</small></i></a>' for b in B)
     cards = "".join(
-        f'<div class="pcard"><h3>{e(b["name"])}</h3><p class="addr">{e(b["address"])}</p>{plist(b, False)}<a class="btn ink" href="{b["slug"]}/" data-goal="to_branch">Запись в этот филиал</a></div>' for b in B)
-    places = "".join(
-        f'<a class="place" href="{b["slug"]}/"><div class="ph">{pic(b["cover"], "Центр массажа «Чувствуй», " + b["name"], "(max-width:900px) 100vw, 33vw")}</div>'
-        f'<div class="tx"><h3>{e(b["name"])}</h3><span class="addr">{e(b["address"])}</span><span class="go">Цены и запись</span></div></a>' for b in B)
-    strip = "".join(pic(n, "Интерьер центра массажа «Чувствуй»", "80vw") for n in ["nekr-1", "reutov-2", "lyub-1", "master-2", "nekr-4", "reutov-3", "lyub-2", "nekr-2"])
+        f'<a class="bcard" href="{b["slug"]}/" style="--i:{i}" data-goal="to_branch">'
+        f'<div class="ph" style="view-transition-name:ph-{b["slug"]}">{pic(b["cover"], "Центр массажа «Чувствуй», " + b["name"], "(max-width:900px) 100vw, 34vw", lazy=False)}</div>'
+        f'<div class="tx"><span class="num">0{i + 1}</span><h2>{e(b["name"])}</h2>'
+        f'<p class="addr">{e(b["address"])}</p>'
+        f'<p class="meta">{e(b["hours"])}</p>'
+        f'<div class="foot"><span class="price">{rub(b["lead_price"])}<small>{e(b["lead_label"])}</small></span><span class="go">Цены и запись<i aria-hidden="true"></i></span></div></div></a>'
+        for i, b in enumerate(B))
     title = "Массаж в Реутове, Люберцах и Некрасовке — любой массаж по одной цене | Чувствуй"
     desc = "Центры массажа «Чувствуй»: любой массаж по единой цене филиала, сеансы 30, 50 и 100 минут. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Подарочные сертификаты."
-    return head(title, desc, "/", "") + "<body>\n" + header("") + f"""<main>
-  <section class="hero">
-    <div class="liquid" data-fx="0.66" data-fxm="0.2"><picture><source media="(max-width:700px)" srcset="img/master-2-800.jpg 800w, img/master-2-1600.jpg 1600w" sizes="100vw"><img src="img/hands-1600.jpg" srcset="img/hands-800.jpg 800w, img/hands-1600.jpg 1600w" sizes="100vw" alt="" fetchpriority="high"></picture></div>
-    <div class="hero-in">
-      <div>
-        <p class="slogan"><span><i>Не ищи смысл.</i></span><span><i>Просто чувствуй</i></span></p>
-        <h1>Центры массажа в Реутове, Люберцах и Некрасовке</h1>
-      </div>
-      <div>
-        <p class="claim">Любой массаж — одна цена</p>
-        <p class="pick-l">Технику выбираете в день визита. Выберите филиал:</p>
-        <div class="pick">{pick}</div>
-      </div>
-    </div>
-  </section>
-
-  {long_block("", "#places", "Выбрать филиал", "Одна цена во всех филиалах.")}
-
-  <section class="band" id="price">
-    <div class="wrap">
-      <p class="k">Цены</p>
-      <h2 class="h">Любой массаж. Одна цена.</h2>
-      <p class="lead">Не нужно разбираться в техниках заранее: мастер подскажет на месте, а цена не изменится. Цены в филиалах разные.</p>
-      <div class="pcards">{cards}</div>
-    </div>
-  </section>
-
-  <section class="band dark" style="padding-inline:0">
-    <div class="wrap" style="padding-inline:max(5vw,18px)"><p class="k">Атмосфера</p><h2 class="h">Тихо, тепло и по-домашнему</h2></div>
-    <div class="strip" style="margin:0">{strip}</div>
-  </section>
-
-  {cert_block()}
-
-  <section class="band places" id="places" style="padding-top:0">
-    <div class="wrap">
-      <p class="k">Филиалы</p>
-      <h2 class="h">Рядом с домом</h2>
-      <div class="grid">{places}</div>
-    </div>
-  </section>
+    return head(title, desc, "/", "") + "<body class=\"home\">\n" + loader() + header("", cta_href=f"tel:{S['phone']}", cta_goal="call", cta_text="Позвонить") + f"""<main class="choose" id="choose">
+  <div class="c-head">
+    <p class="k">Центры массажа «Чувствуй»</p>
+    <h1>Выберите филиал<span class="sr"> центра массажа в Реутове, Люберцах или Некрасовке</span></h1>
+    <p class="c-lead">Любой массаж по одной цене. Технику выбираете в день визита.</p>
+  </div>
+  <div class="c-grid">{cards}</div>
 </main>
 """ + footer("")
 
@@ -218,7 +203,7 @@ def branch(b):
     if b["hours"]:
         facts.append(f"<li>{e(b['hours'])}</li>")
     if b["rating"]:
-        facts.append(f"<li>★ <b>{e(b['rating'])}</b> на Яндекс Картах · {b['reviews']} оценки</li>")
+        facts.append(f"<li>Рейтинг <b>{e(b['rating'])}</b> на Яндекс Картах, {plural(b['reviews'], 'оценка', 'оценки', 'оценок')}</li>")
     passes = ""
     if b["passes"]:
         groups = "".join(
@@ -245,9 +230,9 @@ def branch(b):
     if b["rating"]:
         ld["aggregateRating"] = {"@type": "AggregateRating", "ratingValue": b["rating"].replace(",", "."), "reviewCount": b["reviews"]}
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n'
-    return head(title, desc, f"/{b['slug']}/", pre, extra) + '<body class="branch-page">\n' + header(pre, b["slug"], book, "book_header") + f"""<main>
+    return head(title, desc, f"/{b['slug']}/", pre, extra) + '<body class="branch-page">\n' + loader() + header(pre, b["slug"], book, "book_header") + f"""<main>
   <section class="bhero">
-    <div class="liquid">{pic(b["cover"], "", "100vw", lazy=False, pre=pre)}</div>
+    <div class="liquid" style="view-transition-name:ph-{b['slug']}">{pic(b["cover"], "", "100vw", lazy=False, pre=pre)}</div>
     <div class="in">
       <a class="crumb" href="{pre}">← Все филиалы</a>
       <h1>{e(b['h1'])}</h1>
