@@ -466,6 +466,12 @@ def route(event):
         linked = [u["name"] for u in users() if u.get("tg")]
         return out(event, 200, {"ok": bool(r.get("ok")), "error": r.get("description", ""), "bot_name": (me_.get("result") or {}).get("username"), "tlen": len(bot.TOKEN), "bot": bool(bot.TOKEN), "linked": linked})
 
+    if path == "/admin/tg-status" and method == "GET":
+        w = (bot.api("getWebhookInfo").get("result") or {})
+        w.pop("url", None)
+        return out(event, 200, {"webhook": w, "linked": [u["name"] for u in users() if u.get("tg")],
+                                "groups": load("tg-groups.json", {"groups": {}})["groups"]})
+
     if path == "/admin/recompute" and method == "POST":
         return out(event, 200, {"people": recompute(str(body.get("month") or month_keys()[0]))})
 
@@ -509,7 +515,7 @@ BOT_CTX = {"load": load, "save": save, "ph_key": ph_key, "norm_phone": norm_phon
 def tg_setup(url):
     """Из Cloud Shell: привязать бота к адресу <шлюз>/tg с секретом, который знает только функция."""
     _, good = bot.secret_ok("", SECRET)
-    return bot.api("setWebhook", url=url, secret_token=good, allowed_updates=["message"])
+    return bot.api("setWebhook", url=url, secret_token=good, allowed_updates=["message", "edited_message"])
 
 
 def bootstrap(name, phone, uid="owner", role="owner"):
