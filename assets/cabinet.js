@@ -118,7 +118,7 @@
     state.data = data;
     var role = data.user.role, mgrView = !!data.view && role === "manager", staff = (role === "owner" || role === "manager") && !mgrView;
     show(".cb-login", false); show(".cb-tabs", true); show(".cb-out", true);
-    $$(".cb-tabs button").forEach(function (b) { b.hidden = b.dataset.roles.split(" ").indexOf(role) < 0 || (mgrView && ["mypay", "rules"].indexOf(b.dataset.tab) < 0); });
+    $$(".cb-tabs button").forEach(function (b) { b.hidden = b.dataset.roles.split(" ").indexOf(role) < 0 || (mgrView && ["mypay"].indexOf(b.dataset.tab) < 0); });
     var first = data.user.name.split(" ").slice(-1)[0];
     $(".cb-hello").textContent = staff ? first + ": " + ROLE[role] : "Здравствуйте, " + first + "!";
     renderRules(data);
