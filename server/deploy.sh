@@ -90,9 +90,9 @@ DOMAIN=$(yc serverless api-gateway get --name $GW --format json | python3 -c 'im
 echo "API: https://$DOMAIN"
 echo "$BUCKET" > "$BUCKET_FILE"
 
-# 7. Таймеры бота (время UTC): 18:00 = 21:00 Москвы вопрос о расходах, 06:00 = 09:00 Москвы отчёт владельцам
+# 7. Таймеры бота (время UTC): 18:00 = 21:00 Москвы вопрос о расходах, 06:00 = 09:00 Москвы отчёт владельцам и вопрос о нале управляющей, 19:20 = 22:20 Москвы отчёт и касса у администраторов
 if [ -n "$TG_ID" ]; then
-  for T in "ask 0 18" "report 0 6"; do
+  for T in "ask 0 18" "report 0 6" "close 20 19"; do
     set -- $T
     yc serverless trigger get --name cabinet-$1 >/dev/null 2>&1 || yc serverless trigger create timer --name cabinet-$1 \
       --cron-expression "$2 $3 ? * * *" --payload "$1" --invoke-function-id $FN_ID \

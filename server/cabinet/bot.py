@@ -176,19 +176,137 @@ def cash_lines(ctx, y):
         if not e:
             out.append(f"{names.get(b, b)}: вечернего отчёта нет")
             continue
-        parts = [f"выручка {rub(e.get('revenue') or 0)}", f"нал {rub(e.get('cash') or 0)}", f"QR {rub(e.get('qr') or 0)}"]
+        if not e.get("revenue") and e.get("box") is None:
+            continue
+        parts = [f"выручка {rub(e.get('revenue') or 0)}", f"нал {rub(e.get('cash') or 0)}", f"QR {rub(e.get('qr') or 0)}"] if e.get("revenue") is not None else []
         if e.get("card") is not None:
             parts.append(f"терминал {rub(e['card'])}")
         if e.get("box") is not None:
             parts.append(f"в кассе {rub(e['box'])}")
-            p = (datetime.date.fromisoformat(y) - datetime.timedelta(days=1)).isoformat()
-            pe = ((ctx["load"](f"reports/{p[:7]}.json", {}).get(p, {}).get(b) or {}).get("evening") or {})
-            if pe.get("box") is not None:
-                gap = pe["box"] + (e.get("cash") or 0) - e["box"]
+            c = check_cash(ctx, y, b)
+            prev = _prev_box(ctx, y, b)
+            if c:
+                parts.append("касса сходится" if not c[0] else f"НЕ СХОДИТСЯ на {rub(abs(c[0]))}: {c[1]}")
+            elif prev is not None and e.get("revenue") is not None:
+                gap = prev + (e.get("cash") or 0) - e["box"]
                 if gap:
-                    parts.append(f"ушло из кассы {rub(gap)} (траты или инкассация, проверьте)" if gap > 0 else f"в кассе больше ожидаемого на {rub(-gap)}")
+                    parts.append(f"ушло из кассы {rub(gap)}, администратор не написал на что" if gap > 0 else f"в кассе больше ожидаемого на {rub(-gap)}")
+            elif prev is not None:
+                parts.append(f"накануне {rub(prev)}")
         out.append(f"{names.get(b, b)}: " + ", ".join(parts))
     return out
+
+
+NAMES = {"reutov": "Реутов", "lyubertsy": "Люберцы (Весенняя)", "nekrasovka": "Некрасовка"}
+COLLECT_RX = r"инкас|забрал|сдал|изъял|выдал|отдал"
+
+
+def _report(ctx, date, branch):
+    f = f"reports/{date[:7]}.json"
+    rep = ctx["load"](f, {})
+    return f, rep, rep.setdefault(date, {}).setdefault(branch, {})
+
+
+def _prev_box(ctx, date, branch):
+    import datetime
+    p = (datetime.date.fromisoformat(date) - datetime.timedelta(days=1)).isoformat()
+    return (((ctx["load"](f"reports/{p[:7]}.json", {}).get(p, {}).get(branch) or {}).get("evening") or {}).get("box"))
+
+
+def check_cash(ctx, date, branch):
+    """Сходится ли касса: вчерашний остаток + нал за день − траты − инкассация = остаток сегодня.
+    Возвращает (разница, пояснение) или None, если данных мало."""
+    _, _, day = _report(ctx, date, branch)
+    e = day.get("evening") or {}
+    prev = _prev_box(ctx, date, branch)
+    if e.get("box") is None or prev is None or "out" not in day:
+        return None
+    spent = sum(x[0] for x in day["out"].get("spent", []))
+    coll = sum(x[0] for x in day["out"].get("collected", []))
+    expect = prev + (e.get("cash") or 0) - spent - coll
+    return e["box"] - expect, (f"вчера в кассе {rub(prev)}, нал за день {rub(e.get('cash') or 0)}, траты {rub(spent)}, "
+                               f"инкассация {rub(coll)}: должно быть {rub(expect)}, в отчёте {rub(e['box'])}")
+
+
+def admin_on_shift(ctx, date, branch, users):
+    """Администратор смены: по утреннему отчёту, иначе все администраторы филиала с ботом."""
+    _, _, day = _report(ctx, date, branch)
+    name = ((day.get("morning") or {}).get("admin") or "").lower()
+    adm = [u for u in users if u["role"] == "admin" and branch in (u.get("branches") or []) and u.get("tg")]
+    pick = [u for u in adm if name and any(w.lower().startswith(name[:4]) for w in u["name"].split())]
+    return pick or adm
+
+
+def admin_reply(me, text, ctx):
+    """Ответы администратора в личке: отчёт целиком, траты из кассы, инкассация."""
+    branch = next((b for b in (me.get("branches") or []) if b in NAMES), "nekrasovka")
+    today = ctx["msk"]()[:10]
+    r = parse_report(text if re.search(r"вертол|весенн|реутов|некрасов", text.lower()[:80]) else NAMES[branch].split()[0] + "\n" + text, today)
+    if r and (r["kind"] == "morning" or r.get("revenue") is not None or r.get("box") is not None):
+        f, rep, day = _report(ctx, r["date"], r["branch"])
+        r.update({"by": me["name"], "at": ctx["msk"]()})
+        day[r["kind"]] = r
+        ctx["save"](f, rep)
+        if r["kind"] == "evening" and "out" not in day:
+            return ("Записал отчёт. Из кассы сегодня что-то брали? Напишите траты и инкассацию, например: "
+                    "«300 чай, 500 моющие, инкассация 20000 Алексей». Если ничего, «0».")
+        return "Записал отчёт."
+    # траты и инкассация за сегодня
+    t = text.strip().lower()
+    f, rep, day = _report(ctx, today, branch)
+    was = "out" in day
+    out = {"spent": [], "collected": []}
+    if t not in ("0", "нет", "ничего", "-"):
+        for part in re.split(r"[\n;,]+", text):
+            n = _num(part)
+            if not n:
+                continue
+            note = re.sub(r"\d[\d\s]*\s*(₽|р\.?|руб\.?)?", "", part).strip(" -:.")
+            out["collected" if re.search(COLLECT_RX, part.lower()) else "spent"].append([n, note[:80]])
+        if not out["spent"] and not out["collected"]:
+            return "Не понял. Напишите, например: «300 чай, инкассация 20000 Алексей» или «0», если из кассы ничего не брали."
+    day["out"] = out
+    day["out"]["by"] = me["name"]
+    ctx["save"](f, rep)
+    if out["spent"]:  # траты из кассы идут и в общие расходы
+        ex = ctx["load"](f"expenses/{today[:7]}.json", {})
+        lst = [x for x in ex.get(today, []) if not (x.get("cash") and x.get("branch") == branch)]
+        lst += [{"sum": n, "note": note, "by": me["name"], "at": ctx["msk"](), "branch": branch, "cash": True} for n, note in out["spent"]]
+        ex[today] = lst
+        ctx["save"](f"expenses/{today[:7]}.json", ex)
+    c = check_cash(ctx, today, branch)
+    w = "Записал (прежнюю запись за сегодня заменил)" if was else "Записал"
+    if c and c[0]:
+        return f"{w}. Касса не сходится на {rub(abs(c[0]))} ({'больше' if c[0] > 0 else 'меньше'} ожидаемого): {c[1]}. Проверьте, пожалуйста, и напишите, что не учли."
+    return f"{w}, касса сходится." if c else f"{w}."
+
+
+def masha_boxes(me, text, ctx):
+    """Управляющая присылает нал на вчерашний вечер: «Реутов 12000, Весенняя 8000». Возвращает ответ или None."""
+    import datetime
+    low = text.lower()
+    found = []
+    for b, rx in BRANCH_KEYS:
+        if b == "nekrasovka":
+            continue
+        m = re.search(rf"(?:{rx})\w*[\s:\-–]*(?:нал\w*|в кассе|касса)?[\s:\-–]*(\d[\d\s]*)(?:₽|р\.?|руб\.?)?\s*(?:$|[,;\n])", low)
+        if m:
+            found.append((b, _num(m.group(1))))
+    if not found:
+        return None
+    y = (datetime.date.fromisoformat(ctx["msk"]()[:10]) - datetime.timedelta(days=1)).isoformat()
+    lines = []
+    for b, v in found:
+        f, rep, day = _report(ctx, y, b)
+        e = day.setdefault("evening", {"branch": b, "date": y, "kind": "evening"})
+        e.update({"box": v, "by": me["name"], "at": ctx["msk"]()})
+        ctx["save"](f, rep)
+        prev = _prev_box(ctx, y, b)
+        lines.append(f"{NAMES[b]}: {rub(v)}" + (f" (позавчера {rub(prev)}, {'+' if v >= prev else '−'}{rub(abs(v - prev))})" if prev is not None else ""))
+    have = ctx["load"](f"reports/{y[:7]}.json", {}).get(y, {})
+    missing = [NAMES[b] for b in ("reutov", "lyubertsy") if ((have.get(b) or {}).get("evening") or {}).get("box") is None]
+    return ("Записал нал на вечер " + y[8:] + "." + y[5:7] + ":\n" + "\n".join(lines)
+            + (f"\nЕщё жду: {', '.join(missing)}." if missing else ""))
 
 
 def handle_update(upd, ctx):
@@ -221,7 +339,8 @@ def handle_update(upd, ctx):
         u["tg"] = chat
         ctx["save"]("users.json", data)
         hello = {"owner": "Каждый вечер спрошу, были ли у вас расходы, а утром пришлю отчёт о прибыли.",
-                 "manager": "Каждый вечер спрошу, сколько сегодня потрачено и на что. Можно писать и в любое время: «1500 масло».",
+                 "manager": "Каждый вечер спрошу, сколько сегодня потрачено и на что, а утром попрошу нал в кассах Реутова и Весенней на вчерашний вечер.",
+                 "admin": "После закрытия буду спрашивать отчёт за смену и что брали из кассы. Отчёт можно присылать и сюда, и в рабочий чат.",
                  }.get(u["role"], "Здесь будут приходить новости кабинета.")
         send(chat, f"Здравствуйте, {u['name'].split()[-1]}! {hello}\nКабинет: https://chuvstvuy.com/master/", reply_markup={"remove_keyboard": True})
         return
@@ -231,8 +350,22 @@ def handle_update(upd, ctx):
         send(chat, "Здравствуйте! Это бот кабинета «Чувствуй». Нажмите кнопку ниже, чтобы поделиться номером: так я пойму, кто вы.",
              reply_markup={"keyboard": [[{"text": "Поделиться номером", "request_contact": True}]], "resize_keyboard": True, "one_time_keyboard": True})
         return
+    if me["role"] == "admin":
+        send(chat, admin_reply(me, text, ctx))
+        return
     if me["role"] not in ("owner", "manager"):
         send(chat, "Цифры и заработок смотрите в кабинете: https://chuvstvuy.com/master/")
+        return
+    ans = masha_boxes(me, text, ctx)
+    if ans:
+        send(chat, ans)
+        if "Ещё жду" not in ans:  # всё собрано: владельцам сводка кассы за вчера
+            import datetime
+            y = (datetime.date.fromisoformat(ctx["msk"]()[:10]) - datetime.timedelta(days=1)).isoformat()
+            txt = "\n".join([f"Касса за {y[8:]}.{y[5:7]}"] + cash_lines(ctx, y)[2:])
+            for u in data["users"]:
+                if u.get("tg") and u["role"] == "owner" and u.get("tg") != chat:
+                    send(u["tg"], txt)
         return
     if text.startswith("/report"):
         send(chat, report_text(ctx, ctx["msk"]()[:10], full=True))
@@ -291,6 +424,18 @@ def timer(payload, ctx):
         for u in users:
             if u.get("tg") and u["role"] == "owner":
                 send(u["tg"], txt)
+            if u.get("tg") and u["role"] == "manager":
+                send(u["tg"], "Доброе утро! Сколько было нала в кассе вчера вечером? Напишите, например: «Реутов 12000, Весенняя 8000».")
+    elif payload == "close":  # 22:20 Москвы: администраторам после закрытия
+        today = ctx["msk"]()[:10]
+        for b in ("nekrasovka",):
+            _, _, day = _report(ctx, today, b)
+            e = day.get("evening") or {}
+            for u in admin_on_shift(ctx, today, b, users):
+                if e.get("revenue") is None:
+                    send(u["tg"], "Добрый вечер! Пришлите, пожалуйста, отчёт за смену: нал, QR/перевод, сертификаты, абонементы, выручка, нал в кассе. Можно в рабочий чат или сюда.")
+                elif "out" not in day:
+                    send(u["tg"], "Спасибо за отчёт! Из кассы сегодня что-то брали? Напишите траты и инкассацию, например: «300 чай, инкассация 20000 Алексей». Если ничего, «0».")
 
 
 def secret_ok(header, secret):
