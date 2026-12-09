@@ -247,7 +247,7 @@ def recompute(month):
     today = msk()[:10]
     st, inc = calc.compute(month, raw, users(), pay, today)
     save(f"clients/{month}.json", {k: v.pop("clients") for k, v in st.items()})
-    save(f"stats/{month}.json", {"updated": msk(), "masters": st})
+    save(f"stats/{month}.json", {"updated": msk(), "masters": st, "unmatched": list(calc.UNMATCHED)})
     old = load(f"income/{month}.json", {}).get("days", {})
     old.update(inc)
     save(f"income/{month}.json", {"updated": msk(), "days": old})
@@ -468,6 +468,10 @@ def route(event):
         r = tg_setup(hook) if host and me_.get("ok") else me_
         linked = [u["name"] for u in users() if u.get("tg")]
         return out(event, 200, {"ok": bool(r.get("ok")), "error": r.get("description", ""), "bot_name": (me_.get("result") or {}).get("username"), "tlen": len(bot.TOKEN), "bot": bool(bot.TOKEN), "linked": linked})
+
+    if path == "/admin/unmatched" and method == "GET":
+        m = (event.get("queryStringParameters") or {}).get("month", "")
+        return out(event, 200, {"unmatched": load(f"stats/{m}.json", {}).get("unmatched", [])})
 
     if path == "/admin/tg-status" and method == "GET":
         w = (bot.api("getWebhookInfo").get("result") or {})

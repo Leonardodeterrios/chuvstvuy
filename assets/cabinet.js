@@ -66,7 +66,8 @@
   function dayParts(data, uid, d) {
     var s = (data.stats || {})[d.slice(0, 7)], v = s && (s.masters || {})[uid], p = v && v.dp && v.dp[d];
     if (!p) return "";
-    var k = Object.keys(p), sh = k.length > 1 || (k[0] && k[0] !== "Сеансы");
+    var k = Object.keys(p), nekr = ((data.user || {}).branches || []).indexOf("nekrasovka") >= 0 && data.user.role === "master";
+    var sh = nekr || k.length > 1 || (k[0] && k[0] !== "Сеансы");
     return sh ? k.map(function (n) { return (n === "KPI" ? n : n.toLowerCase()) + " " + rub(p[n]); }).join(" + ") : "";
   }
   function dayVal(data, uid, d) { var c = dayConf(data, uid, d); return c != null ? c : dayCalc(data, uid, d); }

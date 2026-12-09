@@ -48,7 +48,11 @@ def bucket(mins, title, pay):
     return ["100"] * max(1, round(total / 100))
 
 
+UNMATCHED = []  # продажи абонементов, где не удалось понять мастера (для проверки владельцем)
+
+
 def compute(month, raw, users, pay, today):
+    UNMATCHED.clear()
     """raw: {"dikidi": {филиал: rows}, "fin": days, "subs": rows, "prev_clients": {мастер: set(хешей)}}.
     Возвращает (stats_masters, income_days)."""
     mp, ap = pay.get("master", {}), pay.get("admin", {})
@@ -155,7 +159,12 @@ def compute(month, raw, users, pay, today):
             a["parts"]["3% с абонементов"] += v
             a["dp"][day]["3% абонементы"] += v
             a["cnt"]["Абонементов"] += 1
-        m = [x for x in first.get((to or "").strip().split(" ")[0].lower(), []) if x["role"] == "master" and "nekrasovka" in x.get("branches", [])]
+        tp = (to or "").replace(".", " ").split()
+        m = [x for x in first.get(tp[0].lower() if tp else "", []) if x["role"] == "master" and "nekrasovka" in x.get("branches", [])]
+        if len(m) > 1 and len(tp) > 1:  # «Ирина Т»: две Ирины, берём ту, чья фамилия на Т
+            m = [x for x in m if clean_name(x["name"]).split()[0][:len(tp[1])].lower() == tp[1].lower()] or m
+        if len(m) != 1 and to and amount:
+            UNMATCHED.append([day, str(to)[:40], round(amount)])
         if len(m) == 1 and mp.get("nekr_sub_pct"):
             v = amount * mp["nekr_sub_pct"] / 100
             a = acc(m[0]["id"])
