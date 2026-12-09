@@ -108,7 +108,7 @@ $$('[data-consent]').forEach(cb=>{
   cb.addEventListener('change',sync);sync();
 });
 
-/* Яндекс Метрика: грузится только после согласия на cookie. Без номера счётчика ничего не происходит */
+/* Яндекс Метрика: грузится сразу, баннер о cookie только сообщает. Кто нажал «Отказаться», у того со следующей страницы не грузится. Без номера счётчика ничего не происходит */
 const MID=window.METRIKA_ID;
 const goal=(n,p)=>{if(MID&&window.ym)try{ym(MID,'reachGoal',n,p)}catch(_){}};
 const ymLoad=()=>{
@@ -118,13 +118,13 @@ const ymLoad=()=>{
 };
 if(MID){
   let ck='';try{ck=localStorage.getItem('cv_cookie')||''}catch(_){}
-  if(ck==='yes')ymLoad();
-  else if(!ck){
+  if(ck!=='no')ymLoad();
+  if(!ck){
     const pre=(document.querySelector('link[rel=stylesheet]').getAttribute('href').split('assets/')[0])||'';
     const bn=document.createElement('div');bn.className='cookie';bn.setAttribute('role','dialog');bn.setAttribute('aria-label','Cookie');
-    bn.innerHTML=`<p>Мы используем cookie и Яндекс Метрику, чтобы делать сайт удобнее. <a href="${pre}privacy/">Подробнее</a></p><div><button type="button" class="btn lamp sm" data-c="yes">Хорошо</button><button type="button" class="btn line sm" data-c="no">Только нужные</button></div>`;
+    bn.innerHTML=`<p>Мы используем cookie и Яндекс Метрику, чтобы делать сайт удобнее. <a href="${pre}privacy/">Подробнее</a></p><div><button type="button" class="btn lamp sm" data-c="yes">Хорошо</button><button type="button" class="btn line sm" data-c="no">Отказаться</button></div>`;
     document.body.appendChild(bn);requestAnimationFrame(()=>bn.classList.add('on'));
-    bn.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;try{localStorage.setItem('cv_cookie',b.dataset.c)}catch(_){}bn.remove();if(b.dataset.c==='yes'){ymLoad();goal('cookie_yes')}});
+    bn.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;try{localStorage.setItem('cv_cookie',b.dataset.c)}catch(_){}bn.remove();goal(b.dataset.c==='yes'?'cookie_yes':'cookie_no')});
   }
 }
 /* цели: любые элементы с data-goal (запись, телефон, мессенджеры, сертификаты) */
