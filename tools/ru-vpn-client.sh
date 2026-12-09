@@ -7,6 +7,8 @@ IP=$(yc compute instance get ru-vpn --format json | python3 -c 'import json,sys;
 S="ssh -o StrictHostKeyChecking=no -o ConnectTimeout=8 vpn@$IP"
 $S 'sudo bash -s' <<'EOS'
 cd /etc/wireguard; umask 077
+IF=$(ip route show default | awk '{print $5}' | head -1)
+sed -i "s/-o  *-j MASQUERADE/-o $IF -j MASQUERADE/" wg0.conf
 [ -s c.key ] || wg genkey > c.key
 wg pubkey < c.key > c.pub
 sed -i '/^\[Peer\]/,$d' wg0.conf
