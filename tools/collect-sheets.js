@@ -20,8 +20,8 @@
   const SUBS = "1tBIL0D8YO5ed22FRG48Yc3vVVE4aPNQ6byHfWmhNH-Y";
   const MON = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
   const msk = new Date(Date.now() + 3 * 3600e3);
-  const months = [msk.toISOString().slice(0, 7)];
-  if (msk.getUTCDate() <= 3) { const p = new Date(msk); p.setUTCDate(0); months.push(p.toISOString().slice(0, 7)); }
+  const months = window.CV_MONTHS || [msk.toISOString().slice(0, 7)];  // CV_MONTHS: собрать прошлые месяцы
+  if (!window.CV_MONTHS && msk.getUTCDate() <= 3) { const p = new Date(msk); p.setUTCDate(0); months.push(p.toISOString().slice(0, 7)); }
 
   const here = location.pathname.includes(FIN) ? "fin" : location.pathname.includes(SUBS) ? "subs" : "";
   if (!here) return "Откройте таблицу «фин за день» или «аб и серт»";
