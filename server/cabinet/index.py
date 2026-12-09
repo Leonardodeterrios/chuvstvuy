@@ -489,7 +489,7 @@ def route(event):
 
     if path == "/admin/settings" and method == "POST":
         st = load("settings.json", {})
-        for k in ("pay", "pay_text", "rules"):
+        for k in ("pay", "pay_text", "rules", "fixed"):
             if k in body:
                 st[k] = body[k]
         save("settings.json", st)
