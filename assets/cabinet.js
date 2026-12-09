@@ -277,8 +277,10 @@
         var st = (data.stats || {})[m], pay = st ? Object.keys(st.masters || {}).reduce(function (a, k) { return a + (+st.masters[k].earn || 0); }, 0) : 0;
         $(".cb-repcards").innerHTML = card("Прибыль", rub(tIn - tEx - pay), "", "cb-hot") +
           card("Доходы", rub(tIn), Object.keys(byBr).map(function (k) { return (BN[k] || k) + " " + rub(byBr[k]); }).join(", ")) + card("Расходы", rub(tEx)) + card("Зарплата", rub(pay), "примерно");
-        $(".cb-reptbl").innerHTML = days.length ? payPlan(data, m, j) + '<details class="cb-more"><summary>Доходы и расходы по дням</summary><div class="cb-scroll"><table class="cb-tbl"><tr><th>День</th><th>Доходы</th><th>Расходы</th><th>На что</th></tr>' + days.map(function (d) {
-          return "<tr><td>" + dm(d) + "</td><td>" + rub(sumObj(inc[d])) + "</td><td>" + rub(sumItems(ex[d])) + '</td><td class="cb-wrap">' + esc((ex[d] || []).map(function (x) { return x.note; }).filter(Boolean).join(", ")) + "</td></tr>";
+        var BRS = ["reutov", "lyubertsy", "nekrasovka"];
+        $(".cb-reptbl").innerHTML = days.length ? payPlan(data, m, j) + '<details class="cb-more" open><summary>Доходы и расходы по дням</summary><div class="cb-scroll"><table class="cb-tbl cb-days-tbl"><tr><th>День</th>' + BRS.map(function (b) { return "<th>" + esc(BN[b] || b) + "</th>"; }).join("") + "<th>Доходы</th><th>Расходы</th><th>На что</th></tr>" + days.map(function (d) {
+          var b = inc[d] || {};
+          return "<tr><td>" + dm(d) + "</td>" + BRS.map(function (k) { return "<td>" + (b[k] ? rub(b[k]) : "") + "</td>"; }).join("") + "<td><b>" + rub(sumObj(b)) + "</b></td><td>" + (sumItems(ex[d]) ? rub(sumItems(ex[d])) : "") + '</td><td class="cb-wrap">' + esc((ex[d] || []).map(function (x) { return x.note; }).filter(Boolean).join(", ")) + "</td></tr>";
         }).join("") + "</table></div></details>" + ((j.income || {}).updated ? '<p class="mr-upd">Обновлено ' + esc(j.income.updated) + "</p>" : "") : '<p class="c-hint">За этот месяц данных пока нет.</p>';
       }).catch(function (e) { $(".cb-reptbl").innerHTML = '<p class="mk-err">' + esc(e.message) + "</p>"; });
     });

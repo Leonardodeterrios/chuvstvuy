@@ -720,3 +720,5 @@ body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;ma
 .cb-more{margin-top:26px}
 .cb-more summary{cursor:pointer;font-weight:600;padding:12px 0;color:var(--em)}
 .cb-more .cb-scroll{margin-top:10px}
+.cb-reptbl .cb-tbl.cb-days-tbl{min-width:640px}
+.cb-days-tbl th:first-child,.cb-days-tbl td:first-child{position:sticky;left:0;background:#fff}
