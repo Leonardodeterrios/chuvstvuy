@@ -231,6 +231,18 @@ def pay_text_for(u, text):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out_)).strip()
 
 
+def cash_now():
+    """Последний известный нал в кассе по филиалам (вечерние отчёты из чатов и от управляющей)."""
+    res = {}
+    for m in month_keys()[:2]:
+        for day, brs in sorted(load(f"reports/{m}.json", {}).items(), reverse=True):
+            for b, v in brs.items():
+                box = (v.get("evening") or {}).get("box")
+                if box is not None and (b not in res or res[b]["date"] < day):
+                    res[b] = {"date": day, "box": box}
+    return res
+
+
 def prev_month(m):
     y, mo = int(m[:4]), int(m[5:7])
     return f"{y}-{mo - 1:02d}" if mo > 1 else f"{y - 1}-12"
@@ -369,7 +381,7 @@ def route(event):
             return out(event, 200, {"ok": True, "day": items})
         if path == "/expenses" and method == "GET":
             q = (event.get("queryStringParameters") or {}).get("month") or month_keys()[0]
-            return out(event, 200, {"month": q, "expenses": load(f"expenses/{q}.json", {}), "income": load(f"income/{q}.json", {})})
+            return out(event, 200, {"month": q, "expenses": load(f"expenses/{q}.json", {}), "income": load(f"income/{q}.json", {}), "cash": cash_now()})
         if path == "/payroll/confirm" and method == "POST":
             period = str(body.get("period", ""))
             if not re.fullmatch(r"20\d\d-\d\d-[ab]", period):

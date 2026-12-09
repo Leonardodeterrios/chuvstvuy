@@ -704,3 +704,6 @@ body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;ma
 .cb-list li span small{display:block;font-size:.75rem;opacity:.6;font-weight:400}
 .cb-list li span small.cb-ok{color:#f0c070;opacity:1}
 .cb-list li span small.cb-dp{opacity:.8;margin-top:2px}
+.cb-list li.cb-due span,.cb-list li.cb-due b{font-weight:700}
+.cb-list li.cb-paid span,.cb-list li.cb-paid b{text-decoration:line-through;opacity:.55;font-weight:400}
+.cb-list li.cb-paid span small{text-decoration:none}

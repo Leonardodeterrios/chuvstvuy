@@ -241,7 +241,7 @@
     var fx = ((data.settings || {}).fixed) || [], last = +new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
     return fx.map(function (f) { var d = Math.min(+f.day, last); return { date: m + "-" + (d < 10 ? "0" : "") + d, sum: +f.sum || 0, note: f.note || "", hint: f.hint || "" }; });
   }
-  function payPlan(data, m) {
+  function payPlan(data, m, j) {
     var people = (data.people || []).filter(function (p) { return p.role === "master" || p.role === "admin"; });
     var mgr = (data.people || []).filter(function (p) { return p.role === "manager"; })[0];
     function tot(per) { return people.reduce(function (a, p) { var e = estimate(data, p.id, per); return a + (e || 0); }, 0); }
@@ -252,14 +252,33 @@
     items.push([m + "-17", "Зарплата мастерам и администраторам " + periodName(pa) + (ca != null ? ", подтверждено" : ", примерно"), ca != null ? ca : tot(pa)]);
     if (mgr) {
       var sp = (((data.stats || {})[prev] || {}).masters || {})[mgr.id], sc = (((data.stats || {})[m] || {}).masters || {})[mgr.id];
-      if (sp) items.push([m + "-" + ("0" + (sp.rest_day || 3)).slice(-2), mgr.name + ": остаток за " + MON1[+prev.slice(5) - 1].toLowerCase(), sp.rest || 0]);
-      if (sc) items.push([m + "-" + (sc.advance_day || 17), mgr.name + ": аванс за " + MON1[+m.slice(5) - 1].toLowerCase(), sc.advance || 0]);
+      if (sp) items.push([m + "-" + ("0" + (sp.rest_day || 3)).slice(-2), mgr.name + ": остаток за " + MON1[+prev.slice(5) - 1], sp.rest || 0]);
+      if (sc) items.push([m + "-" + (sc.advance_day || 17), mgr.name + ": аванс за " + MON1[+m.slice(5) - 1], sc.advance || 0]);
     }
-    items.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
-    var t = today(), sum = items.reduce(function (a, x) { return a + x[2]; }, 0), left = items.filter(function (x) { return x[0] >= t; }).reduce(function (a, x) { return a + x[2]; }, 0);
-    return "<h2>Платежи за " + esc(MON1[+m.slice(5) - 1].toLowerCase()) + "</h2>" + '<ul class="cb-list">' + items.map(function (x) {
-      return "<li><span>" + dm(x[0]) + " · " + esc(x[1]) + '<small>' + (x[0] < t ? "прошло" : x[0] === t ? "сегодня" : "впереди") + "</small></span><b>" + rub(x[2]) + "</b></li>";
-    }).join("") + "</ul>" + '<p class="mr-upd">Всего за месяц ' + rub(sum) + (left ? ", ещё впереди " + rub(left) : "") + ". Аренда уже учтена в расходах, вносить её не нужно. Коммуналку по запросу внесите во вкладке «Расходы».</p>";
+    var t = today(), up = items.filter(function (x) { return x[0] >= t; }).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    var done = items.filter(function (x) { return x[0] < t; }).sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
+    var left = up.reduce(function (a, x) { return a + x[2]; }, 0), paid = done.reduce(function (a, x) { return a + x[2]; }, 0);
+    // деньги: нал в кассах по последним отчётам и ожидаемая выручка до конца месяца
+    var cash = (j && j.cash) || {}, cashSum = 0, cashTxt = Object.keys(cash).map(function (b) { cashSum += +cash[b].box || 0; return (BN[b] || b) + " " + rub(cash[b].box) + " на " + dm(cash[b].date); }).join(", ");
+    var inc = ((j && j.income) || {}).days || {}, got = 0, lastDay = "";
+    Object.keys(inc).forEach(function (d) { if (d.slice(0, 7) === m && d <= t) { got += sumObj(inc[d]); if (d > lastDay) lastDay = d; } });
+    var dim = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), done_d = lastDay ? +lastDay.slice(8) : 0;
+    var expect = m === t.slice(0, 7) && done_d ? Math.round(got / done_d * (dim - done_d)) : 0;
+    var html = "<h2>Платежи за " + esc(MON1[+m.slice(5) - 1]) + "</h2>";
+    if (m === t.slice(0, 7)) {
+      var have = cashSum + expect, ok = have >= left;
+      html += '<div class="cb-cards">' + card("Предстоит заплатить до конца месяца", rub(left), up.length ? "ближайший платёж " + dm(up[0][0]) : "", "cb-hot") +
+        card("Нал в кассах сейчас", rub(cashSum), cashTxt || "отчётов о кассе пока нет") +
+        card("Ожидаемая выручка до конца месяца", rub(expect), "в том же темпе, что с начала месяца") +
+        card(ok ? "Хватает" : "Не хватает", rub(Math.abs(have - left)), ok ? "останется после всех платежей, если выручка пойдёт в том же темпе" : "не хватит на все платежи до конца месяца, подготовьте деньги со счёта") + "</div>" +
+        '<p class="mr-upd">Безнал и QR приходят на счёт, его баланс бот не видит: учитывайте и его.</p>';
+    }
+    function row(x, past) {
+      return '<li class="' + (past ? "cb-paid" : "cb-due") + '"><span>' + dm(x[0]) + " · " + esc(x[1]) + "<small>" + (past ? "выплачено" : x[0] === t ? "сегодня" : "предстоит") + "</small></span><b>" + rub(x[2]) + "</b></li>";
+    }
+    html += (up.length ? "<h3>Предстоит</h3>" + '<ul class="cb-list">' + up.map(function (x) { return row(x, false); }).join("") + "</ul>" : "") +
+      (done.length ? "<h3>Уже выплачено</h3>" + '<ul class="cb-list">' + done.map(function (x) { return row(x, true); }).join("") + "</ul>" : "");
+    return html + '<p class="mr-upd">Всего за месяц ' + rub(left + paid) + ", выплачено " + rub(paid) + ", предстоит " + rub(left) + ". Аренда уже учтена в расходах, вносить её не нужно. Коммуналку по запросу внесите во вкладке «Расходы».</p>";
   }
 
   function renderReport(data) {
@@ -276,7 +295,7 @@
           Object.keys(byBr).map(function (k) { return card(BN[k] || k, rub(byBr[k]), "доход за месяц"); }).join("");
         $(".cb-reptbl").innerHTML = days.length ? '<div class="cb-scroll"><table class="cb-tbl"><tr><th>День</th><th>Доходы</th><th>Расходы</th><th>На что</th></tr>' + days.map(function (d) {
           return "<tr><td>" + dm(d) + "</td><td>" + rub(sumObj(inc[d])) + "</td><td>" + rub(sumItems(ex[d])) + '</td><td class="cb-wrap">' + esc((ex[d] || []).map(function (x) { return x.note; }).filter(Boolean).join(", ")) + "</td></tr>";
-        }).join("") + "</table></div>" + payPlan(data, m) + ((j.income || {}).updated ? '<p class="mr-upd">Доходы обновлены ' + esc(j.income.updated) + ". Некрасовка по кассе, Реутов и Люберцы по проведённым записям DIKIDI.</p>" : "") : '<p class="c-hint">За этот месяц данных пока нет.</p>';
+        }).join("") + "</table></div>" + payPlan(data, m, j) + ((j.income || {}).updated ? '<p class="mr-upd">Доходы обновлены ' + esc(j.income.updated) + ". Некрасовка по кассе, Реутов и Люберцы по проведённым записям DIKIDI.</p>" : "") : '<p class="c-hint">За этот месяц данных пока нет.</p>';
       }).catch(function (e) { $(".cb-reptbl").innerHTML = '<p class="mk-err">' + esc(e.message) + "</p>"; });
     });
   }
