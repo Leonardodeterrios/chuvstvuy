@@ -66,11 +66,141 @@ def parse_expenses(text):
     return items
 
 
+BRANCH_KEYS = [("nekrasovka", r"вертол[её]тчик|некрасовк"), ("lyubertsy", r"весенн|люберц"), ("reutov", r"реутов|октябр")]
+
+
+def _num(s):
+    m = re.search(r"\d[\d\s]*", s or "")
+    return int(re.sub(r"\s", "", m.group(0))) if m else None
+
+
+def parse_report(text, today):
+    """Отчёт из чата администраторов или мастеров → {branch, date, kind, поля}. None, если это не отчёт."""
+    low = text.lower()
+    br = next((b for b, rx in BRANCH_KEYS if re.search(rx, low[:80])), None)
+    dm = re.search(r"\b(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?\b", text[:80])
+    if not br:
+        return None
+    y = int(today[:4])
+    if dm:
+        d, mth = int(dm.group(1)), int(dm.group(2))
+        if dm.group(3):
+            y = int(dm.group(3)) + (2000 if len(dm.group(3)) == 2 else 0)
+        elif mth == 12 and today[5:7] == "01":
+            y -= 1
+        try:
+            import datetime
+            date = datetime.date(y, mth, d).isoformat()
+        except ValueError:
+            return None
+    else:
+        date = today
+    r = {"branch": br, "date": date}
+    for line in text.splitlines():
+        l = line.lower().strip()
+        val = line.split(":", 1)[1] if ":" in line else line
+        if re.search(r"в кассе|остаток", l):
+            r["box"] = _num(val)
+        elif re.search(r"выручк", l) and "план" in l:
+            r["plan"] = _num(val)
+        elif re.search(r"выручк", l):
+            r["revenue"] = _num(val)
+        elif re.search(r"qr|перевод|сбп", l):
+            r["qr"] = _num(val) or 0
+        elif re.search(r"оплат\w* нал|^нал\b|наличн", l):
+            r["cash"] = _num(val) or 0
+        elif re.search(r"сертификат", l):
+            m = re.search(r"(\d+)\s*на\s*([\d\s]+)", val)
+            r["certs"] = [int(m.group(1)), _num(m.group(2))] if m else [0, 0]
+        elif re.search(r"абонемент", l):
+            m = re.search(r"(\d+)\s*на\s*([\d\s]+)", val)
+            r["passes"] = [int(m.group(1)), _num(m.group(2))] if m else [0, 0]
+        elif l.startswith("администратор"):
+            r["admin"] = val.strip()
+        elif l.startswith("массажист") or l.startswith("мастер"):
+            r["masters"] = [x.strip() for x in re.split(r"[,;]", val) if x.strip()]
+        elif l.startswith("новых"):
+            r["new"] = _num(val) or 0
+        elif re.search(r"по аб", l):
+            r["by_pass"] = _num(val) or 0
+        elif re.search(r"вод[аы]|чай|расход|потрат|моющ", l) and _num(val):
+            r.setdefault("spent", []).append([_num(val), line.strip()[:80]])
+    if "утро" in low[:120] or "plan" in r or "masters" in r:
+        r["kind"] = "morning"
+    elif {"revenue", "box", "cash"} & r.keys():
+        r["kind"] = "evening"
+    else:
+        return None
+    if r["kind"] == "evening" and r.get("revenue") is not None:
+        r["card"] = r["revenue"] - (r.get("cash") or 0) - (r.get("qr") or 0)  # терминал: сверить с банком
+    return r
+
+
+def handle_group(msg, ctx):
+    """Сообщения из рабочих чатов. Бот молчит, только записывает отчёты.
+    Читает только чаты, которые включил владелец или управляющая командой /uchet в самом чате."""
+    chat = msg["chat"]["id"]
+    text = (msg.get("text") or msg.get("caption") or "").strip()
+    st = ctx["load"]("tg-groups.json", {"groups": {}})
+    if text.startswith("/uchet"):
+        users = ctx["load"]("users.json", {"users": []})["users"]
+        who = next((u for u in users if u.get("tg") == (msg.get("from") or {}).get("id")), None)
+        if who and who["role"] in ("owner", "manager"):
+            st["groups"][str(chat)] = {"title": msg["chat"].get("title", ""), "by": who["name"], "at": ctx["msk"]()}
+            ctx["save"]("tg-groups.json", st)
+            send(chat, "Записываю отчёты из этого чата: утро, вечер, нал в кассе. Сам писать сюда не буду.")
+        return
+    if str(chat) not in st["groups"] or not text:
+        return
+    r = parse_report(text, ctx["msk"]()[:10])
+    if not r:
+        return
+    f = f"reports/{r['date'][:7]}.json"
+    rep = ctx["load"](f, {})
+    day = rep.setdefault(r["date"], {}).setdefault(r["branch"], {})
+    r.update({"msg": msg.get("message_id"), "chat": chat, "at": ctx["msk"]()})
+    day[r["kind"]] = r  # исправленное сообщение перезаписывает прежнее
+    ctx["save"](f, rep)
+
+
+def cash_lines(ctx, y):
+    """Касса за день y по филиалам: выручка, нал, QR, терминал и сверка остатка с прошлым днём."""
+    import datetime
+    names = {"reutov": "Реутов", "lyubertsy": "Люберцы", "nekrasovka": "Некрасовка"}
+    rep = ctx["load"](f"reports/{y[:7]}.json", {}).get(y, {})
+    if not rep:
+        return []
+    out = ["", "Касса по отчётам из чатов:"]
+    for b, v in rep.items():
+        e = v.get("evening")
+        if not e:
+            out.append(f"{names.get(b, b)}: вечернего отчёта нет")
+            continue
+        parts = [f"выручка {rub(e.get('revenue') or 0)}", f"нал {rub(e.get('cash') or 0)}", f"QR {rub(e.get('qr') or 0)}"]
+        if e.get("card") is not None:
+            parts.append(f"терминал {rub(e['card'])}")
+        if e.get("box") is not None:
+            parts.append(f"в кассе {rub(e['box'])}")
+            p = (datetime.date.fromisoformat(y) - datetime.timedelta(days=1)).isoformat()
+            pe = ((ctx["load"](f"reports/{p[:7]}.json", {}).get(p, {}).get(b) or {}).get("evening") or {})
+            if pe.get("box") is not None:
+                gap = pe["box"] + (e.get("cash") or 0) - e["box"]
+                if gap:
+                    parts.append(f"ушло из кассы {rub(gap)} (траты или инкассация, проверьте)" if gap > 0 else f"в кассе больше ожидаемого на {rub(-gap)}")
+        out.append(f"{names.get(b, b)}: " + ", ".join(parts))
+    return out
+
+
 def handle_update(upd, ctx):
     """ctx: функции и данные кабинета (load, save, users, ph_key, norm_phone, msk)."""
-    msg = upd.get("message") or {}
+    msg = upd.get("message") or upd.get("edited_message") or {}
     chat = (msg.get("chat") or {}).get("id")
     if not chat:
+        return
+    if (msg.get("chat") or {}).get("type") in ("group", "supergroup"):
+        handle_group(msg, ctx)
+        return
+    if upd.get("edited_message"):
         return
     data = ctx["load"]("users.json", {"users": []})
     me = next((u for u in data["users"] if u.get("tg") == chat), None)
@@ -145,7 +275,7 @@ def report_text(ctx, day, full=False):
              f"Расходы: {rub(de)}" + (" (" + ", ".join(x['note'] for x in ex.get(y, []) if x.get('note')) + ")" if ex.get(y) else ""),
              "",
              f"С начала месяца: доходы {rub(mi)}, расходы {rub(me_)}, зарплата примерно {rub(pay)}",
-             f"Чистая прибыль примерно: {rub(mi - me_ - pay)}",
+             f"Чистая прибыль примерно: {rub(mi - me_ - pay)}"] + cash_lines(ctx, y) + [
              "Подробно: https://chuvstvuy.com/master/"]
     return "\n".join(lines)
 
