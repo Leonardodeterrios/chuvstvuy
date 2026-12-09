@@ -235,11 +235,38 @@
   function sumObj(o) { return Object.keys(o || {}).reduce(function (a, k) { return a + (+o[k] || 0); }, 0); }
   function dm(d) { return d.slice(8) + "." + d.slice(5, 7); }
 
+  // обязательные платежи: аренда и коммуналка из настроек (settings.fixed), зарплаты по периодам, управляющая
+  function fixedFor(data, m) {
+    var fx = ((data.settings || {}).fixed) || [], last = +new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+    return fx.map(function (f) { var d = Math.min(+f.day, last); return { date: m + "-" + (d < 10 ? "0" : "") + d, sum: +f.sum || 0, note: f.note || "", hint: f.hint || "" }; });
+  }
+  function payPlan(data, m) {
+    var people = (data.people || []).filter(function (p) { return p.role === "master" || p.role === "admin"; });
+    var mgr = (data.people || []).filter(function (p) { return p.role === "manager"; })[0];
+    function tot(per) { return people.reduce(function (a, p) { var e = estimate(data, p.id, per); return a + (e || 0); }, 0); }
+    function conf(per) { var c = ((data.payroll || {})[per] || {}).amounts; return c ? Object.keys(c).reduce(function (a, k) { return a + (+c[k] || 0); }, 0) : null; }
+    var prev = addMonth(m, -1), items = fixedFor(data, m).map(function (f) { return [f.date, f.note + (f.hint ? " (" + f.hint + ")" : ""), f.sum]; });
+    var pb = prev + "-b", pa = m + "-a", cb = conf(pb), ca = conf(pa);
+    items.push([m + "-03", "Зарплата мастерам и администраторам " + periodName(pb) + (cb != null ? ", подтверждено" : ", примерно"), cb != null ? cb : tot(pb)]);
+    items.push([m + "-17", "Зарплата мастерам и администраторам " + periodName(pa) + (ca != null ? ", подтверждено" : ", примерно"), ca != null ? ca : tot(pa)]);
+    if (mgr) {
+      var sp = (((data.stats || {})[prev] || {}).masters || {})[mgr.id], sc = (((data.stats || {})[m] || {}).masters || {})[mgr.id];
+      if (sp) items.push([m + "-" + ("0" + (sp.rest_day || 3)).slice(-2), mgr.name + ": остаток за " + MON1[+prev.slice(5) - 1].toLowerCase(), sp.rest || 0]);
+      if (sc) items.push([m + "-" + (sc.advance_day || 17), mgr.name + ": аванс за " + MON1[+m.slice(5) - 1].toLowerCase(), sc.advance || 0]);
+    }
+    items.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+    var t = today(), sum = items.reduce(function (a, x) { return a + x[2]; }, 0), left = items.filter(function (x) { return x[0] >= t; }).reduce(function (a, x) { return a + x[2]; }, 0);
+    return "<h2>Платежи за " + esc(MON1[+m.slice(5) - 1].toLowerCase()) + "</h2>" + '<ul class="cb-list">' + items.map(function (x) {
+      return "<li><span>" + dm(x[0]) + " · " + esc(x[1]) + '<small>' + (x[0] < t ? "прошло" : x[0] === t ? "сегодня" : "впереди") + "</small></span><b>" + rub(x[2]) + "</b></li>";
+    }).join("") + "</ul>" + '<p class="mr-upd">Всего за месяц ' + rub(sum) + (left ? ", ещё впереди " + rub(left) : "") + ". Аренда уже учтена в расходах, вносить её не нужно. Коммуналку по запросу внесите во вкладке «Расходы».</p>";
+  }
+
   function renderReport(data) {
     var m0 = today().slice(0, 7);
     switcher($(".cb-rep-m"), [[m0, monthName(m0)], [addMonth(m0, -1), monthName(addMonth(m0, -1))]], function (m) {
       loadMonth(m).then(function (j) {
-        var inc = (j.income || {}).days || {}, ex = j.expenses || {};
+        var inc = (j.income || {}).days || {}, ex = Object.assign({}, j.expenses || {});
+        fixedFor(data, m).forEach(function (f) { if (f.date <= today()) ex[f.date] = (ex[f.date] || []).concat([{ sum: f.sum, note: f.note }]); });
         var days = Object.keys(inc).concat(Object.keys(ex)).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort().reverse();
         var tIn = 0, tEx = 0, byBr = {};
         days.forEach(function (d) { var b = inc[d] || {}; Object.keys(b).forEach(function (k) { tIn += b[k]; byBr[k] = (byBr[k] || 0) + b[k]; }); tEx += sumItems(ex[d]); });
@@ -248,7 +275,7 @@
           Object.keys(byBr).map(function (k) { return card(BN[k] || k, rub(byBr[k]), "доход за месяц"); }).join("");
         $(".cb-reptbl").innerHTML = days.length ? '<div class="cb-scroll"><table class="cb-tbl"><tr><th>День</th><th>Доходы</th><th>Расходы</th><th>На что</th></tr>' + days.map(function (d) {
           return "<tr><td>" + dm(d) + "</td><td>" + rub(sumObj(inc[d])) + "</td><td>" + rub(sumItems(ex[d])) + '</td><td class="cb-wrap">' + esc((ex[d] || []).map(function (x) { return x.note; }).filter(Boolean).join(", ")) + "</td></tr>";
-        }).join("") + "</table></div>" + ((j.income || {}).updated ? '<p class="mr-upd">Доходы обновлены ' + esc(j.income.updated) + ". Некрасовка по кассе, Реутов и Люберцы по проведённым записям DIKIDI.</p>" : "") : '<p class="c-hint">За этот месяц данных пока нет.</p>';
+        }).join("") + "</table></div>" + payPlan(data, m) + ((j.income || {}).updated ? '<p class="mr-upd">Доходы обновлены ' + esc(j.income.updated) + ". Некрасовка по кассе, Реутов и Люберцы по проведённым записям DIKIDI.</p>" : "") : '<p class="c-hint">За этот месяц данных пока нет.</p>';
       }).catch(function (e) { $(".cb-reptbl").innerHTML = '<p class="mk-err">' + esc(e.message) + "</p>"; });
     });
   }
@@ -283,11 +310,17 @@
     var pers = periodsNow().reverse(); // сначала прошедший период: его проверяют к выплате
     switcher($(".cb-sal-m"), pers.map(function (p) { return [p, periodName(p) + ", выплата " + payDay(p)]; }), function (per) {
       var conf = (data.payroll || {})[per] || {};
-      $(".cb-sal").innerHTML = '<div class="cb-scroll"><table class="cb-tbl"><tr><th>Сотрудник</th><th>По расчёту</th><th>К выплате</th></tr>' + people.map(function (p) {
+      $(".cb-sal").innerHTML = '<div class="cb-scroll"><table class="cb-tbl"><tr><th>Сотрудник</th><th>По расчёту</th><th>К выплате</th><th></th></tr>' + people.map(function (p) {
         var est = estimate(data, p.id, per), c = (conf.amounts || {})[p.id];
         return '<tr data-id="' + esc(p.id) + '"><td>' + esc(p.name) + "<small>" + esc(ROLE[p.role]) + "</small></td><td>" + (est == null ? "" : rub(est)) +
-          '</td><td><input class="c-in-f cb-sal-in" inputmode="numeric" value="' + esc(c != null ? c : (est != null ? Math.round(est) : "")) + '"></td></tr>';
-      }).join("") + "</table></div>" + (conf.at ? '<p class="mr-upd">Подтверждено ' + esc(conf.at) + (conf.by ? ", " + esc(conf.by) : "") + ".</p>" : "");
+          '</td><td><input class="c-in-f cb-sal-in" inputmode="numeric" value="' + esc(c != null ? c : (est != null ? Math.round(est) : "")) + '"></td><td><button type="button" class="btn line cb-sal-view">Сверить</button></td></tr>';
+      }).join("") + "<tr><td><b>Всего</b></td><td><b>" + rub(people.reduce(function (a, p) { return a + (estimate(data, p.id, per) || 0); }, 0)) + "</b></td><td></td><td></td></tr></table></div>" + (conf.at ? '<p class="mr-upd">Подтверждено ' + esc(conf.at) + (conf.by ? ", " + esc(conf.by) : "") + ".</p>" : "");
+      $$(".cb-sal-view").forEach(function (b) {
+        b.onclick = function () {
+          var id = b.closest("tr").dataset.id;
+          api("/view?id=" + encodeURIComponent(id)).then(function (d) { viewAs(d, "sal"); tab("pay"); }).catch(function (e) { $(".cb-sal-err").textContent = e.message; });
+        };
+      });
       $(".cb-sal-ok").onclick = function () {
         var am = {}; $$(".cb-sal tr[data-id]").forEach(function (tr) { var v = $(".cb-sal-in", tr).value.replace(/\s/g, ""); if (v !== "") am[tr.dataset.id] = v; });
         api("/payroll/confirm", "POST", { period: per, amounts: am }).then(function () {
@@ -380,13 +413,13 @@
 
   // просмотр кабинета сотрудника владельцем или управляющей
   var home = null;
-  function viewAs(d) {
+  function viewAs(d, back) {
     home = home || state.data;
     screenCabinet(d);
     var bar = document.createElement("p"); bar.className = "cb-demo cb-viewbar";
     bar.innerHTML = "Вы смотрите кабинет: <b>" + esc(d.user.name) + '</b>. <button type="button" class="cb-back">Вернуться в свой</button>';
     $(".cb-top").after(bar);
-    $(".cb-back").onclick = function () { bar.remove(); var h = home; home = null; screenCabinet(h); tab("team"); };
+    $(".cb-back").onclick = function () { bar.remove(); var h = home; home = null; screenCabinet(h); tab(back || "team"); };
     window.scrollTo(0, 0);
   }
 

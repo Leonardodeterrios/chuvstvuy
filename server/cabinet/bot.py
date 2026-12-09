@@ -459,6 +459,12 @@ def report_text(ctx, day, full=False):
     ex = ctx["load"](f"expenses/{m}.json", {})
     st = ctx["load"](f"stats/{m}.json", {}).get("masters", {})
     names = {"reutov": "Реутов", "lyubertsy": "Люберцы", "nekrasovka": "Некрасовка"}
+    import calendar
+    last = calendar.monthrange(d.year, d.month)[1]
+    for f in ctx["load"]("settings.json", {}).get("fixed") or []:  # аренда и постоянные платежи по датам
+        fd = f"{m}-{min(int(f.get('day', 1)), last):02d}"
+        if fd <= y:
+            ex[fd] = list(ex.get(fd, [])) + [{"sum": float(f.get("sum", 0)), "note": f.get("note", "")}]
     di = inc.get(y, {})
     de = sum(x["sum"] for x in ex.get(y, []))
     mi = sum(sum(v.values()) for k, v in inc.items() if k <= y)
