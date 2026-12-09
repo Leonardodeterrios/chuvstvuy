@@ -115,15 +115,16 @@
   }
   function screenCabinet(data) {
     state.data = data;
-    var role = data.user.role, staff = role === "owner" || role === "manager";
+    var role = data.user.role, mgrView = !!data.view && role === "manager", staff = (role === "owner" || role === "manager") && !mgrView;
     show(".cb-login", false); show(".cb-tabs", true); show(".cb-out", true);
-    $$(".cb-tabs button").forEach(function (b) { b.hidden = b.dataset.roles.split(" ").indexOf(role) < 0; });
+    $$(".cb-tabs button").forEach(function (b) { b.hidden = b.dataset.roles.split(" ").indexOf(role) < 0 || (mgrView && ["mypay", "rules"].indexOf(b.dataset.tab) < 0); });
     var first = data.user.name.split(" ").slice(-1)[0];
     $(".cb-hello").textContent = staff ? first + ": " + ROLE[role] : "Здравствуйте, " + first + "!";
     renderRules(data);
     markMe(data.user.name);
+    if (role === "manager") renderMgr(data);
     if (staff) { renderReport(data); renderExpenses(); renderSalary(data); renderTeam(data); }
-    else { renderNums(data); renderPay(data); }
+    else if (!mgrView) { renderNums(data); renderPay(data); }
     var t = null; try { t = sessionStorage.getItem("cv_cab_tab"); } catch (e) {}
     var ok = $$(".cb-tabs button").filter(function (b) { return !b.hidden; }).map(function (b) { return b.dataset.tab; });
     tab(ok.indexOf(t) >= 0 ? t : ok[0]);
@@ -151,6 +152,28 @@
       var s = (data.stats[m].masters || {})[uid];
       $(".cb-numcards").innerHTML = s && s.cards ? s.cards.map(function (c) { return card(c[0], c[1], c[2]); }).join("") : '<p class="c-hint">За этот месяц цифр пока нет.</p>';
       $(".cb-upd").textContent = data.stats[m].updated ? "Обновлено " + data.stats[m].updated + "." : "";
+    });
+  }
+
+  // ---------- управляющая: процент от выручки филиалов ----------
+  function renderMgr(data) {
+    var uid = data.user.id, ms = months(data.stats).filter(function (m) { return (data.stats[m].masters || {})[uid]; });
+    if (!ms.length) { $(".cb-mg-cards").innerHTML = '<p class="c-hint">Заработок появится после расчёта.</p>'; return; }
+    switcher($(".cb-mg-month"), ms.map(function (m) { return [m, monthName(m)]; }), function (m) {
+      var s = data.stats[m].masters[uid], mon = monthName(m).split(" ")[0];
+      $(".cb-mg-cards").innerHTML = (s.cards || []).map(function (c, i) { return card(c[0], c[1], c[2], i === s.cards.length - 1 ? "cb-hot" : ""); }).join("");
+      if (s.proj) {
+        var pct = Math.max(4, Math.min(100, Math.round(100 * (s.earn || 0) / s.proj)));
+        $(".cb-mg-prog").innerHTML = '<div class="cb-goal"><p>Если выручка пойдёт в том же темпе, за ' + esc(mon) + " выйдет около <b>" + rub(s.proj) + '</b></p><div class="cb-bar"><i style="width:' + pct + '%"></i></div>' +
+          '<p class="cb-goal-s"><span>' + rub(s.earn) + " сейчас</span><span>" + rub(s.proj) + " прогноз</span></p>" + (s.proj_hint ? '<p class="cb-tip">' + esc(s.proj_hint) + "</p>" : "") + "</div>";
+      } else $(".cb-mg-prog").innerHTML = "";
+      $(".cb-mg-parts").innerHTML = (s.parts || []).length ? "<h2>Из чего складывается</h2>" + list(s.parts.map(function (p) { return [p[0], rub(p[1])]; }).concat([["Аванс 1-го числа", rub(s.advance)], ["Остаток 3-го числа", rub(s.rest)]])) : "";
+      var ds = Object.keys(s.dp || {}).sort().reverse().slice(0, 16);
+      $(".cb-mg-days").innerHTML = ds.length ? "<h2>По дням</h2><p class=\"c-hint\">По текущей ставке. Если выручка перейдёт на следующую ступень, ставка пересчитается на весь месяц.</p>" + '<ul class="cb-list">' + ds.map(function (d) {
+        var p = s.dp[d], t = Object.keys(p).map(function (n) { return n + " " + rub(p[n]); }).join(" + ");
+        return "<li><span>" + dm(d) + '<small class="cb-dp">' + esc(t) + "</small></span><b>" + rub(s.days[d]) + "</b></li>";
+      }).join("") + "</ul>" : "";
+      $(".cb-mg-upd").textContent = data.stats[m].updated ? "Обновлено " + data.stats[m].updated + "." : "";
     });
   }
 
@@ -306,7 +329,7 @@
       return '<li data-id="' + esc(p.id) + '"><div><b>' + esc(p.name) + "</b><small>" + esc(ROLE[p.role] || "") +
         ((p.branches || []).length && p.role !== "owner" && p.role !== "manager" ? ", " + p.branches.map(function (b) { return BN[b]; }).join(", ") : "") +
         (p.ph4 ? " · номер …" + esc(p.ph4) : "") + (p.has_pin ? " · PIN задан" : " · ещё не входил") + "</small></div>" +
-        '<div class="cb-pbtn">' + (p.role === "master" || p.role === "admin" ? '<button type="button" class="btn line cb-view">Открыть кабинет</button>' : "") + (owner ? "" + (p.has_pin && p.id !== data.user.id ? '<button type="button" class="btn line cb-reset">Сбросить PIN</button>' : "") +
+        '<div class="cb-pbtn">' + (p.role === "master" || p.role === "admin" || (owner && p.role === "manager") ? '<button type="button" class="btn line cb-view">Открыть кабинет</button>' : "") + (owner ? "" + (p.has_pin && p.id !== data.user.id ? '<button type="button" class="btn line cb-reset">Сбросить PIN</button>' : "") +
           (p.id !== data.user.id ? '<button type="button" class="btn line cb-del">Удалить</button>' : "") : "") + "</div></li>";
     }).join("");
     $$(".cb-view").forEach(function (b) {

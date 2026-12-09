@@ -500,7 +500,7 @@ def week_text(ctx, today):
     rows_m, rows_a = [], []
     for uid, (dd, n, mins, earn) in acc.items():
         u = users.get(uid)
-        if not u or not (earn or n):
+        if not u or not (earn or n) or u["role"] not in ("master", "admin"):
             continue
         if u["role"] == "admin":
             rows_a.append((earn, f"{u['name']}: смен {n}, выручка {rub(mins)}, заработок {rub(earn)}"))

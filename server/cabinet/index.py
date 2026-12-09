@@ -224,7 +224,8 @@ def pay_text_for(u, text):
     for line in str(text or "").split("\n"):
         if line.startswith("#"):
             h = line.lower()
-            keep = not (("мастер" in h and u["role"] != "master") or ("админ" in h and u["role"] != "admin"))
+            keep = not (("мастер" in h and u["role"] != "master") or ("админ" in h and u["role"] != "admin")
+                        or ("управля" in h and u["role"] != "manager"))
         if keep and (nekr or "некрасовк" not in line.lower() or line.startswith("#")):
             out_.append(line)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out_)).strip()
@@ -345,7 +346,7 @@ def route(event):
             # кабинет сотрудника глазами владельца или управляющей; кабинет владельца не открывает никто
             uid = (event.get("queryStringParameters") or {}).get("id", "")
             u = find(uid)
-            if not u or u["role"] in ("owner", "manager") or u["id"] == me["id"]:
+            if not u or u["role"] == "owner" or (u["role"] == "manager" and me["role"] != "owner") or u["id"] == me["id"]:
                 return out(event, 403, {"error": "Этот кабинет открыть нельзя"})
             st = load("settings.json", {})
             return out(event, 200, {"user": public(u), "stats": stats_for(u["id"]), "rules": st.get("rules", ""),

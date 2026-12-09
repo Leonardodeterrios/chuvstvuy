@@ -5,7 +5,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Кабинет мастера | Чувствуй</title>
 <link rel="icon" href="../favicon.ico">
-<link rel="stylesheet" href="../assets/style.css?v=48">
+<link rel="stylesheet" href="../assets/style.css?v=49">
 </head><body class="mk mr">
 <main class="mk-wrap">
   <div class="cb-top"><p class="k">Кабинет мастера</p><button type="button" class="cb-out" hidden>Выйти</button></div>
@@ -31,6 +31,7 @@
   <nav class="cb-tabs" hidden>
     <button type="button" data-tab="num" data-roles="master admin">Мои цифры</button>
     <button type="button" data-tab="pay" data-roles="master admin">Заработок</button>
+    <button type="button" data-tab="mypay" data-roles="manager">Мой заработок</button>
     <button type="button" data-tab="rep" data-roles="owner manager">Отчёт</button>
     <button type="button" data-tab="exp" data-roles="owner manager">Расходы</button>
     <button type="button" data-tab="sal" data-roles="owner manager">Зарплата</button>
@@ -53,6 +54,15 @@
     <div class="cb-hist"></div>
     <div class="cb-conf"></div>
     <div class="cb-text cb-paytext"></div>
+  </section>
+
+  <section class="cb-p" data-p="mypay" hidden>
+    <div class="cb-month cb-mg-month"></div>
+    <div class="cb-cards cb-mg-cards"></div>
+    <div class="cb-mg-prog"></div>
+    <div class="cb-mg-parts"></div>
+    <div class="cb-mg-days"></div>
+    <p class="mr-upd cb-mg-upd"></p>
   </section>
 
   <section class="cb-p" data-p="rep" hidden>
@@ -134,5 +144,5 @@
   </section>
 </main>
 <script type="application/json" id="cb-cfg">{"api": "https://d5dniefgu6mmr949ck0n.uvah0e6r.apigw.yandexcloud.net", "branches": {"reutov": "Реутов", "lyubertsy": "Люберцы", "nekrasovka": "Некрасовка"}, "masters": ["Евгения", "Тибанова Наталья", "Солдатова Анастасия", "Баринова Дарья", "Селезнёва Анна", "Серова Наталия", "Завьялова Галина", "Калимуллина Диляра", "Титова Надежда", "Саяна", "Завадич Полина", "Польщикова Ксения", "Полховская Кристина", "Тишкина Ирина", "Дементьева Корнелия", "Кальницкая Ирина", "Жасмин"]}</script>
-<script src="../assets/cabinet.js?v=48"></script>
+<script src="../assets/cabinet.js?v=49"></script>
 </body></html>

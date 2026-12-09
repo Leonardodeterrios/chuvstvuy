@@ -186,6 +186,51 @@ def compute(month, raw, users, pay, today):
                     "proj": round(proj / 100) * 100 if proj else None,
                     "proj_hint": f"Ещё 2 рабочих дня дадут около {fmt_rub(round(per_day * 2 / 100) * 100)}" if per_day and today[:7] == month else "",
                     "parts": parts, "clients": sorted(a["clients"])}
+    # --- управляющая: процент от выручки филиалов за месяц (ставка по ступени выручки филиала) ---
+    mg = pay.get("manager") or {}
+    if mg.get("scales"):
+        names = {"reutov": "Реутов", "lyubertsy": "Люберцы", "nekrasovka": "Некрасовка"}
+        def rate(sc, r):
+            return max((p for p in sc if r >= p[0]), key=lambda p: p[0], default=[0, 0])[1]
+        def nxt(sc, r):
+            up = sorted(p for p in sc if p[0] > r)
+            return next((p for p in up if p[1] > rate(sc, r)), None)
+        rev = defaultdict(float)
+        for d, br in income.items():
+            if d[:7] == month and d <= today:
+                for b, v in br.items():
+                    rev[b] += v
+        for u in users:
+            if u["role"] != "manager":
+                continue
+            cards, parts, earn, proj, hints, dp = [], [], 0.0, 0.0, [], defaultdict(dict)
+            for b in ("nekrasovka", "reutov", "lyubertsy"):
+                sc = mg["scales"].get(b)
+                if not sc:
+                    continue
+                r, pr = rev.get(b, 0), rev.get(b, 0)
+                if today[:7] == month and elapsed and elapsed < dim:
+                    pr = r / elapsed * dim
+                k = rate(sc, r)
+                earn += r * k / 100
+                proj += pr * rate(sc, pr) / 100
+                n = nxt(sc, r)
+                hint = f"ставка {k:g}%" + (f", до {n[1]:g}% не хватает {fmt_rub(n[0] - r)}" if n else "")
+                cards.append([f"Выручка {names[b]}", fmt_rub(r), hint])
+                parts.append([f"{names[b]}: {k:g}% от {fmt_rub(r)}", round(r * k / 100)])
+                if n and today[:7] == month:
+                    hints.append(f"{names[b]}: до {n[1]:g}% не хватает {fmt_rub(n[0] - r)} выручки")
+                for d, br in income.items():
+                    if d[:7] == month and d <= today and br.get(b):
+                        dp[d][names[b]] = round(br[b] * k / 100)
+            adv = float(mg.get("advance", 0))
+            cards.append(["Выручка всего", fmt_rub(sum(rev.values()))])
+            cards.append(["Начислено за месяц, примерно", fmt_rub(earn), f"аванс {fmt_rub(adv)} 1-го, остаток {fmt_rub(max(0, earn - adv))} 3-го"])
+            res[u["id"]] = {"kind": "manager", "cards": cards, "earn": round(earn), "periods": {f"{month}-m": round(earn)},
+                            "days": {d: sum(v.values()) for d, v in sorted(dp.items())}, "dp": dict(sorted(dp.items())),
+                            "proj": round(proj / 100) * 100 if proj and today[:7] == month else None,
+                            "proj_hint": "; ".join(hints), "parts": parts, "advance": round(adv),
+                            "rest": round(max(0, earn - adv)), "clients": []}
     return res, {d: {b: round(v) for b, v in br.items()} for d, br in income.items()}
 
 
