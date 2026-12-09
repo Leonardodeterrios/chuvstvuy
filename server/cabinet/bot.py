@@ -158,8 +158,8 @@ def parse_report(text, today):
 
 CASH_Q = ("Из кассы сегодня что-то брали? Напишите ответом на это сообщение траты и инкассацию, например: "
           "«300 чай, 500 моющие, инкассация 20000 Алексей». Если ничего, «0».")
-REPORT_Q = ("Добрый вечер! Жду отчёт за смену: нал, QR/перевод, сертификаты, абонементы, выручка, нал в кассе. "
-            "И что брали из кассы: траты и инкассация («300 чай, инкассация 20000» или «0»).")
+REPORT_Q = ("Добрый вечер! Когда закроете смену и рассчитаете последних клиентов, пришлите отчёт: нал, QR/перевод, "
+            "сертификаты, абонементы, выручка, нал в кассе. Если сейчас есть только предварительный, присылайте, потом его можно исправить или прислать итоговый.")
 
 
 def handle_group(msg, ctx):
@@ -187,8 +187,16 @@ def handle_group(msg, ctx):
         r.update({"msg": msg.get("message_id"), "chat": chat, "at": ctx["msk"]()})
         day[r["kind"]] = r  # исправленное сообщение перезаписывает прежнее
         ctx["save"](f, rep)
-        if r["kind"] == "evening" and r["date"] == today and "out" not in day and g.get("await") == today and not msg.get("edit_date"):
-            send(chat, CASH_Q, reply_to_message_id=msg.get("message_id"))
+        if r["kind"] == "evening" and r["date"] == today and g.get("await") == today:
+            if "out" not in day:
+                if not msg.get("edit_date"):
+                    send(chat, CASH_Q, reply_to_message_id=msg.get("message_id"))
+            else:  # итоговый отчёт после ответа о кассе: сверяем заново
+                c = check_cash(ctx, today, r["branch"])
+                if c:
+                    send(chat, "Обновил отчёт, касса сходится." if not c[0] else
+                         f"Обновил отчёт. Касса не сходится на {rub(abs(c[0]))}: {c[1]}. Проверьте, пожалуйста.",
+                         reply_to_message_id=msg.get("message_id"))
         return
     to_bot = ((msg.get("reply_to_message") or {}).get("from") or {}).get("is_bot")
     if to_bot or (g.get("await") == today and re.search(r"^\s*(0|нет|ничего)\s*$|\d", text) and re.search(COLLECT_RX + r"|^\s*(0|нет|ничего)\s*$|\d+\s*\D", text.lower())):
