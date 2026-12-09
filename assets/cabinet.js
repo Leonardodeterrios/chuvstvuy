@@ -163,11 +163,7 @@
     switcher($(".cb-mg-month"), ms.map(function (m) { return [m, monthName(m)]; }), function (m) {
       var s = data.stats[m].masters[uid], mon = monthName(m).split(" ")[0];
       $(".cb-mg-cards").innerHTML = (s.cards || []).map(function (c, i) { return card(c[0], c[1], c[2], i === s.cards.length - 1 ? "cb-hot" : ""); }).join("");
-      if (s.proj) {
-        var pct = Math.max(4, Math.min(100, Math.round(100 * (s.earn || 0) / s.proj)));
-        $(".cb-mg-prog").innerHTML = '<div class="cb-goal"><p>Если выручка пойдёт в том же темпе, за ' + esc(mon) + " выйдет около <b>" + rub(s.proj) + '</b></p><div class="cb-bar"><i style="width:' + pct + '%"></i></div>' +
-          '<p class="cb-goal-s"><span>' + rub(s.earn) + " сейчас</span><span>" + rub(s.proj) + " прогноз</span></p>" + (s.proj_hint ? '<p class="cb-tip">' + esc(s.proj_hint) + "</p>" : "") + "</div>";
-      } else $(".cb-mg-prog").innerHTML = "";
+      $(".cb-mg-prog").innerHTML = "";
       $(".cb-mg-parts").innerHTML = (s.parts || []).length ? "<h2>Из чего складывается</h2>" + list(s.parts.map(function (p) { return [p[0], rub(p[1])]; }).concat([["Аванс " + (s.advance_day || 17) + "-го числа", rub(s.advance)], ["Остаток " + (s.rest_day || 3) + "-го числа следующего месяца", rub(s.rest)]])) : "";
       $(".cb-mg-upd").textContent = data.stats[m].updated ? "Обновлено " + data.stats[m].updated + "." : "";
     });
@@ -253,17 +249,12 @@
     var t = today(), up = items.filter(function (x) { return x[0] >= t; }).sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var done = items.filter(function (x) { return x[0] < t; }).sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
     var left = up.reduce(function (a, x) { return a + x[2]; }, 0), paid = done.reduce(function (a, x) { return a + x[2]; }, 0);
-    // деньги: нал в кассах по последним отчётам и ожидаемая выручка до конца месяца
+    // нал в кассах по последним вечерним отчётам (факт, без прогнозов)
     var cash = (j && j.cash) || {}, cashSum = 0, cashTxt = Object.keys(cash).map(function (b) { cashSum += +cash[b].box || 0; return (BN[b] || b) + " " + rub(cash[b].box) + " на " + dm(cash[b].date); }).join(", ");
-    var inc = ((j && j.income) || {}).days || {}, got = 0, lastDay = "";
-    Object.keys(inc).forEach(function (d) { if (d.slice(0, 7) === m && d <= t) { got += sumObj(inc[d]); if (d > lastDay) lastDay = d; } });
-    var dim = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), done_d = lastDay ? +lastDay.slice(8) : 0;
-    var expect = m === t.slice(0, 7) && done_d ? Math.round(got / done_d * (dim - done_d)) : 0;
     var html = "<h2>Платежи</h2>";
     if (m === t.slice(0, 7)) {
-      var have = cashSum + expect, ok = have >= left;
       html += '<div class="cb-cards">' + card("Предстоит", rub(left), up.length ? "ближайший " + dm(up[0][0]) : "", "cb-hot") +
-        card(ok ? "Денег хватает" : "Не хватает", rub(Math.abs(have - left)), (ok ? "останется" : "не хватит") + ": нал " + rub(cashSum) + " + ожидаемая выручка " + rub(expect)) + "</div>";
+        card("Нал в кассах", cashTxt ? rub(cashSum) : "нет данных", cashTxt || "появится после вечерних отчётов") + "</div>";
     }
     function short(x) { return x.replace(/Зарплата мастерам и администраторам /, "Зарплата ").replace(/, (примерно|подтверждено)$/, "").replace(/ \(коммуналка по запросу\)/, " + коммуналка"); }
     function row(x, past) {
