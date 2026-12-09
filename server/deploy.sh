@@ -90,12 +90,16 @@ DOMAIN=$(yc serverless api-gateway get --name $GW --format json | python3 -c 'im
 echo "API: https://$DOMAIN"
 echo "$BUCKET" > "$BUCKET_FILE"
 
-# 7. Таймеры бота (время UTC): 18:00 = 21:00 Москвы вопрос о расходах, 06:00 = 09:00 Москвы отчёт владельцам и вопрос о нале управляющей, 19:20 = 22:20 Москвы отчёт и касса у администраторов
+# 7. Таймеры бота (время UTC): 06:00 = 9:00 Москвы отчёт владельцам, 18:50 = 21:50 Москвы вопросы в рабочие чаты, управляющей и владельцам
 if [ -n "$TG_ID" ]; then
-  for T in "ask 0 18" "report 0 6" "close 20 19"; do
+  yc serverless trigger delete --name cabinet-ask >/dev/null 2>&1  # старый вопрос в 21:00, теперь всё в 21:50
+  for T in "report 0 6" "close 50 18"; do
     set -- $T
-    yc serverless trigger get --name cabinet-$1 >/dev/null 2>&1 || yc serverless trigger create timer --name cabinet-$1 \
-      --cron-expression "$2 $3 ? * * *" --payload "$1" --invoke-function-id $FN_ID \
+    C="$2 $3 ? * * *"
+    [ "$(yc serverless trigger get --name cabinet-$1 --format json 2>/dev/null | grep -o '"cron_expression": *"[^"]*"' | sed 's/.*: *"//;s/"$//')" = "$C" ] && continue
+    yc serverless trigger delete --name cabinet-$1 >/dev/null 2>&1
+    yc serverless trigger create timer --name cabinet-$1 \
+      --cron-expression "$C" --payload "$1" --invoke-function-id $FN_ID \
       --invoke-function-service-account-id $SA_ID >/dev/null
   done
   echo "Таймеры бота: есть"
