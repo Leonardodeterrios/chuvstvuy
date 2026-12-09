@@ -86,6 +86,10 @@ def compute(month, raw, users, pay, today):
             if not b:
                 continue
             rates = mp.get("m" if male else "f", {})
+            for prev_r in sorted(mp.get("before") or [], key=lambda x: x.get("until", "")):  # старые ставки до даты смены
+                if day < prev_r.get("until", ""):
+                    rates = prev_r.get("m" if male else "f", rates)
+                    break
             money = sum(float(rates.get(x, 0)) for x in b)
             a["n"] += 1
             a["min"] += sum(int(x) for x in re.findall(r"\d+", str(mins or ""))) or sum(int(x) for x in b)
