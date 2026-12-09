@@ -169,11 +169,6 @@
           '<p class="cb-goal-s"><span>' + rub(s.earn) + " сейчас</span><span>" + rub(s.proj) + " прогноз</span></p>" + (s.proj_hint ? '<p class="cb-tip">' + esc(s.proj_hint) + "</p>" : "") + "</div>";
       } else $(".cb-mg-prog").innerHTML = "";
       $(".cb-mg-parts").innerHTML = (s.parts || []).length ? "<h2>Из чего складывается</h2>" + list(s.parts.map(function (p) { return [p[0], rub(p[1])]; }).concat([["Аванс " + (s.advance_day || 17) + "-го числа", rub(s.advance)], ["Остаток " + (s.rest_day || 3) + "-го числа следующего месяца", rub(s.rest)]])) : "";
-      var ds = Object.keys(s.dp || {}).sort().reverse().slice(0, 16);
-      $(".cb-mg-days").innerHTML = ds.length ? "<h2>По дням</h2><p class=\"c-hint\">По текущей ставке. Если выручка перейдёт на следующую ступень, ставка пересчитается на весь месяц.</p>" + '<ul class="cb-list">' + ds.map(function (d) {
-        var p = s.dp[d], t = Object.keys(p).map(function (n) { return n + " " + rub(p[n]); }).join(" + ");
-        return "<li><span>" + dm(d) + '<small class="cb-dp">' + esc(t) + "</small></span><b>" + rub(s.days[d]) + "</b></li>";
-      }).join("") + "</ul>" : "";
       $(".cb-mg-upd").textContent = data.stats[m].updated ? "Обновлено " + data.stats[m].updated + "." : "";
     });
   }
@@ -270,7 +265,7 @@
       html += '<div class="cb-cards">' + card("Предстоит", rub(left), up.length ? "ближайший " + dm(up[0][0]) : "", "cb-hot") +
         card(ok ? "Денег хватает" : "Не хватает", rub(Math.abs(have - left)), (ok ? "останется" : "не хватит") + ": нал " + rub(cashSum) + " + ожидаемая выручка " + rub(expect)) + "</div>";
     }
-    function short(x) { return x.replace(/Зарплата мастерам и администраторам /, "Зарплата ").replace(/, примерно$/, "").replace(/ \(коммуналка по запросу\)/, " + коммуналка"); }
+    function short(x) { return x.replace(/Зарплата мастерам и администраторам /, "Зарплата ").replace(/, (примерно|подтверждено)$/, "").replace(/ \(коммуналка по запросу\)/, " + коммуналка"); }
     function row(x, past) {
       return '<li class="' + (past ? "cb-paid" : "cb-due") + '"><span>' + dm(x[0]) + " · " + esc(short(x[1])) + "</span><b>" + rub(x[2]) + "</b></li>";
     }

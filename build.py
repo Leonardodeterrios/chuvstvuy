@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "57"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "58"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -436,7 +436,6 @@ def master_page():
     <div class="cb-cards cb-mg-cards"></div>
     <div class="cb-mg-prog"></div>
     <div class="cb-mg-parts"></div>
-    <div class="cb-mg-days"></div>
     <p class="mr-upd cb-mg-upd"></p>
   </section>
 
