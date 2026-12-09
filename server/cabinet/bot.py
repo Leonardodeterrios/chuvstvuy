@@ -20,6 +20,26 @@ TOKEN = _t.group(0) if _t else ""
 API = os.environ.get("TG_API", "https://api.telegram.org").rstrip("/")
 
 
+# Запасные адреса прокси: пока в кеше DNS у части резолверов старые записи Reg.ru (без tg), имя может не находиться.
+# Сертификат проверяется по имени, адрес только для соединения. Адреса Cloudflare: dns.google, 09.12.2026.
+import socket
+_FALLBACK = {"tg.chuvstvuy.com": ["104.21.41.41", "172.67.159.249"]}
+_gai = socket.getaddrinfo
+
+
+def _getaddrinfo(host, *a, **kw):
+    try:
+        return _gai(host, *a, **kw)
+    except socket.gaierror:
+        if host not in _FALLBACK:
+            raise
+        port = a[0] if a else kw.get("port", 443)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, int(port or 443))) for ip in _FALLBACK[host]]
+
+
+socket.getaddrinfo = _getaddrinfo
+
+
 def api(method, **params):
     if not TOKEN:
         return {}
