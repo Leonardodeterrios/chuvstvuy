@@ -29,7 +29,9 @@
   function pick(names, month) {
     const pre = MON[+month.slice(5) - 1];
     const c = names.filter((n) => n.trim().toLowerCase().startsWith(pre));
-    return c.length ? c[c.length - 1] : null;
+    // вкладки за каждый год идут подряд («ноябрь», «ноябрь 1», «ноябрь 2»): последняя за этот год, перед ней за прошлый
+    const back = new Date(Date.now() + 3 * 3600e3).getUTCFullYear() - +month.slice(0, 4);
+    return c.length > back ? c[c.length - 1 - back] : null;
   }
   function csv(t) {
     const rows = []; let row = [], cur = "", q = false;
