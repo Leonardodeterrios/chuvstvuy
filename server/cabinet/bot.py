@@ -480,6 +480,27 @@ def report_text(ctx, day, full=False):
     return "\n".join(lines)
 
 
+def rent_reminder(ctx, today):
+    """За 2 дня и за 1 день до аренды и коммуналки: напоминание управляющей подготовить сумму."""
+    import calendar
+    import datetime
+    d0 = datetime.date.fromisoformat(today)
+    fixed = ctx["load"]("settings.json", {}).get("fixed") or []
+    lines = []
+    for ahead in (1, 2):
+        d = d0 + datetime.timedelta(days=ahead)
+        last = calendar.monthrange(d.year, d.month)[1]
+        items = [f for f in fixed if min(int(f.get("day", 1)), last) == d.day]
+        if not items:
+            continue
+        when = "Завтра" if ahead == 1 else "Послезавтра"
+        what = "; ".join(f"{f.get('note', '')} {rub(float(f.get('sum', 0)))}" + (f" + {f['hint']}" if f.get("hint") else "") for f in items)
+        lines.append(f"{when}, {d.strftime('%d.%m')}: {what}.")
+    if not lines:
+        return ""
+    return "Напоминание об оплате аренды:\n" + "\n".join(lines) + "\nПодготовьте сумму. Коммуналку по запросу уточните и внесите в «Расходы» в кабинете."
+
+
 def week_text(ctx, today):
     """Неделя Пн–Вс перед today: по каждому сотруднику дни, сеансы, часы и заработок (у админа смены и выручка)."""
     import datetime
@@ -534,6 +555,11 @@ def timer(payload, ctx):
     if payload == "report":
         import datetime
         today = ctx["msk"]()[:10]
+        rem = rent_reminder(ctx, today)
+        if rem:
+            for u in users:
+                if u.get("tg") and u["role"] == "manager":
+                    send(u["tg"], rem)
         txt = report_text(ctx, today)
         monday = datetime.date.fromisoformat(today).weekday() == 0
         for u in users:
