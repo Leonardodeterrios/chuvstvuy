@@ -229,11 +229,12 @@ def compute(month, raw, users, pay, today):
                         dp[d][names[b]] = round(br[b] * k / 100)
             adv = float(mg.get("advance", 0))
             cards.append(["Выручка всего", fmt_rub(sum(rev.values()))])
-            cards.append(["Начислено за месяц, примерно", fmt_rub(earn), f"аванс {fmt_rub(adv)} 1-го, остаток {fmt_rub(max(0, earn - adv))} 3-го"])
+            ad, rd = int(mg.get("advance_day", 17)), int(mg.get("rest_day", 3))
+            cards.append(["Начислено за месяц, примерно", fmt_rub(earn), f"аванс {fmt_rub(adv)} {ad}-го, остаток {fmt_rub(max(0, earn - adv))} {rd}-го следующего месяца"])
             res[u["id"]] = {"kind": "manager", "cards": cards, "earn": round(earn), "periods": {f"{month}-m": round(earn)},
                             "days": {d: sum(v.values()) for d, v in sorted(dp.items())}, "dp": dict(sorted(dp.items())),
                             "proj": round(proj / 100) * 100 if proj and today[:7] == month else None,
-                            "proj_hint": "; ".join(hints), "parts": parts, "advance": round(adv),
+                            "proj_hint": "; ".join(hints), "parts": parts, "advance": round(adv), "advance_day": ad, "rest_day": rd,
                             "rest": round(max(0, earn - adv)), "clients": []}
     return res, {d: {b: round(v) for b, v in br.items()} for d, br in income.items()}
 

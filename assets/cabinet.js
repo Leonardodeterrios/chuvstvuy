@@ -167,7 +167,7 @@
         $(".cb-mg-prog").innerHTML = '<div class="cb-goal"><p>Если выручка пойдёт в том же темпе, за ' + esc(mon) + " выйдет около <b>" + rub(s.proj) + '</b></p><div class="cb-bar"><i style="width:' + pct + '%"></i></div>' +
           '<p class="cb-goal-s"><span>' + rub(s.earn) + " сейчас</span><span>" + rub(s.proj) + " прогноз</span></p>" + (s.proj_hint ? '<p class="cb-tip">' + esc(s.proj_hint) + "</p>" : "") + "</div>";
       } else $(".cb-mg-prog").innerHTML = "";
-      $(".cb-mg-parts").innerHTML = (s.parts || []).length ? "<h2>Из чего складывается</h2>" + list(s.parts.map(function (p) { return [p[0], rub(p[1])]; }).concat([["Аванс 1-го числа", rub(s.advance)], ["Остаток 3-го числа", rub(s.rest)]])) : "";
+      $(".cb-mg-parts").innerHTML = (s.parts || []).length ? "<h2>Из чего складывается</h2>" + list(s.parts.map(function (p) { return [p[0], rub(p[1])]; }).concat([["Аванс " + (s.advance_day || 17) + "-го числа", rub(s.advance)], ["Остаток " + (s.rest_day || 3) + "-го числа следующего месяца", rub(s.rest)]])) : "";
       var ds = Object.keys(s.dp || {}).sort().reverse().slice(0, 16);
       $(".cb-mg-days").innerHTML = ds.length ? "<h2>По дням</h2><p class=\"c-hint\">По текущей ставке. Если выручка перейдёт на следующую ступень, ставка пересчитается на весь месяц.</p>" + '<ul class="cb-list">' + ds.map(function (d) {
         var p = s.dp[d], t = Object.keys(p).map(function (n) { return n + " " + rub(p[n]); }).join(" + ");
