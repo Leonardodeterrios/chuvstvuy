@@ -44,6 +44,10 @@ TG_API=${TG_API:-$(cat .tgapi 2>/dev/null || true)}; [ -n "$TG_API" ] && echo "$
 TG_ARGS=()
 TG_ID=$(yc lockbox secret get --name cabinet-tg --format json 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])' 2>/dev/null || true)
 if [ -n "$TG_ID" ]; then TG_ARGS=(--secret id=$TG_ID,key=TG_TOKEN,environment-variable=TG_TOKEN); echo "Бот: токен найден"; fi
+# Метрика: ключ METRIKA_TOKEN в том же секрете (если владелец его добавил); значение не выводим
+if [ -n "$TG_ID" ] && yc lockbox payload get --id $TG_ID --format json 2>/dev/null | python3 -c 'import json,sys;sys.exit(0 if any(e["key"]=="METRIKA_TOKEN" for e in json.load(sys.stdin)["entries"]) else 1)'; then
+  TG_ARGS+=(--secret id=$TG_ID,key=METRIKA_TOKEN,environment-variable=METRIKA_TOKEN); echo "Метрика: токен найден"
+fi
 
 # 4. Права сервисного аккаунта: только этот бакет и этот секрет
 yc storage bucket update --name "$BUCKET" --grants grant-type=grant-type-account,grantee-id=$SA_ID,permission=permission-full-control >/dev/null 2>&1 || true
@@ -57,7 +61,7 @@ if ! yc serverless function get --name $FN >/dev/null 2>&1; then
 fi
 FN_ID=$(yc serverless function get --name $FN --format json | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])')
 yc serverless function version create --function-name $FN --runtime python312 --entrypoint index.handler \
-  --memory 128m --execution-timeout 10s --source-path ./cabinet --service-account-id $SA_ID \
+  --memory 128m --execution-timeout 25s --source-path ./cabinet --service-account-id $SA_ID \
   --environment STORE=/function/storage/cab${TG_API:+,TG_API=$TG_API} \
   --secret id=$SECRET_ID,key=SECRET,environment-variable=SECRET "${TG_ARGS[@]}" \
   --mount type=object-storage,mount-point=cab,bucket=$BUCKET,mode=rw >/dev/null

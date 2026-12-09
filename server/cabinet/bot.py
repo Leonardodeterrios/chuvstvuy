@@ -5,6 +5,8 @@
   Ответ «1500 масло» (можно несколько строк) записывается в расходы за сегодня. «0» или «нет» значит расходов не было.
 - Каждое утро (таймер, payload "report") владельцам приходит отчёт: доходы, расходы и прибыль за вчера и с начала месяца.
 Токен бота лежит в Lockbox (секрет cabinet-tg, ключ TG_TOKEN) и передаётся в функцию переменной TG_TOKEN.
+- По понедельникам (и по команде /metrika) владельцам приходит сводка Яндекс Метрики за прошлую неделю.
+  OAuth-токен Метрики (только чтение статистики) лежит там же, в секрете cabinet-tg, ключ METRIKA_TOKEN.
 """
 import hmac
 import json
@@ -431,6 +433,10 @@ def handle_update(upd, ctx):
         if me["role"] == "owner":
             send(chat, week_text(ctx, ctx["msk"]()[:10]))
         return
+    if text.startswith("/metrika"):
+        if me["role"] == "owner":
+            send(chat, metrika_text(ctx["msk"]()[:10]))
+        return
     items = parse_expenses(text)
     day = ctx["msk"]()[:10]
     if not items and text.strip().lower() not in ("0", "нет", "ничего", "не тратили", "-"):
@@ -549,6 +555,71 @@ def week_text(ctx, today):
     return "\n".join(out)
 
 
+METRIKA_ID = "114955918"
+_mt = re.search(r"[\w.-]{20,}", os.environ.get("METRIKA_TOKEN", ""))
+METRIKA_TOKEN = _mt.group(0) if _mt else ""
+BRANCH_PATHS = [("Реутов", "/reutov"), ("Люберцы", "/lyubertsy"), ("Некрасовка", "/nekrasovka")]
+
+
+def _metrika(path, **params):
+    import urllib.parse
+    q = urllib.parse.urlencode({"ids": METRIKA_ID, "lang": "ru", "accuracy": "full", **params})
+    req = urllib.request.Request(f"https://api-metrika.yandex.net{path}?{q}",
+                                 headers={"Authorization": f"OAuth {METRIKA_TOKEN}"})
+    with urllib.request.urlopen(req, timeout=6) as r:
+        return json.loads(r.read())
+
+
+def _pct(a, b):
+    if not b:
+        return ""
+    d = round((a - b) / b * 100)
+    return f" ({'+' if d >= 0 else ''}{d}% к прошлой)"
+
+
+def metrika_text(today):
+    """Сводка Метрики за прошлую неделю Пн–Вс: визиты, источники, филиалы, действия (цели)."""
+    import datetime
+    if not METRIKA_TOKEN:
+        return "Метрика не подключена: нет токена METRIKA_TOKEN в секрете cabinet-tg."
+    d = datetime.date.fromisoformat(today)
+    end = d - datetime.timedelta(days=d.weekday() + 1)
+    start = end - datetime.timedelta(days=6)
+    p_end, p_start = start - datetime.timedelta(days=1), start - datetime.timedelta(days=7)
+    rng = {"date1": start.isoformat(), "date2": end.isoformat()}
+    try:
+        tot = lambda d1, d2: _metrika("/stat/v1/data", metrics="ym:s:visits,ym:s:users,ym:s:bounceRate,ym:s:avgVisitDurationSeconds",
+                                      date1=d1, date2=d2)["totals"]
+        v, u, br, dur = tot(rng["date1"], rng["date2"])
+        pv = tot(p_start.isoformat(), p_end.isoformat())[0]
+        src = _metrika("/stat/v1/data", dimensions="ym:s:lastTrafficSource", metrics="ym:s:visits", limit=10, **rng)["data"]
+        pages = _metrika("/stat/v1/data", dimensions="ym:pv:URLPath", metrics="ym:pv:pageviews", limit=200, **rng)["data"]
+        goals = _metrika(f"/management/v1/counter/{METRIKA_ID}/goals", ids="")["goals"]
+        gres = []
+        if goals:
+            goals = goals[:20]
+            g = _metrika("/stat/v1/data", metrics=",".join(f"ym:s:goal{x['id']}reaches" for x in goals), **rng)["totals"]
+            gres = [(x["name"], int(n)) for x, n in zip(goals, g)]
+    except Exception as ex:
+        return f"Метрика: не удалось получить данные ({type(ex).__name__}). Возможно, токен устарел."
+    out = [f"Сайт chuvstvuy.com, неделя {start.strftime('%d.%m')}–{end.strftime('%d.%m')}", "",
+           f"Визитов {int(v)}{_pct(v, pv)}, посетителей {int(u)}",
+           f"Отказы {round(br)}%, в среднем {int(dur) // 60} мин {int(dur) % 60} с на сайте"]
+    if src:
+        out += ["", "Откуда пришли:"] + [f"• {x['dimensions'][0]['name']}: {int(x['metrics'][0])}" for x in src if x["metrics"][0]]
+    br_views = []
+    for name, pref in BRANCH_PATHS:
+        n = sum(x["metrics"][0] for x in pages if (x["dimensions"][0]["name"] or "").startswith(pref))
+        br_views.append(f"• {name}: {int(n)}")
+    out += ["", "Просмотры страниц филиалов:"] + br_views
+    gres = [x for x in gres if x[1]]
+    if gres:
+        out += ["", "Действия на сайте:"] + [f"• {n}: {c}" for n, c in sorted(gres, key=lambda x: -x[1])]
+    else:
+        out += ["", "Действий на сайте (запись, звонок, сообщение) за неделю не было."]
+    return "\n".join(out)
+
+
 def timer(payload, ctx):
     """report: 9:00 МСК отчёт владельцам. close: 21:50 МСК вопросы в рабочие чаты, управляющей и владельцам."""
     users = ctx["load"]("users.json", {"users": []})["users"]
@@ -565,8 +636,9 @@ def timer(payload, ctx):
         for u in users:
             if u.get("tg") and u["role"] == "owner":
                 send(u["tg"], txt)
-                if monday:  # по понедельникам ещё итоги недели по сотрудникам
+                if monday:  # по понедельникам ещё итоги недели по сотрудникам и по сайту
                     send(u["tg"], week_text(ctx, today))
+                    send(u["tg"], metrika_text(today))
     elif payload == "close":
         today = ctx["msk"]()[:10]
         st = ctx["load"]("tg-groups.json", {"groups": {}})
