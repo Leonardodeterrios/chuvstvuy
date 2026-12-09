@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "60"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "61"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):

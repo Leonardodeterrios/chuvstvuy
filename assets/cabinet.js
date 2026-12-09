@@ -116,7 +116,7 @@
   }
   function screenCabinet(data) {
     state.data = data;
-    var role = data.user.role, mgrView = !!data.view && role === "manager", staff = (role === "owner" || role === "manager") && !mgrView;
+    var role = data.user.role, mgrView = false, staff = role === "owner" || role === "manager";
     show(".cb-login", false); show(".cb-tabs", true); show(".cb-out", true);
     $$(".cb-tabs button").forEach(function (b) { b.hidden = b.dataset.roles.split(" ").indexOf(role) < 0 || (mgrView && ["mypay"].indexOf(b.dataset.tab) < 0); });
     var first = data.user.name.split(" ").slice(-1)[0];
@@ -375,6 +375,8 @@
       b.onclick = function () {
         var id = b.closest("li").dataset.id;
         if (DEMO) { var d = Object.assign({}, data, { user: people.filter(function (p) { return p.id === id; })[0], view: true }); delete d.settings; viewAs(d); return; }
+        var pp = people.filter(function (p) { return p.id === id; })[0];
+        if (pp && pp.role === "manager") { viewAs(Object.assign({}, data, { user: pp, view: true })); return; } // управляющая видит то же, что владелец, кроме добавления людей
         api("/view?id=" + encodeURIComponent(id)).then(viewAs).catch(function (e) { $(".cb-oerr").textContent = e.message; });
       };
     });
