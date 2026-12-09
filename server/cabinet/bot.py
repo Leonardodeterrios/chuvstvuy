@@ -427,6 +427,10 @@ def handle_update(upd, ctx):
     if text.startswith("/report"):
         send(chat, report_text(ctx, ctx["msk"]()[:10], full=True))
         return
+    if text.startswith("/week"):
+        if me["role"] == "owner":
+            send(chat, week_text(ctx, ctx["msk"]()[:10]))
+        return
     items = parse_expenses(text)
     day = ctx["msk"]()[:10]
     if not items and text.strip().lower() not in ("0", "нет", "ничего", "не тратили", "-"):
@@ -470,14 +474,67 @@ def report_text(ctx, day, full=False):
     return "\n".join(lines)
 
 
+def week_text(ctx, today):
+    """Неделя Пн–Вс перед today: по каждому сотруднику дни, сеансы, часы и заработок (у админа смены и выручка)."""
+    import datetime
+    d = datetime.date.fromisoformat(today)
+    end = d - datetime.timedelta(days=d.weekday() + 1)  # прошлое воскресенье
+    start = end - datetime.timedelta(days=6)
+    days = [(start + datetime.timedelta(days=i)).isoformat() for i in range(7)]
+    users = {u["id"]: u for u in ctx["load"]("users.json", {"users": []})["users"]}
+    acc, upd = {}, []
+    for m in sorted({x[:7] for x in days}):
+        st = ctx["load"](f"stats/{m}.json", {})
+        if st.get("updated"):
+            upd.append(st["updated"])
+        for uid, v in (st.get("masters") or {}).items():
+            a = acc.setdefault(uid, [0, 0, 0, 0])  # дни, сеансы, минуты/выручка, заработок
+            for day in days:
+                if day in (v.get("days") or {}):
+                    a[3] += v["days"][day]
+                dn = (v.get("dn") or {}).get(day)
+                if dn and dn[0]:
+                    a[0] += 1
+                    a[1] += dn[0]
+                    a[2] += dn[1]
+    rows_m, rows_a = [], []
+    for uid, (dd, n, mins, earn) in acc.items():
+        u = users.get(uid)
+        if not u or not (earn or n):
+            continue
+        if u["role"] == "admin":
+            rows_a.append((earn, f"{u['name']}: смен {n}, выручка {rub(mins)}, заработок {rub(earn)}"))
+        else:
+            h = mins / 60
+            rows_m.append((earn, f"{u['name']}: дней {dd}, сеансов {n}, часов {round(h)}, заработок {rub(earn)}"
+                                 + (f", {rub(earn / h)} в час" if h else "")))
+    rows_m.sort(reverse=True)
+    rows_a.sort(reverse=True)
+    tot = sum(e for e, _ in rows_m) + sum(e for e, _ in rows_a)
+    out = [f"Неделя {start.strftime('%d.%m')}–{end.strftime('%d.%m')}: кто сколько отработал и заработал",
+           "Суммы примерные, по формуле, итог подтверждает Мария.", ""]
+    out += [f"{i}. {t}" for i, (_, t) in enumerate(rows_m, 1)] or ["Мастера: данных нет"]
+    if rows_a:
+        out += ["", "Администраторы:"] + [t for _, t in rows_a]
+    out += ["", f"Всего начислено примерно {rub(tot)}"]
+    if upd:
+        out.append(f"Данные DIKIDI и таблиц обновлены {max(upd)[8:10]}.{max(upd)[5:7]} в {max(upd)[11:16]}. Если позже воскресенья, неделя полная.")
+    return "\n".join(out)
+
+
 def timer(payload, ctx):
     """report: 9:00 МСК отчёт владельцам. close: 21:50 МСК вопросы в рабочие чаты, управляющей и владельцам."""
     users = ctx["load"]("users.json", {"users": []})["users"]
     if payload == "report":
-        txt = report_text(ctx, ctx["msk"]()[:10])
+        import datetime
+        today = ctx["msk"]()[:10]
+        txt = report_text(ctx, today)
+        monday = datetime.date.fromisoformat(today).weekday() == 0
         for u in users:
             if u.get("tg") and u["role"] == "owner":
                 send(u["tg"], txt)
+                if monday:  # по понедельникам ещё итоги недели по сотрудникам
+                    send(u["tg"], week_text(ctx, today))
     elif payload == "close":
         today = ctx["msk"]()[:10]
         st = ctx["load"]("tg-groups.json", {"groups": {}})

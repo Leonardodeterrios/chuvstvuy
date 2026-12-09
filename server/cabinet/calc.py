@@ -67,7 +67,7 @@ def compute(month, raw, users, pay, today):
 
     def acc(uid):
         return out.setdefault(uid, {"n": 0, "min": 0, "male": 0, "clients": set(), "days": set(), "earn": 0.0,
-                                    "periods": defaultdict(float), "byday": defaultdict(float), "parts": defaultdict(float), "cnt": defaultdict(int)})
+                                    "periods": defaultdict(float), "byday": defaultdict(float), "dn": defaultdict(lambda: [0, 0]), "parts": defaultdict(float), "cnt": defaultdict(int)})
 
     # --- мастера: записи DIKIDI ---
     for br, rows in (raw.get("dikidi") or {}).items():
@@ -96,6 +96,8 @@ def compute(month, raw, users, pay, today):
             a["earn"] += money
             a["periods"][period_of(day)] += money
             a["byday"][day] += money
+            a["dn"][day][0] += 1
+            a["dn"][day][1] += sum(int(x) for x in re.findall(r"\d+", str(mins or ""))) or sum(int(x) for x in b)
             a["parts"]["Сеансы с мужчинами" if male else "Сеансы с девушками"] += money
             a["cnt"]["Сеансы с мужчинами" if male else "Сеансы с девушками"] += 1
 
@@ -124,6 +126,8 @@ def compute(month, raw, users, pay, today):
         a["earn"] += shift + kpi
         a["periods"][period_of(day)] += shift + kpi
         a["byday"][day] += shift + kpi
+        a["dn"][day][0] += 1
+        a["dn"][day][1] += t
         a["parts"]["Смены"] += shift
         a["cnt"]["Смены"] += 1
         a["parts"]["KPI дня"] += kpi
@@ -171,6 +175,7 @@ def compute(month, raw, users, pay, today):
                      ["Мужчин", str(a["male"])]]
         parts = [[f"{k}, {a['cnt'][k]}" if a["cnt"].get(k) else k, round(v)] for k, v in a["parts"].items() if v]
         res[uid] = {"cards": cards, "earn": round(a["earn"]), "periods": {k: round(v) for k, v in a["periods"].items()}, "days": {k: round(v) for k, v in sorted(a["byday"].items())},
+                    "dn": {k: [v[0], round(v[1])] for k, v in sorted(a["dn"].items())},  # по дням: сеансы и минуты (у админа смены и выручка)
                     "proj": round(proj / 100) * 100 if proj else None,
                     "proj_hint": f"Ещё 2 рабочих дня дадут около {fmt_rub(round(per_day * 2 / 100) * 100)}" if per_day and today[:7] == month else "",
                     "parts": parts, "clients": sorted(a["clients"])}
