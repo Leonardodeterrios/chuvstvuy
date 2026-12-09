@@ -1,9 +1,18 @@
-// Прокси для Telegram Bot API на Cloudflare Workers.
-// Из Яндекс Облака api.telegram.org недоступен, поэтому функция кабинета шлёт запросы сюда, а воркер пересылает их в Telegram.
-// Пропускает только адреса вида /bot<токен>/<метод>. Токен воркер не хранит.
+// Прокси для Telegram Bot API на Cloudflare Workers (tg.chuvstvuy.com).
+// Туда: из Яндекс Облака api.telegram.org недоступен, функция кабинета шлёт запросы сюда, воркер пересылает в Telegram.
+// Обратно: Telegram не может подключиться к шлюзу Яндекса, поэтому вебхук стоит на /hook, а воркер пересылает его в /tg функции.
+// Пропускает только /bot<токен>/<метод> и /hook. Токен воркер не хранит, секрет вебхука проверяет сама функция.
+const GW = "https://d5dniefgu6mmr949ck0n.uvah0e6r.apigw.yandexcloud.net/tg";
 export default {
   async fetch(req) {
     const u = new URL(req.url);
+    if (u.pathname === "/hook" && req.method === "POST") {
+      return fetch(GW, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Telegram-Bot-Api-Secret-Token": req.headers.get("X-Telegram-Bot-Api-Secret-Token") || "" },
+        body: await req.arrayBuffer(),
+      });
+    }
     if (!/^\/bot\d+:[\w-]+\/\w+$/.test(u.pathname)) return new Response("not found", { status: 404 });
     return fetch("https://api.telegram.org" + u.pathname + u.search, {
       method: req.method,

@@ -462,7 +462,9 @@ def route(event):
         # привязка бота к адресу шлюза; токен знает только функция
         host = (event.get("headers") or {}).get("Host") or (event.get("headers") or {}).get("host") or ""
         me_ = bot.api("getMe")
-        r = tg_setup(f"https://{host}/tg") if host and me_.get("ok") else me_
+        # Telegram не достаёт до шлюза Яндекса: вебхук идёт через прокси (tools/tg-proxy.js, путь /hook)
+        hook = bot.API + "/hook" if "api.telegram.org" not in bot.API else f"https://{host}/tg"
+        r = tg_setup(hook) if host and me_.get("ok") else me_
         linked = [u["name"] for u in users() if u.get("tg")]
         return out(event, 200, {"ok": bool(r.get("ok")), "error": r.get("description", ""), "bot_name": (me_.get("result") or {}).get("username"), "tlen": len(bot.TOKEN), "bot": bool(bot.TOKEN), "linked": linked})
 
