@@ -707,3 +707,16 @@ body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;ma
 .cb-list li.cb-due span,.cb-list li.cb-due b{font-weight:700}
 .cb-list li.cb-paid span,.cb-list li.cb-paid b{text-decoration:line-through;opacity:.55;font-weight:400}
 .cb-list li.cb-paid span small{text-decoration:none}
+
+/* кабинет: больше воздуха между блоками */
+.cb-p>*+*{margin-top:22px}
+.cb-p h2{margin:34px 0 12px}
+.cb-p .cb-cards+*{margin-top:22px}
+.cb-reptbl>*+*{margin-top:18px}
+.cb-list+.cb-list{margin-top:14px}
+.cb-list li{padding:14px 18px}
+.cb-cards{gap:12px}
+.cb-card{padding:18px}
+.cb-more{margin-top:26px}
+.cb-more summary{cursor:pointer;font-weight:600;padding:12px 0;color:var(--em)}
+.cb-more .cb-scroll{margin-top:10px}

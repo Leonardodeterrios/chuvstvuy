@@ -264,21 +264,19 @@
     Object.keys(inc).forEach(function (d) { if (d.slice(0, 7) === m && d <= t) { got += sumObj(inc[d]); if (d > lastDay) lastDay = d; } });
     var dim = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), done_d = lastDay ? +lastDay.slice(8) : 0;
     var expect = m === t.slice(0, 7) && done_d ? Math.round(got / done_d * (dim - done_d)) : 0;
-    var html = "<h2>Платежи за " + esc(MON1[+m.slice(5) - 1]) + "</h2>";
+    var html = "<h2>Платежи</h2>";
     if (m === t.slice(0, 7)) {
       var have = cashSum + expect, ok = have >= left;
-      html += '<div class="cb-cards">' + card("Предстоит заплатить до конца месяца", rub(left), up.length ? "ближайший платёж " + dm(up[0][0]) : "", "cb-hot") +
-        card("Нал в кассах сейчас", rub(cashSum), cashTxt || "отчётов о кассе пока нет") +
-        card("Ожидаемая выручка до конца месяца", rub(expect), "в том же темпе, что с начала месяца") +
-        card(ok ? "Хватает" : "Не хватает", rub(Math.abs(have - left)), ok ? "останется после всех платежей, если выручка пойдёт в том же темпе" : "не хватит на все платежи до конца месяца, подготовьте деньги со счёта") + "</div>" +
-        '<p class="mr-upd">Безнал и QR приходят на счёт, его баланс бот не видит: учитывайте и его.</p>';
+      html += '<div class="cb-cards">' + card("Предстоит", rub(left), up.length ? "ближайший " + dm(up[0][0]) : "", "cb-hot") +
+        card(ok ? "Денег хватает" : "Не хватает", rub(Math.abs(have - left)), (ok ? "останется" : "не хватит") + ": нал " + rub(cashSum) + " + ожидаемая выручка " + rub(expect)) + "</div>";
     }
+    function short(x) { return x.replace(/Зарплата мастерам и администраторам /, "Зарплата ").replace(/, примерно$/, "").replace(/ \(коммуналка по запросу\)/, " + коммуналка"); }
     function row(x, past) {
-      return '<li class="' + (past ? "cb-paid" : "cb-due") + '"><span>' + dm(x[0]) + " · " + esc(x[1]) + "<small>" + (past ? "выплачено" : x[0] === t ? "сегодня" : "предстоит") + "</small></span><b>" + rub(x[2]) + "</b></li>";
+      return '<li class="' + (past ? "cb-paid" : "cb-due") + '"><span>' + dm(x[0]) + " · " + esc(short(x[1])) + "</span><b>" + rub(x[2]) + "</b></li>";
     }
-    html += (up.length ? "<h3>Предстоит</h3>" + '<ul class="cb-list">' + up.map(function (x) { return row(x, false); }).join("") + "</ul>" : "") +
-      (done.length ? "<h3>Уже выплачено</h3>" + '<ul class="cb-list">' + done.map(function (x) { return row(x, true); }).join("") + "</ul>" : "");
-    return html + '<p class="mr-upd">Всего за месяц ' + rub(left + paid) + ", выплачено " + rub(paid) + ", предстоит " + rub(left) + ". Аренда уже учтена в расходах, вносить её не нужно. Коммуналку по запросу внесите во вкладке «Расходы».</p>";
+    html += (up.length ? '<ul class="cb-list">' + up.map(function (x) { return row(x, false); }).join("") + "</ul>" : "") +
+      (done.length ? '<ul class="cb-list cb-list-paid">' + done.map(function (x) { return row(x, true); }).join("") + "</ul>" : "");
+    return html;
   }
 
   function renderReport(data) {
@@ -291,11 +289,11 @@
         var tIn = 0, tEx = 0, byBr = {};
         days.forEach(function (d) { var b = inc[d] || {}; Object.keys(b).forEach(function (k) { tIn += b[k]; byBr[k] = (byBr[k] || 0) + b[k]; }); tEx += sumItems(ex[d]); });
         var st = (data.stats || {})[m], pay = st ? Object.keys(st.masters || {}).reduce(function (a, k) { return a + (+st.masters[k].earn || 0); }, 0) : 0;
-        $(".cb-repcards").innerHTML = card("Чистая прибыль", rub(tIn - tEx - pay), "доходы минус расходы и зарплата", "cb-hot") + card("Доходы", rub(tIn)) + card("Расходы", rub(tEx)) + card("Зарплата, примерно", rub(pay)) +
-          Object.keys(byBr).map(function (k) { return card(BN[k] || k, rub(byBr[k]), "доход за месяц"); }).join("");
-        $(".cb-reptbl").innerHTML = days.length ? '<div class="cb-scroll"><table class="cb-tbl"><tr><th>День</th><th>Доходы</th><th>Расходы</th><th>На что</th></tr>' + days.map(function (d) {
+        $(".cb-repcards").innerHTML = card("Прибыль", rub(tIn - tEx - pay), "", "cb-hot") +
+          card("Доходы", rub(tIn), Object.keys(byBr).map(function (k) { return (BN[k] || k) + " " + rub(byBr[k]); }).join(", ")) + card("Расходы", rub(tEx)) + card("Зарплата", rub(pay), "примерно");
+        $(".cb-reptbl").innerHTML = days.length ? payPlan(data, m, j) + '<details class="cb-more"><summary>Доходы и расходы по дням</summary><div class="cb-scroll"><table class="cb-tbl"><tr><th>День</th><th>Доходы</th><th>Расходы</th><th>На что</th></tr>' + days.map(function (d) {
           return "<tr><td>" + dm(d) + "</td><td>" + rub(sumObj(inc[d])) + "</td><td>" + rub(sumItems(ex[d])) + '</td><td class="cb-wrap">' + esc((ex[d] || []).map(function (x) { return x.note; }).filter(Boolean).join(", ")) + "</td></tr>";
-        }).join("") + "</table></div>" + payPlan(data, m, j) + ((j.income || {}).updated ? '<p class="mr-upd">Доходы обновлены ' + esc(j.income.updated) + ". Некрасовка по кассе, Реутов и Люберцы по проведённым записям DIKIDI.</p>" : "") : '<p class="c-hint">За этот месяц данных пока нет.</p>';
+        }).join("") + "</table></div></details>" + ((j.income || {}).updated ? '<p class="mr-upd">Обновлено ' + esc(j.income.updated) + "</p>" : "") : '<p class="c-hint">За этот месяц данных пока нет.</p>';
       }).catch(function (e) { $(".cb-reptbl").innerHTML = '<p class="mk-err">' + esc(e.message) + "</p>"; });
     });
   }
