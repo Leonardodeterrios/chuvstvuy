@@ -63,6 +63,12 @@
   // заработок за день: подтверждённый управляющей, иначе по расчёту
   function dayCalc(data, uid, d) { var s = (data.stats || {})[d.slice(0, 7)]; var v = s && (s.masters || {})[uid]; return v && v.days ? v.days[d] : undefined; }
   function dayConf(data, uid, d) { var c = (data.paydays || {})[d]; return c ? (c.amounts || {})[uid] : undefined; }
+  function dayParts(data, uid, d) {
+    var s = (data.stats || {})[d.slice(0, 7)], v = s && (s.masters || {})[uid], p = v && v.dp && v.dp[d];
+    if (!p) return "";
+    var k = Object.keys(p), sh = k.length > 1 || (k[0] && k[0] !== "Сеансы");
+    return sh ? k.map(function (n) { return (n === "KPI" ? n : n.toLowerCase()) + " " + rub(p[n]); }).join(" + ") : "";
+  }
   function dayVal(data, uid, d) { var c = dayConf(data, uid, d); return c != null ? c : dayCalc(data, uid, d); }
   function estimate(data, uid, per) {
     var v = null, byDay = false;
@@ -170,7 +176,7 @@
     }
     $(".cb-days").innerHTML = ds.length ? "<h2>По дням</h2>" + '<ul class="cb-list">' + ds.slice(0, 16).map(function (d) {
       var ok = dayConf(data, uid, d) != null;
-      return "<li><span>" + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "примерно") + "</small></span><b>" + rub(dayVal(data, uid, d)) + "</b></li>";
+      return "<li><span>" + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "примерно") + "</small>" + (ok ? "" : (function (t) { return t ? '<small class="cb-dp">' + esc(t) + "</small>" : ""; })(dayParts(data, uid, d))) + "</span><b>" + rub(dayVal(data, uid, d)) + "</b></li>";
     }).join("") + "</ul>" : "";
     $(".cb-parts").innerHTML = s && s.parts && s.parts.length ? "<h2>Из чего складывается за месяц</h2>" + list(s.parts.map(function (p) { return [p[0], rub(p[1])]; })) : "";
     var hist = [];

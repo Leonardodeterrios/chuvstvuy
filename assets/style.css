@@ -702,3 +702,4 @@ body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;ma
 .cb-back{background:none;border:0;padding:0;font:inherit;color:var(--em);text-decoration:underline;cursor:pointer}
 .cb-list li span small{display:block;font-size:.75rem;opacity:.6;font-weight:400}
 .cb-list li span small.cb-ok{color:#f0c070;opacity:1}
+.cb-list li span small.cb-dp{opacity:.8;margin-top:2px}
