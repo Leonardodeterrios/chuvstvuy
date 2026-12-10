@@ -71,7 +71,7 @@ def compute(month, raw, users, pay, today):
 
     def acc(uid):
         return out.setdefault(uid, {"n": 0, "min": 0, "male": 0, "clients": set(), "days": set(), "earn": 0.0,
-                                    "periods": defaultdict(float), "byday": defaultdict(float), "dn": defaultdict(lambda: [0, 0]), "dp": defaultdict(lambda: defaultdict(float)), "dc": defaultdict(lambda: defaultdict(int)), "dcl": defaultdict(set), "parts": defaultdict(float), "cnt": defaultdict(int)})
+                                    "periods": defaultdict(float), "byday": defaultdict(float), "dn": defaultdict(lambda: [0, 0]), "dp": defaultdict(lambda: defaultdict(float)), "dc": defaultdict(lambda: defaultdict(int)), "dcl": defaultdict(set), "dd": defaultdict(lambda: defaultdict(int)), "parts": defaultdict(float), "cnt": defaultdict(int)})
 
     # --- мастера: записи DIKIDI ---
     for br, rows in (raw.get("dikidi") or {}).items():
@@ -109,6 +109,7 @@ def compute(month, raw, users, pay, today):
             a["dn"][day][1] += sum(int(x) for x in re.findall(r"\d+", str(mins or ""))) or sum(int(x) for x in b)
             a["dp"][day]["Мужчины" if male else "Девушки"] += money  # по дням: из чего сумма
             a["dc"][day]["Мужчины" if male else "Девушки"] += 1
+            a["dd"][day][("м" if male else "ж") + "+".join(b)] += 1  # по дням: сколько сеансов какой длины
             a["parts"]["Сеансы с мужчинами" if male else "Сеансы с девушками"] += money
             a["cnt"]["Сеансы с мужчинами" if male else "Сеансы с девушками"] += 1
 
@@ -202,7 +203,8 @@ def compute(month, raw, users, pay, today):
                     "dn": {k: [v[0], round(v[1])] for k, v in sorted(a["dn"].items())},
                     "dp": {k: {n: round(x) for n, x in v.items() if round(x)} for k, v in sorted(a["dp"].items())},
                     "dc": {k: dict(v) for k, v in sorted(a["dc"].items())},
-                    "dcl": {k: sorted(v) for k, v in sorted(a["dcl"].items())},  # клиенты по дням (хеши), наружу не отдаются  # по дням: сколько сеансов, смен, абонементов  # по дням: из чего сумма  # по дням: сеансы и минуты (у админа смены и выручка)
+                    "dcl": {k: sorted(v) for k, v in sorted(a["dcl"].items())},
+                    "dd": {k: dict(v) for k, v in sorted(a["dd"].items())},  # клиенты по дням (хеши), наружу не отдаются  # по дням: сколько сеансов, смен, абонементов  # по дням: из чего сумма  # по дням: сеансы и минуты (у админа смены и выручка)
                     "proj": round(proj / 100) * 100 if proj else None,
                     "proj_hint": f"Ещё 2 рабочих дня дадут около {fmt_rub(round(per_day * 2 / 100) * 100)}" if per_day and today[:7] == month else "",
                     "parts": parts, "clients": sorted(a["clients"])}

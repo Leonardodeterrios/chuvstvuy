@@ -63,14 +63,22 @@
   // заработок за день: подтверждённый управляющей, иначе по расчёту
   function dayCalc(data, uid, d) { var s = (data.stats || {})[d.slice(0, 7)]; var v = s && (s.masters || {})[uid]; return v && v.days ? v.days[d] : undefined; }
   function dayConf(data, uid, d) { var c = (data.paydays || {})[d]; return c ? (c.amounts || {})[uid] : undefined; }
-  function dayParts(data, uid, d) {
+  function dayParts(data, uid, d) {  // из чего сумма дня: «3 жен по 50 мин + 1 муж 30 мин + 3% абонементы 500 ₽»
     var s = (data.stats || {})[d.slice(0, 7)], v = s && (s.masters || {})[uid], p = v && v.dp && v.dp[d];
     if (!p) return "";
-    var k = Object.keys(p), nekr = ((data.user || {}).branches || []).indexOf("nekrasovka") >= 0 && data.user.role === "master";
-    var plain = { "Сеансы": 1, "Девушки": 1 };
-    var sh = nekr || k.length > 1 || (k[0] && !plain[k[0]]);
-    var c = v.dc && v.dc[d] || {};
-    return sh ? k.map(function (n) { return (n === "KPI" ? n : n.toLowerCase()) + (c[n] && (n === "Девушки" || n === "Мужчины") ? " (" + c[n] + ")" : "") + " " + rub(p[n]); }).join(" + ") : "";
+    var out = [], dd = v.dd && v.dd[d];
+    if (dd) {
+      Object.keys(dd).sort(function (a, b) { return a[0] === b[0] ? (parseInt(a.slice(1)) - parseInt(b.slice(1))) : (a[0] === "ж" ? -1 : 1); }).forEach(function (k) {
+        var n = dd[k], who = k[0] === "м" ? "муж" : "жен", dur = k.slice(1);
+        out.push(n + " " + who + (n > 1 ? " по " : " ") + dur + " мин");
+      });
+    }
+    Object.keys(p).forEach(function (n) {
+      if (dd && (n === "Девушки" || n === "Мужчины" || n === "Сеансы")) return;
+      var c = v.dc && v.dc[d] && v.dc[d][n];
+      out.push((n === "KPI" ? n : n.toLowerCase()) + (c && (n === "Девушки" || n === "Мужчины") ? " (" + c + ")" : "") + " " + rub(p[n]));
+    });
+    return out.join(" + ");
   }
   function dayVal(data, uid, d) { var c = dayConf(data, uid, d); return c != null ? c : dayCalc(data, uid, d); }
   function estimate(data, uid, per) {
