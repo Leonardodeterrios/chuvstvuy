@@ -439,6 +439,106 @@ def wheel_text(ctx):
     return "\n".join(out) if len(out) > 1 else "Колесо ещё никто не крутил."
 
 
+# ---------- новогодняя акция: учёт подарков ----------
+GIFT_RX = re.compile(r"^\s*(отмена\s+)?подар\w*\s+(ванн\w*|чай\w*|набор\w*)\s*(.*)$", re.I)
+STOCK_RX = re.compile(r"^\s*(приход|остаток)\s+(\d+)\s+(ванн\w*|чай\w*|набор\w*)\s*(.*)$", re.I)
+GIFT_NAME = {"vanna": "чай для ванны", "chay": "чайный набор"}
+LOW = 15
+
+
+def _br_word(t):
+    t = (t or "").lower()
+    for k, b in (("реут", "reutov"), ("октяб", "reutov"), ("люб", "lyubertsy"), ("весен", "lyubertsy"), ("некр", "nekrasovka"), ("вертол", "nekrasovka")):
+        if k in t:
+            return b
+    return ""
+
+
+def _gift_kind(w):
+    return "vanna" if w.lower().startswith("ванн") else "chay"
+
+
+def _left_line(st, b):
+    x = st.get(b, {})
+    return f"осталось: ванна {max(x.get('vanna', 0), 0)}, набор {max(x.get('chay', 0), 0)}"
+
+
+def gift_reply(me, text, ctx):
+    """Мастер: «подарок ванна» или «подарок чай [филиал]». «отмена подарок ванна» убирает свою последнюю запись."""
+    m = GIFT_RX.match(text)
+    kind = _gift_kind(m.group(2))
+    b = _br_word(m.group(3))
+    mine = [x for x in (me.get("branches") or []) if x in BR_NAME]
+    if not b:
+        if len(mine) == 1:
+            b = mine[0]
+        else:
+            return f"В каком филиале? Напишите, например: «подарок {m.group(2).lower()} Реутов»."
+    st = ctx["load"]("gifts/stock.json", {})
+    log = ctx["load"]("gifts/log.json", [])
+    if m.group(1):
+        for i in range(len(log) - 1, -1, -1):
+            x = log[i]
+            if x.get("by") == me["id"] and x.get("b") == b and x.get("k") == kind and x.get("n", -1) < 0:
+                log.pop(i)
+                st.setdefault(b, {})[kind] = st.get(b, {}).get(kind, 0) + 1
+                ctx["save"]("gifts/log.json", log)
+                ctx["save"]("gifts/stock.json", st)
+                return f"Отменил одну выдачу: {GIFT_NAME[kind]}, {BR_NAME[b]}. Сейчас {_left_line(st, b)}."
+        return "Не нашёл вашей выдачи, которую можно отменить."
+    left = st.get(b, {}).get(kind, 0) - 1
+    st.setdefault(b, {})[kind] = left
+    log.append({"at": ctx["msk"](), "b": b, "k": kind, "n": -1, "by": me["id"], "who": me["name"]})
+    ctx["save"]("gifts/stock.json", st)
+    ctx["save"]("gifts/log.json", log)
+    if left == LOW - 1 or left == 5 or left == 0:  # предупреждаем владельцев и управляющую один раз на каждом пороге
+        users = ctx["load"]("users.json", {"users": []})["users"]
+        for u in users:
+            if u.get("tg") and u["role"] in ("owner", "manager"):
+                send(u["tg"], f"Подарки: в филиале {BR_NAME[b]} {GIFT_NAME[kind]} осталось {max(left, 0)}. Пора дозаказать или привезти.")
+    warn = " Подарки этого вида в филиале закончились, предложите другой." if left < 0 else ""
+    return f"Записал: {GIFT_NAME[kind]}, {BR_NAME[b]}. Спасибо! Сейчас {_left_line(st, b)}.{warn}"
+
+
+def stock_reply(me, text, ctx):
+    """Управляющая, администратор или владелец: «приход 30 ванна Реутов» добавляет, «остаток 12 чай Некрасовка» задаёт число после пересчёта."""
+    if me["role"] not in ("owner", "manager", "admin"):
+        return "Приход подарков записывают управляющая и администраторы."
+    m = STOCK_RX.match(text)
+    n, kind, b = int(m.group(2)), _gift_kind(m.group(3)), _br_word(m.group(4))
+    if not b:
+        return "Укажите филиал, например: «приход 30 ванна Реутов»."
+    st = ctx["load"]("gifts/stock.json", {})
+    cur = st.get(b, {}).get(kind, 0)
+    new = cur + n if m.group(1).lower() == "приход" else n
+    st.setdefault(b, {})[kind] = new
+    log = ctx["load"]("gifts/log.json", [])
+    log.append({"at": ctx["msk"](), "b": b, "k": kind, "n": new - cur, "by": me["id"], "who": me["name"], "op": m.group(1).lower()})
+    ctx["save"]("gifts/stock.json", st)
+    ctx["save"]("gifts/log.json", log)
+    return f"Записал. {BR_NAME[b]}, {_left_line(st, b)}."
+
+
+def gifts_text(ctx, day=None):
+    """Сводка для владельцев и управляющей: выдано сегодня и всего, что выбирают, остатки."""
+    st = ctx["load"]("gifts/stock.json", {})
+    log = ctx["load"]("gifts/log.json", [])
+    out = ["Подарки акции" + (f" за {day[8:10]}.{day[5:7]}" if day else "")]
+    tot = {"vanna": 0, "chay": 0}
+    for b in ("reutov", "lyubertsy", "nekrasovka"):
+        give = [x for x in log if x["b"] == b and x.get("n", 0) < 0]
+        today = [x for x in give if day and x["at"][:10] == day]
+        v = sum(1 for x in give if x["k"] == "vanna")
+        c = sum(1 for x in give if x["k"] == "chay")
+        tot["vanna"] += v
+        tot["chay"] += c
+        out.append(f"{BR_NAME[b]}: выдано {len(give)}" + (f" (сегодня {len(today)})" if day else "") + f", ванна {v}, набор {c}; {_left_line(st, b)}")
+    all_ = tot["vanna"] + tot["chay"]
+    if all_:
+        out.append(f"Всего {all_}: чай для ванны {round(100 * tot['vanna'] / all_)}%, чайный набор {round(100 * tot['chay'] / all_)}%")
+    return "\n".join(out)
+
+
 def handle_update(upd, ctx):
     """ctx: функции и данные кабинета (load, save, users, ph_key, norm_phone, msk)."""
     msg = upd.get("message") or upd.get("edited_message") or {}
@@ -479,6 +579,15 @@ def handle_update(upd, ctx):
     if text.startswith("/start") or not me:
         send(chat, "Здравствуйте! Это бот кабинета «Чувствуй». Нажмите кнопку ниже, чтобы поделиться номером: так я пойму, кто вы.",
              reply_markup={"keyboard": [[{"text": "Поделиться номером", "request_contact": True}]], "resize_keyboard": True, "one_time_keyboard": True})
+        return
+    if GIFT_RX.match(text):  # подарок акции выдан
+        send(chat, gift_reply(me, text, ctx))
+        return
+    if STOCK_RX.match(text):
+        send(chat, stock_reply(me, text, ctx))
+        return
+    if text.startswith("/podarki") and me["role"] in ("owner", "manager"):
+        send(chat, gifts_text(ctx, ctx["msk"]()[:10]))
         return
     if CODE_RX.match(text):  # код новогоднего колеса: проверить могут все сотрудники
         send(chat, wheel_reply(me, text, ctx))
@@ -742,6 +851,11 @@ def timer(payload, ctx):
             if (day.get("evening") or {}).get("revenue") is None or "out" not in day:
                 for u in admin_on_shift(ctx, today, "nekrasovka", users):
                     send(u["tg"], REPORT_Q)
+        if ctx["load"]("gifts/log.json", []):
+            gt = gifts_text(ctx, today)
+            for u in users:
+                if u.get("tg") and u["role"] in ("owner", "manager"):
+                    send(u["tg"], gt)
         for u in users:
             if u.get("tg") and u["role"] == "manager":
                 send(u["tg"], "Добрый вечер! Сколько сегодня нала в кассах Реутова и Весенней и какие были расходы? "
