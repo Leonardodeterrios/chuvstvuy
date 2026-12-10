@@ -401,6 +401,43 @@ def advance_reply(me, text, ctx):
     return f"Записал аванс: {u['name']}, {rub(sm)}, {day[8:]}.{day[5:7]}. Его вычтут из ближайшей выплаты, сотрудник видит остаток в кабинете. Ошиблись: исправить можно во вкладке «Зарплата»."
 
 
+BR_NAME = {"reutov": "Реутов", "lyubertsy": "Люберцы", "nekrasovka": "Некрасовка", "site": "с сайта, любой филиал"}
+CODE_RX = re.compile(r"^\s*(выдан[аоы]?\s+)?([РЛНСрлнс]\s*-?\s*)?\d{4}\s*$")
+
+
+def wheel_reply(me, text, ctx):
+    """Проверка кода новогоднего колеса: «Р-4827» или «4827»; «выдан 4827» отмечает подарок выданным."""
+    give = text.strip().lower().startswith("выдан")
+    hits = ctx["wheel_find"](re.sub(r"^\s*выдан\w*\s*", "", text, flags=re.I))
+    if not hits:
+        return "Такого кода нет. Проверьте цифры: код выглядит как Р-4827."
+    if len(hits) > 1:
+        return "Таких кодов несколько: " + ", ".join(c for _, c, _ in hits) + ". Напишите с буквой, например Р-4827."
+    b, c, x = hits[0]
+    used = x.get("used")
+    if give:
+        if used:
+            return f"Код {c} уже выдан {used['at'][8:10]}.{used['at'][5:7]} ({used.get('by', '')}). Второй раз не выдаём."
+        ctx["wheel_mark"](b, c, me["name"])
+        return f"Готово: подарок по коду {c} отмечен выданным. «{x['name']}»."
+    line = f"Код {c}: «{x['name']}». Филиал: {BR_NAME.get(b, b)}. Телефон клиента заканчивается на {x['ph4']}."
+    if used:
+        return line + f"\nУже выдан {used['at'][8:10]}.{used['at'][5:7]} ({used.get('by', '')}). Второй раз не выдаём."
+    return line + f"\nНе выдан. Сверьте последние 4 цифры номера клиента. Когда подарок применён, напишите: выдан {c[-4:]}"
+
+
+def wheel_text(ctx):
+    st = ctx["wheel_stats"]()
+    out = ["Новогоднее колесо: выиграно / выдано"]
+    for b, c in st.items():
+        if not c:
+            continue
+        out.append("")
+        out.append(BR_NAME.get(b, b) + ":")
+        out += [f"• {n}: {v[0]} / {v[1]}" for n, v in sorted(c.items(), key=lambda kv: -kv[1][0])]
+    return "\n".join(out) if len(out) > 1 else "Колесо ещё никто не крутил."
+
+
 def handle_update(upd, ctx):
     """ctx: функции и данные кабинета (load, save, users, ph_key, norm_phone, msk)."""
     msg = upd.get("message") or upd.get("edited_message") or {}
@@ -441,6 +478,12 @@ def handle_update(upd, ctx):
     if text.startswith("/start") or not me:
         send(chat, "Здравствуйте! Это бот кабинета «Чувствуй». Нажмите кнопку ниже, чтобы поделиться номером: так я пойму, кто вы.",
              reply_markup={"keyboard": [[{"text": "Поделиться номером", "request_contact": True}]], "resize_keyboard": True, "one_time_keyboard": True})
+        return
+    if CODE_RX.match(text):  # код новогоднего колеса: проверить могут все сотрудники
+        send(chat, wheel_reply(me, text, ctx))
+        return
+    if text.startswith("/koleso") and me["role"] in ("owner", "manager"):
+        send(chat, wheel_text(ctx))
         return
     if me["role"] == "admin":
         send(chat, admin_reply(me, text, ctx))

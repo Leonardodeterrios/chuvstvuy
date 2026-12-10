@@ -351,6 +351,119 @@ def recompute(month):
     return len(st)
 
 
+# ---------- новогоднее колесо подарков ----------
+# Настройки в бакете settings.json → wheel (владелец может поменять призы и веса), иначе черновик ниже.
+# weight: шанс относительно других, max: сколько раз всего можно выиграть (для главных призов).
+WHEEL_DEFAULT = {
+    "spin_until": "2026-12-31", "valid_until": "2027-01-31",
+    "letters": {"reutov": "Р", "lyubertsy": "Л", "nekrasovka": "Н", "site": "С"},
+    "reutov": [
+        {"id": "d10", "name": "−10% на следующий визит", "weight": 40},
+        {"id": "d15", "name": "−15% на следующий визит", "weight": 25},
+        {"id": "m15", "name": "+15 минут к следующему массажу", "weight": 20},
+        {"id": "f30", "name": "Массаж 30 минут подруге", "weight": 12},
+        {"id": "top", "name": "Массаж 50 минут в подарок", "weight": 3, "max": 3, "main": True}],
+    "lyubertsy": [
+        {"id": "d10", "name": "−10% на следующий визит", "weight": 35},
+        {"id": "d15", "name": "−15% на следующий визит", "weight": 22},
+        {"id": "m15", "name": "+15 минут к следующему массажу", "weight": 18},
+        {"id": "bf20", "name": "−20% на Baby Face", "weight": 13},
+        {"id": "f30", "name": "Массаж 30 минут подруге", "weight": 9},
+        {"id": "top", "name": "Массаж 50 минут в подарок", "weight": 3, "max": 3, "main": True}],
+    "nekrasovka": [
+        {"id": "d10", "name": "−10% на следующий визит", "weight": 35},
+        {"id": "p15", "name": "−15% на абонемент", "weight": 22},
+        {"id": "m15", "name": "+15 минут к следующему массажу", "weight": 18},
+        {"id": "bf20", "name": "−20% на Baby Face", "weight": 13},
+        {"id": "f30", "name": "Массаж 30 минут подруге", "weight": 9},
+        {"id": "top", "name": "Массаж 50 минут в подарок", "weight": 3, "max": 3, "main": True}],
+    "site": [
+        {"id": "aro", "name": "Ароматерапия в подарок", "weight": 40},
+        {"id": "hand", "name": "Маска для рук в подарок", "weight": 30},
+        {"id": "d5", "name": "−5% на первый визит", "weight": 30}],
+}
+WHEEL_BRANCHES = ("reutov", "lyubertsy", "nekrasovka", "site")
+
+
+def wheel_cfg():
+    w = dict(WHEEL_DEFAULT)
+    w.update(load("settings.json", {}).get("wheel") or {})
+    return w
+
+
+def wheel_info(b):
+    w = wheel_cfg()
+    return {"open": msk()[:10] <= w["spin_until"], "spin_until": w["spin_until"], "valid_until": w["valid_until"],
+            "prizes": [p["name"] for p in w.get(b, [])]}
+
+
+def wheel_spin(b, phone, src_ip=""):
+    import random
+    w = wheel_cfg()
+    prizes = w.get(b) or []
+    if not prizes:
+        return 400, {"error": "Колесо для этого филиала не настроено"}
+    if msk()[:10] > w["spin_until"]:
+        return 400, {"error": "Новогоднее колесо уже закончилось"}
+    st = load(f"wheel/{b}.json", {"spins": {}, "codes": {}})
+    hk = ph_key(phone)
+    if hk in st["spins"]:  # с одного номера один раз: показываем тот же подарок
+        c = st["spins"][hk]
+        x = st["codes"][c]
+        return 200, {"code": c, "prize": x["name"], "index": next((i for i, p in enumerate(prizes) if p["id"] == x["p"]), 0),
+                     "valid_until": w["valid_until"], "again": True}
+    won = {}
+    for x in st["codes"].values():
+        won[x["p"]] = won.get(x["p"], 0) + 1
+    pool = [p for p in prizes if not p.get("max") or won.get(p["id"], 0) < p["max"]]
+    p = random.choices(pool, weights=[max(0, float(x.get("weight", 1))) for x in pool])[0]
+    letter = w["letters"].get(b, "К")
+    for _ in range(50):
+        code = f"{letter}-{random.randint(1000, 9999)}"
+        if code not in st["codes"]:
+            break
+    st["spins"][hk] = code
+    st["codes"][code] = {"p": p["id"], "name": p["name"], "ph": hk, "ph4": phone[-4:], "at": msk(), "used": None}
+    save(f"wheel/{b}.json", st)
+    return 200, {"code": code, "prize": p["name"], "index": prizes.index(p), "valid_until": w["valid_until"]}
+
+
+def wheel_find(code):
+    """«Р-4827», «р 4827», «4827» → (филиал, код, запись)."""
+    m = re.fullmatch(r"\s*([РЛНСрлнс])?\s*-?\s*(\d{4})\s*", code or "")
+    if not m:
+        return None
+    hits = []
+    for b in WHEEL_BRANCHES:
+        st = load(f"wheel/{b}.json", {"codes": {}})
+        for c, x in st.get("codes", {}).items():
+            if c[-4:] == m.group(2) and (not m.group(1) or c[0].upper() == m.group(1).upper()):
+                hits.append((b, c, x))
+    return hits
+
+
+def wheel_mark(b, code, by):
+    st = load(f"wheel/{b}.json", {"spins": {}, "codes": {}})
+    if code in st["codes"] and not st["codes"][code].get("used"):
+        st["codes"][code]["used"] = {"at": msk(), "by": by}
+        save(f"wheel/{b}.json", st)
+        return True
+    return False
+
+
+def wheel_stats():
+    out = {}
+    for b in WHEEL_BRANCHES:
+        st = load(f"wheel/{b}.json", {"codes": {}})
+        c = {}
+        for x in st.get("codes", {}).values():
+            k = c.setdefault(x["name"], [0, 0])
+            k[0] += 1
+            k[1] += 1 if x.get("used") else 0
+        out[b] = c
+    return out
+
+
 def route(event):
     method = event.get("httpMethod", "GET")
     path = "/" + (event.get("path") or event.get("url") or "/").split("?")[0].strip("/")
@@ -366,6 +479,23 @@ def route(event):
         if ok:
             bot.handle_update(body, BOT_CTX)
         return {"statusCode": 200, "body": "ok"}
+
+    if path == "/wheel/info" and method == "GET":
+        b = (event.get("queryStringParameters") or {}).get("b", "")
+        if b not in WHEEL_BRANCHES:
+            return out(event, 404, {"error": "Нет такого колеса"})
+        return out(event, 200, wheel_info(b))
+    if path == "/wheel/spin" and method == "POST":
+        b = str(body.get("b", ""))
+        phone = norm_phone(body.get("phone"))
+        if b not in WHEEL_BRANCHES:
+            return out(event, 404, {"error": "Нет такого колеса"})
+        if not phone:
+            return out(event, 400, {"error": "Введите номер телефона полностью"})
+        if not body.get("consent"):
+            return out(event, 400, {"error": "Отметьте согласие на обработку номера"})
+        code, res = wheel_spin(b, phone)
+        return out(event, code, res)
 
     if path in ("/login", "/setpin") and method == "POST":
         phone, pin = norm_phone(body.get("phone")), str(body.get("pin", ""))
@@ -615,7 +745,7 @@ def route(event):
 
     if path == "/admin/settings" and method == "POST":
         st = load("settings.json", {})
-        for k in ("pay", "pay_text", "rules", "fixed"):
+        for k in ("pay", "pay_text", "rules", "fixed", "wheel"):
             if k in body:
                 st[k] = body[k]
         save("settings.json", st)
@@ -638,7 +768,8 @@ def handler(event, context):
         return out(event, 500, {"error": "Ошибка сервера"})
 
 
-BOT_CTX = {"load": load, "save": save, "ph_key": ph_key, "norm_phone": norm_phone, "msk": msk, "advance": add_advance}
+BOT_CTX = {"load": load, "save": save, "ph_key": ph_key, "norm_phone": norm_phone, "msk": msk, "advance": add_advance,
+           "wheel_find": wheel_find, "wheel_mark": wheel_mark, "wheel_stats": wheel_stats}
 
 
 def tg_setup(url):

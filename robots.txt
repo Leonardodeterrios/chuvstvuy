@@ -2,4 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /sertifikat/sdelat/
 Disallow: /master/
+Disallow: /podarok/
 Sitemap: https://chuvstvuy.com/sitemap.xml

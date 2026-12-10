@@ -576,3 +576,20 @@ if(cards.length&&mix){
   render();
 }
 }
+
+/* новогоднее колесо: на странице филиала через 6 секунд мягкая плашка «Подарок к первому визиту» (до 31.12.2026, один раз за визит на сайт) */
+(()=>{
+  const m=location.pathname.match(/\/(reutov|lyubertsy|nekrasovka)\/$/);
+  if(!m||new Date()>new Date('2027-01-01T00:00:00+03:00'))return;
+  try{if(sessionStorage.getItem('cv_wh_x'))return}catch(_){}
+  const show=()=>{
+    if(document.querySelector('.cookie')||document.querySelector('.wh-card'))return setTimeout(show,4000);
+    const c=document.createElement('div');c.className='wh-card';c.setAttribute('role','dialog');c.setAttribute('aria-label','Новогодний подарок');
+    c.innerHTML=`<button type="button" class="wh-x" aria-label="Закрыть"></button><p class="wh-ck">Новогодний подарок</p><p>Крутите колесо и заберите подарок к первому визиту.</p><a class="btn lamp sm" href="../podarok/${m[1]}/?site=1">Крутить колесо</a>`;
+    document.body.appendChild(c);
+    const close=()=>{c.remove();try{sessionStorage.setItem('cv_wh_x','1')}catch(_){}};
+    c.querySelector('.wh-x').onclick=close;
+    c.querySelector('a').addEventListener('click',()=>{goal('wheel_card');try{sessionStorage.setItem('cv_wh_x','1')}catch(_){}});
+  };
+  setTimeout(show,6000);
+})();

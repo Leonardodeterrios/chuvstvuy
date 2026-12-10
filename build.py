@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "66"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "68"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -1346,6 +1346,58 @@ def consent_box(pre, gid):
             f'и ознакомлен(а) с <a href="{pre}privacy/" target="_blank">политикой обработки персональных данных</a></span></label>')
 
 
+def wheel_page(b):
+    """Новогоднее колесо подарков филиала: сюда ведёт QR в салоне (/podarok/<филиал>/) и окно на сайте (?site=1).
+    Призы и шансы на сервере (index.py, WHEEL_DEFAULT или settings.json → wheel). Скрипт: assets/wheel.js."""
+    pre = "../../"
+    cfg = {"api": S.get("cabinet_api", ""), "b": b["slug"], "name": b["name"], "address": b["address"],
+           "dikidi": f"https://dikidi.net/{b['dikidi']['company']}"}
+    return f"""<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Новогоднее колесо подарков | Чувствуй {e(b['name'])}</title>
+<link rel="icon" href="{pre}favicon.ico">
+<link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
+{metrika()}
+</head><body class="wh">
+<div class="wh-snow" aria-hidden="true"></div>
+<main class="wh-wrap">
+  <p class="wh-k">Чувствуй · {e(b['name'])}</p>
+  <h1>Новогоднее колесо подарков</h1>
+  <p class="wh-lead wh-l-salon">Спасибо, что пришли к нам. Крутите колесо: подарок гарантирован, забрать его можно в следующий визит.</p>
+  <p class="wh-lead wh-l-site" hidden>Подарок к первому визиту. Крутите колесо, а главные подарки ждут в салоне: после массажа отсканируйте QR на ресепшене.</p>
+  <div class="wh-stage">
+    <div class="wh-pin" aria-hidden="true"></div>
+    <canvas class="wh-wheel" width="720" height="720" aria-label="Колесо подарков"></canvas>
+  </div>
+  <form class="wh-form" novalidate>
+    <label class="c-l" for="wh-phone">Ваш номер телефона</label>
+    <input id="wh-phone" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00">
+    <p class="c-hint">С одного номера можно крутить один раз. По номеру мастер узнает ваш подарок.</p>
+    {consent_box(pre, "wh")}
+    <button type="submit" class="btn lamp wh-go" data-needs-consent="wh">Крутить колесо</button>
+    <p class="mk-err wh-err" role="alert"></p>
+  </form>
+  <section class="wh-res" hidden>
+    <p class="wh-k">Ваш подарок</p>
+    <h2 class="wh-prize"></h2>
+    <p class="wh-code"></p>
+    <p class="wh-how"></p>
+    <div class="wh-btns">
+      <a class="btn lamp wh-book" target="_blank" rel="noopener">Записаться онлайн</a>
+      <button type="button" class="btn line wh-copy">Скопировать код</button>
+    </div>
+    <p class="c-hint wh-copied" hidden>Код скопирован. При онлайн-записи вставьте его в поле «Комментарий».</p>
+  </section>
+  <p class="wh-foot"><a href="{pre}{b['slug']}/">Цены и запись: {e(b['name'])}</a> · <a href="{pre}privacy/">Политика ПД</a></p>
+</main>
+<script>window.CV_WHEEL={json.dumps(cfg, ensure_ascii=False)};</script>
+<script src="{pre}assets/app.js?v={VER}" defer></script>
+<script src="{pre}assets/wheel.js?v={VER}" defer></script>
+</body></html>"""
+
+
 def write(rel, text):
     path = os.path.join(ROOT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -1363,11 +1415,13 @@ write("soglasie/index.html", consent_page())
 write("sertifikat/index.html", cert_rules_page())
 write("sertifikat/sdelat/index.html", cert_make_page())
 write("master/index.html", master_page())
+for b in B:
+    write(f"podarok/{b['slug']}/index.html", wheel_page(b))
 import datetime
 TODAY = datetime.date.today().isoformat()
 urls = [("/", "1.0"), *[(f"/{x['slug']}/", "0.9") for x in B], ("/massazh/", "0.8"),
         *[(f"/massazh/{TECH_SLUG[t['id']]}/", "0.7") for t in D["techniques"]], ("/sertifikat/", "0.5"), ("/privacy/", "0.2"), ("/soglasie/", "0.2")]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + "".join(f"  <url><loc>{S['domain']}{u}</loc><lastmod>{TODAY}</lastmod><priority>{p}</priority></url>\n" for u, p in urls) + "</urlset>\n")
-write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /sertifikat/sdelat/\nDisallow: /master/\nSitemap: {S['domain']}/sitemap.xml\n")
+write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /sertifikat/sdelat/\nDisallow: /master/\nDisallow: /podarok/\nSitemap: {S['domain']}/sitemap.xml\n")
 print("Готово:", ", ".join(["index.html"] + [f"{b['slug']}/index.html" for b in B] + ["massazh/index.html", "privacy/index.html", "soglasie/index.html", "sertifikat/index.html"]))

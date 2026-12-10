@@ -728,3 +728,41 @@ body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;ma
 .cb-adv-x small{display:inline;margin-left:6px;opacity:.6}
 .cb-sal-net{font-weight:700;white-space:nowrap}
 .cb-numcards .cb-wide{grid-column:1/-1;margin:0 0 4px}
+
+/* ---------- новогоднее колесо подарков (/podarok/<филиал>/) ---------- */
+body.wh{background:radial-gradient(120% 80% at 50% 0%,#1a4a3a 0%,#12352a 45%,#0d1210 100%);color:var(--milk);min-height:100vh;margin:0;font-family:Roboto,sans-serif}
+.wh-snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.wh-snow i{position:absolute;top:-10px;border-radius:50%;background:#f4f0e8;animation:whfall linear infinite}
+@keyframes whfall{to{transform:translate3d(30px,105vh,0)}}
+@media (prefers-reduced-motion:reduce){.wh-snow{display:none}}
+.wh-wrap{position:relative;z-index:1;width:min(560px,100%);margin:0 auto;padding:28px 20px 40px;text-align:center}
+.wh-k{color:var(--lamp);font-size:14px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px}
+.wh h1{font:700 clamp(28px,7vw,40px)/1.08 Montserrat,sans-serif;margin:0 0 10px}
+.wh-lead{color:#d9d4c8;margin:0 auto 18px;max-width:440px}
+.wh-stage{position:relative;width:min(360px,86vw);margin:6px auto 22px}
+.wh-wheel{width:100%;height:auto;display:block;border-radius:50%;box-shadow:0 0 0 6px rgba(240,192,112,.12),0 24px 60px rgba(0,0,0,.45)}
+.wh-pin{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid var(--lamp);z-index:2;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.wh-form{text-align:left;background:rgba(244,240,232,.06);border:1px solid rgba(240,192,112,.25);border-radius:22px;padding:18px}
+.wh-form .c-l{color:var(--milk)}
+.wh-form .c-in-f{width:100%}
+.wh-form .c-hint,.wh .c-hint{color:#c9c3b6}
+.wh .consent{color:#d9d4c8;font-size:14px}
+.wh .consent a{color:var(--lamp)}
+.wh-go{width:100%;margin-top:12px}
+.wh-go:disabled{opacity:.5}
+.wh-res{background:var(--milk);color:var(--ink);border-radius:22px;padding:22px 18px;box-shadow:0 0 0 2px var(--lamp)}
+.wh-res .wh-k{color:var(--em)}
+.wh-prize{font:700 clamp(24px,6vw,32px)/1.15 Montserrat,sans-serif;margin:0 0 10px}
+.wh-code{font:700 30px/1 Montserrat,sans-serif;letter-spacing:.06em;color:var(--em);background:#fff6dd;border:1px dashed var(--lamp);border-radius:14px;display:inline-block;padding:10px 18px;margin:4px 0 12px}
+.wh-how{margin:0 0 16px;color:#3c3a35}
+.wh-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.wh-res .c-hint{color:var(--soft);margin-top:10px}
+.wh-foot{margin-top:22px;font-size:14px;color:#c9c3b6}
+.wh-foot a{color:#c9c3b6}
+.wh-card{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;width:min(320px,calc(100vw - 28px));background:var(--em);color:var(--milk);border:1px solid rgba(240,192,112,.5);border-radius:18px;padding:16px 16px 14px;box-shadow:0 18px 40px rgba(0,0,0,.35);animation:whin .5s ease both}
+@keyframes whin{from{opacity:0;transform:translateY(16px)}}
+.wh-card p{margin:0 0 10px;font-size:15px;line-height:1.4}
+.wh-card .wh-ck{color:var(--lamp);font:700 13px/1 Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.wh-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;background:none;cursor:pointer}
+.wh-x::before,.wh-x::after{content:"";position:absolute;left:7px;right:7px;top:13px;height:2px;background:var(--milk);opacity:.7}
+.wh-x::before{transform:rotate(45deg)}.wh-x::after{transform:rotate(-45deg)}
