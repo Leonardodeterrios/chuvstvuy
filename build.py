@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "70"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "71"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -1366,7 +1366,7 @@ def wheel_page(b):
   <p class="wh-k">Чувствуй · {e(b['name'])}</p>
   <h1>Новогоднее колесо подарков</h1>
   <p class="wh-lead wh-l-salon">Спасибо, что пришли к нам. Крутите колесо: подарок гарантирован, забрать его можно в следующий визит.</p>
-  <p class="wh-lead wh-l-site" hidden>Скидка 5% на любую услугу, и на первый визит тоже. Хотите скидку больше? Приходите на любую процедуру до 30.12.2026 и крутите колесо подарков в салоне.</p>
+  <p class="wh-lead wh-l-site" hidden>На сайте колесо дарит скидку 5% на любую услугу, и на первый визит тоже. Остальные подарки разыгрываются в салоне: приходите на любую процедуру до 30.12.2026 и крутите колесо ещё раз.</p>
   <div class="wh-stage">
     <div class="wh-pin" aria-hidden="true"></div>
     <canvas class="wh-wheel" width="720" height="720" aria-label="Колесо подарков"></canvas>

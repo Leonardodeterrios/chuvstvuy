@@ -585,7 +585,7 @@ if(cards.length&&mix){
   const show=()=>{
     if(document.querySelector('.cookie')||document.querySelector('.wh-card'))return setTimeout(show,4000);
     const c=document.createElement('div');c.className='wh-card';c.setAttribute('role','dialog');c.setAttribute('aria-label','Новогодний подарок');
-    c.innerHTML=`<button type="button" class="wh-x" aria-label="Закрыть"></button><p class="wh-ck">Новогодний подарок</p><p>Скидка 5% на любую услугу, и на первый визит тоже.</p><a class="btn lamp sm" href="../podarok/${m[1]}/?site=1">Получить скидку</a>`;
+    c.innerHTML=`<button type="button" class="wh-x" aria-label="Закрыть"></button><p class="wh-ck">Новогодний подарок</p><p>Крутите колесо и получите скидку 5% на любую услугу, и на первый визит тоже.</p><a class="btn lamp sm" href="../podarok/${m[1]}/?site=1">Крутить колесо</a>`;
     document.body.appendChild(c);
     const close=()=>{c.remove();try{sessionStorage.setItem('cv_wh_x','1')}catch(_){}};
     c.querySelector('.wh-x').onclick=close;

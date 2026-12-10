@@ -24,10 +24,11 @@
     ctx.save(); ctx.translate(R, R); ctx.rotate(angle);
     for (var i = 0; i < n; i++) {
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R - 8, i * step - Math.PI / 2, (i + 1) * step - Math.PI / 2); ctx.closePath();
-      ctx.fillStyle = i % 2 ? "#12352a" : "#0d1210"; ctx.fill();
+      var hot = site && i === 0;
+      ctx.fillStyle = hot ? "#f0c070" : i % 2 ? "#12352a" : "#0d1210"; ctx.fill();
       ctx.strokeStyle = "rgba(240,192,112,.55)"; ctx.lineWidth = 3; ctx.stroke();
       ctx.save(); ctx.rotate(i * step + step / 2 - Math.PI / 2);
-      ctx.fillStyle = "#f4f0e8"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillStyle = hot ? "#0d1210" : "#f4f0e8"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
       ctx.font = "600 " + (n > 10 ? 20 : 24) + "px Montserrat, Roboto, sans-serif";
       var L = lines(prizes[i] || "Подарок");
       L.forEach(function (t, k) { ctx.fillText(t, R - 34, (k - (L.length - 1) / 2) * (n > 10 ? 23 : 28)); });
@@ -67,13 +68,9 @@
     try { navigator.clipboard.writeText(t); $(".wh-copied").hidden = false; } catch (e) {}
   }
 
-  fetch(C.api + "/wheel/info?b=" + B).then(function (r) { return r.json(); }).then(function (j) {
+  var J = function (b) { return fetch(C.api + "/wheel/info?b=" + b).then(function (r) { return r.json(); }); };
+  (site ? Promise.all([J("site"), J(C.b)]).then(function (a) { a[0].prizes = (a[0].prizes || []).concat(a[1].prizes || []); return a[0]; }) : J(B)).then(function (j) {
     info = j; prizes = j.prizes || []; draw();
-    if (prizes.length === 1) {  // на сайте один подарок для всех: без колеса, сразу код
-      $(".wh-stage").hidden = true; $(".wh-go").textContent = "Получить скидку";
-      $("h1").textContent = "Новогодняя скидка 5%"; $(".wh-form .c-hint").textContent = "Одна скидка на один номер. По номеру мастер или администратор проверит код.";
-      $(".wh-l-site").textContent = "Скидка " + prizes[0].replace("−", "").replace(" на любую услугу", "") + " на любую услугу, и на первый визит тоже. Хотите скидку больше? Приходите на любую процедуру до " + fmt(j.spin_until) + " и крутите колесо подарков в салоне.";
-    }
     if (!j.open) { $(".wh-form").innerHTML = '<p class="c-hint">' + (j.soon ? "Колесо запустится совсем скоро. Загляните чуть позже!" : "Новогоднее колесо закончилось. Спасибо, что вы с нами!") + "</p>"; return; }
     var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
     if (saved) { angle = -(saved.index * 2 * Math.PI / prizes.length + Math.PI / prizes.length); draw(); show(saved); }
@@ -90,7 +87,7 @@
       .then(function (r) {
         goal("wheel_spin");
         try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {}
-        if (prizes.length === 1) show(r); else spinTo(r.index, function () { show(r); });
+        spinTo(r.index, function () { show(r); });
       })
       .catch(function (e) { err.textContent = e.message; btn.disabled = false; });
   });
