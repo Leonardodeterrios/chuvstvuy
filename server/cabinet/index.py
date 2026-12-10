@@ -355,6 +355,7 @@ def recompute(month):
 # Настройки в бакете settings.json → wheel (владелец может поменять призы и веса), иначе черновик ниже.
 # weight: шанс относительно других, max: сколько раз всего можно выиграть (для главных призов).
 WHEEL_DEFAULT = {
+    "enabled": False,  # включаем, когда владельцы подтвердят призы
     "spin_until": "2026-12-31", "valid_until": "2027-01-31",
     "letters": {"reutov": "Р", "lyubertsy": "Л", "nekrasovka": "Н", "site": "С"},
     "reutov": [
@@ -393,7 +394,7 @@ def wheel_cfg():
 
 def wheel_info(b):
     w = wheel_cfg()
-    return {"open": msk()[:10] <= w["spin_until"], "spin_until": w["spin_until"], "valid_until": w["valid_until"],
+    return {"open": bool(w.get("enabled")) and msk()[:10] <= w["spin_until"], "soon": not w.get("enabled"), "spin_until": w["spin_until"], "valid_until": w["valid_until"],
             "prizes": [p["name"] for p in w.get(b, [])]}
 
 
@@ -403,6 +404,8 @@ def wheel_spin(b, phone, src_ip=""):
     prizes = w.get(b) or []
     if not prizes:
         return 400, {"error": "Колесо для этого филиала не настроено"}
+    if not w.get("enabled"):
+        return 400, {"error": "Колесо запустится совсем скоро"}
     if msk()[:10] > w["spin_until"]:
         return 400, {"error": "Новогоднее колесо уже закончилось"}
     st = load(f"wheel/{b}.json", {"spins": {}, "codes": {}})

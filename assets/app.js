@@ -591,5 +591,6 @@ if(cards.length&&mix){
     c.querySelector('.wh-x').onclick=close;
     c.querySelector('a').addEventListener('click',()=>{goal('wheel_card');try{sessionStorage.setItem('cv_wh_x','1')}catch(_){}});
   };
-  setTimeout(show,6000);
+  const api=(window.CV_API||'https://d5dniefgu6mmr949ck0n.uvah0e6r.apigw.yandexcloud.net');
+  fetch(api+'/wheel/info?b=site').then(r=>r.json()).then(j=>{if(j.open)setTimeout(show,6000)}).catch(()=>{});
 })();

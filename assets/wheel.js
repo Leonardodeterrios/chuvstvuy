@@ -69,7 +69,7 @@
 
   fetch(C.api + "/wheel/info?b=" + B).then(function (r) { return r.json(); }).then(function (j) {
     info = j; prizes = j.prizes || []; draw();
-    if (!j.open) { $(".wh-form").innerHTML = '<p class="c-hint">Новогоднее колесо закончилось. Спасибо, что вы с нами!</p>'; return; }
+    if (!j.open) { $(".wh-form").innerHTML = '<p class="c-hint">' + (j.soon ? "Колесо запустится совсем скоро. Загляните чуть позже!" : "Новогоднее колесо закончилось. Спасибо, что вы с нами!") + "</p>"; return; }
     var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
     if (saved) { angle = -(saved.index * 2 * Math.PI / prizes.length + Math.PI / prizes.length); draw(); show(saved); }
   }).catch(function () { draw(); $(".wh-err").textContent = "Не удалось загрузить колесо. Проверьте интернет и обновите страницу."; });
