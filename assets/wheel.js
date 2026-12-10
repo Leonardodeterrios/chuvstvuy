@@ -28,9 +28,9 @@
       ctx.strokeStyle = "rgba(240,192,112,.55)"; ctx.lineWidth = 3; ctx.stroke();
       ctx.save(); ctx.rotate(i * step + step / 2 - Math.PI / 2);
       ctx.fillStyle = "#f4f0e8"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-      ctx.font = "600 24px Montserrat, Roboto, sans-serif";
+      ctx.font = "600 " + (n > 10 ? 20 : 24) + "px Montserrat, Roboto, sans-serif";
       var L = lines(prizes[i] || "Подарок");
-      L.forEach(function (t, k) { ctx.fillText(t, R - 34, (k - (L.length - 1) / 2) * 28); });
+      L.forEach(function (t, k) { ctx.fillText(t, R - 34, (k - (L.length - 1) / 2) * (n > 10 ? 23 : 28)); });
       ctx.restore();
     }
     ctx.beginPath(); ctx.arc(0, 0, R - 8, 0, 2 * Math.PI); ctx.strokeStyle = "#f0c070"; ctx.lineWidth = 8; ctx.stroke();
@@ -54,7 +54,7 @@
     $(".wh-res").hidden = false;
     $(".wh-prize").textContent = r.prize;
     $(".wh-code").textContent = "Код: " + r.code;
-    $(".wh-how").textContent = (site ? "Назовите код при записи или покажите его на ресепшене при первом визите в любой наш салон. "
+    $(".wh-how").textContent = (site ? "Вставьте код в комментарий при онлайн-записи или назовите его администратору. Действует в любом нашем салоне. "
       : "Покажите код мастеру или администратору в следующий визит в «Чувствуй» " + C.name + ". ") +
       "Подарок действует до " + fmt(r.valid_until) + ", один раз." + (r.again ? " С этого номера колесо уже крутили, это ваш подарок." : "");
     $(".wh-book").href = C.dikidi;
@@ -69,6 +69,11 @@
 
   fetch(C.api + "/wheel/info?b=" + B).then(function (r) { return r.json(); }).then(function (j) {
     info = j; prizes = j.prizes || []; draw();
+    if (prizes.length === 1) {  // на сайте один подарок для всех: без колеса, сразу код
+      $(".wh-stage").hidden = true; $(".wh-go").textContent = "Получить скидку";
+      $("h1").textContent = "Новогодняя скидка 5%"; $(".wh-form .c-hint").textContent = "Одна скидка на один номер. По номеру мастер или администратор проверит код.";
+      $(".wh-l-site").textContent = "Скидка " + prizes[0].replace("−", "").replace(" на любую услугу", "") + " на любую услугу, и на первый визит тоже. Хотите скидку больше? Приходите на любую процедуру до " + fmt(j.spin_until) + " и крутите колесо подарков в салоне.";
+    }
     if (!j.open) { $(".wh-form").innerHTML = '<p class="c-hint">' + (j.soon ? "Колесо запустится совсем скоро. Загляните чуть позже!" : "Новогоднее колесо закончилось. Спасибо, что вы с нами!") + "</p>"; return; }
     var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
     if (saved) { angle = -(saved.index * 2 * Math.PI / prizes.length + Math.PI / prizes.length); draw(); show(saved); }
@@ -85,7 +90,7 @@
       .then(function (r) {
         goal("wheel_spin");
         try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {}
-        spinTo(r.index, function () { show(r); });
+        if (prizes.length === 1) show(r); else spinTo(r.index, function () { show(r); });
       })
       .catch(function (e) { err.textContent = e.message; btn.disabled = false; });
   });
