@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "73"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "74"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -63,7 +63,7 @@ def head(title, desc, path, pre, extra="", home=False, image=None, noindex=False
 <link rel="stylesheet" href="{pre}assets/style.css?v={VER}">
 <script type="application/json" id="msgr">{json.dumps({"wa": S["whatsapp"], "tg": S.get("telegram", ""), "max": S.get("max", "")})}</script>
 <script>(function(d){{d.className+=" js";var k=0;try{{var n=performance.getEntriesByType("navigation")[0];k=sessionStorage.getItem("cv_nav")&&!(n&&n.type==="reload")||(n&&n.type==="back_forward");sessionStorage.removeItem("cv_nav")}}catch(_){{}}if(!k)d.className+=" loading"}})(document.documentElement)</script>
-{extra}{metrika()}
+{extra}{metrika()}{promo_flag()}
 </head>
 """
 
@@ -1241,8 +1241,7 @@ def branches_of(o):
     return ", ".join(f"{b['name']} ({b['address']})" for b in B if b["slug"] in o["branches"])
 
 
-def doc_page(slug, title, h1, lead, body):
-    pre = "../"
+def doc_page(slug, title, h1, lead, body, pre="../"):
     return head(f"{title} | Чувствуй", lead, f"/{slug}/", pre) + '<body class="docpage">\n' + loader(pre) + header(pre, None, f"{pre}#choose", "book_header") + f"""<main>
   <section class="mhero">
     <div class="wrap">
@@ -1408,6 +1407,147 @@ def wheel_page(b):
 </body></html>"""
 
 
+PR = D.get("promo", {})
+
+
+def dmy(iso):
+    return f"{iso[8:10]}.{iso[5:7]}"
+
+
+def promo_flag():
+    """Включает плашку акции на страницах филиалов (app.js), когда promo.live."""
+    if not PR.get("live"):
+        return ""
+    return f"<script>window.CV_PROMO={json.dumps('До ' + dmy(PR['to']) + ' каждому гостю подарок: чай для ванны или чайный набор на выбор.', ensure_ascii=False)};</script>"
+
+
+def med_block(pre, kind):
+    """Медитации под ситуацию. Пока файла нет, пункт показывает «скоро»."""
+    items = ""
+    for m in PR.get("meditations", []):
+        if m.get("file"):
+            items += f'<li><button type="button" class="md-play" data-src="{pre}audio/{e(m["file"])}" data-goal="med_{m["id"]}"><b>{e(m["title"])}</b><span>{e(m["sub"])}</span></button></li>'
+        else:
+            items += f'<li><div class="md-play soon"><b>{e(m["title"])}</b><span>{e(m["sub"])}</span><em>Появится {dmy(PR["from"])}</em></div></li>'
+    return f"""<section class="band" id="med">
+  <div class="wrap narrow">
+    <p class="kicker">Медитации</p>
+    <h2>Выберите, что сейчас нужно</h2>
+    <p>Наденьте наушники или включите тихо. Каждая медитация 5–7 минут.</p>
+    <ul class="md-list">{items}</ul>
+    <audio class="md-audio" controls preload="none" hidden></audio>
+  </div>
+</section>"""
+
+
+def gift_page(kind):
+    """Лендинг подарка: сюда ведёт QR на карточке в подарке. ?f=<филиал> пишется в Метрику."""
+    g = PR["gifts"][kind]
+    pre = "../../"
+    steps = "".join(f"<li>{e(x)}</li>" for x in g["ritual"])
+    br = "".join(f'<a class="btn line" href="{pre}{b["slug"]}/" data-goal="gift_book">{e(b["name"])}</a>' for b in B)
+    other = "chay" if kind == "vanna" else "vanna"
+    return head(f"{g['title']} | Чувствуй", g["lead"], f"/podarok/{kind}/", pre, noindex=True) + f"""<body class="docpage gift">
+{header(pre, None, f"{pre}#places", "book_header")}<main>
+  <section class="mhero">
+    <div class="wrap">
+      <p class="kicker">Новогодний подарок от «Чувствуй»</p>
+      <h1>{e(g['title'])}</h1>
+      <p class="lead">{e(g['lead'])}</p>
+      <a class="btn lamp" href="#med" data-goal="gift_med">К медитациям</a>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap narrow doc">
+      <h2>Зачем этот подарок</h2>
+      <p>{e(g['why'])}</p>
+      <h2>Ваш ритуал на вечер</h2>
+      <ol class="gift-steps">{steps}</ol>
+    </div>
+  </section>
+{med_block(pre, kind)}
+  <section class="band">
+    <div class="wrap narrow doc">
+      <h2>Конкурс «Отпусти год»</h2>
+      <p>Год был непростой? Расскажите об этом голосом, сбросьте всё, что накопилось. До {dmy(PR['contest_to'])} мы разыгрываем массаж среди участников.</p>
+      <a class="btn lamp" href="../golos/" data-goal="gift_contest">Участвовать</a>
+      <h2>Состав и меры предосторожности</h2>
+      <p>{e(g['composition'])}</p>
+      <p>{e(g['care'])}</p>
+      <h2>Когда захочется ещё</h2>
+      <p>Мы рядом. Выберите свой филиал, там цены и онлайн-запись.</p>
+      <div class="gift-br">{br}</div>
+    </div>
+  </section>
+</main>
+""" + footer(pre)
+
+
+def promo_page():
+    """Публичная страница акции: /novyy-god/. Ссылки с баннера, Карт, 2ГИС, рассылки."""
+    pre = "../"
+    br = "".join(f'<a class="btn line" href="{pre}{b["slug"]}/" data-goal="promo_branch">{e(b["name"])}: {e(b["address"])}</a>' for b in B)
+    gv, gc = PR["gifts"]["vanna"], PR["gifts"]["chay"]
+    return head("Новогодний подарок каждому гостю | Чувствуй",
+                f"До {dmy(PR['to'])} после любого массажа в «Чувствуй» подарок на выбор: чай для ванны или чайный набор.",
+                "/novyy-god/", pre, image="gift-1", noindex=not PR.get("live")) + f"""<body class="docpage gift">
+{loader(pre)}{header(pre, None, f"{pre}#places", "book_header")}<main>
+  <section class="mhero">
+    <div class="wrap">
+      <p class="kicker">С {dmy(PR['from'])} по {dmy(PR['to'])}</p>
+      <h1>Новогодний подарок каждому гостю</h1>
+      <p class="lead">Спасибо, что вы с нами в этом году. После любого массажа выберите подарок: чай для ванны или чайный набор.</p>
+      <a class="btn lamp" href="#br" data-goal="promo_book">Записаться</a>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap narrow doc">
+      <h2>{e(gv['name'])}</h2>
+      <p>{e(gv['lead'])}</p>
+      <h2>{e(gc['name'])}</h2>
+      <p>{e(gc['lead'])}</p>
+      <h2>Внутри каждого подарка</h2>
+      <p>QR-код с медитациями под ваше настроение: снять напряжение, уснуть, успокоиться, отпустить год. Чтобы расслабление после массажа продолжилось дома.</p>
+      <h2>Конкурс «Отпусти год»</h2>
+      <p>До {dmy(PR['contest_to'])} расскажите голосом обо всём, что накопилось за год, и участвуйте в розыгрыше массажа.</p>
+      <a class="btn line" href="{pre}podarok/golos/" data-goal="promo_contest">Участвовать в конкурсе</a>
+      <h2 id="br">Выберите филиал</h2>
+      <div class="gift-br">{br}</div>
+      <p class="c-hint">Один подарок на гостя, пока подарки есть в филиале. <a href="pravila/">Правила акции</a>.</p>
+    </div>
+  </section>
+</main>
+""" + footer(pre)
+
+
+def promo_rules_page():
+    who = "; ".join(o["short"] + " (" + ", ".join(b["name"] for b in B if b["slug"] in o["branches"]) + ")" for o in OPS)
+    body = f"""
+<h2>Организатор</h2>
+<p>{e(who)}. Каждый филиал проводит акцию для своих гостей.</p>
+<h2>Сроки</h2>
+<p>Подарки выдаём с {dmy(PR['from'])}.2026 по {dmy(PR['to'])}.2026 включительно. Конкурс «Отпусти год» принимает записи до {dmy(PR['contest_to'])}.2026, 23:59 по Москве.</p>
+<h2>Подарок</h2>
+<ul>
+<li>Подарок получает каждый гость, который прошёл любую процедуру в филиале в эти даты.</li>
+<li>На выбор: чай для ванны или чайный набор. Один подарок на одного гостя за время акции.</li>
+<li>Количество подарков ограничено. Если подарки в филиале закончились, администратор предложит подождать новую партию или выбрать другой подарок.</li>
+<li>Подарок не обменивается на деньги и не суммируется с другими подарками этой акции.</li>
+</ul>
+<h2>Конкурс «Отпусти год»</h2>
+<ul>
+<li>Участвовать могут гости старше 18 лет. Нужно записать голосовое сообщение на странице конкурса и указать имя и телефон.</li>
+<li>Баллы начисляются за записи по правилам на странице конкурса. Одна запись в день, у длительности есть предел.</li>
+<li>Призы и число призовых мест указаны на странице конкурса. Итоги до 05.01.2027, победителям позвоним или напишем.</li>
+<li>Записи не публикуются и никому не передаются. В таблице видны только имя и первая буква фамилии.</li>
+<li>Записи хранятся на серверах в России и удаляются после подведения итогов, не позднее 31.01.2027.</li>
+</ul>
+<p>Участвуя, гость даёт <a href="../../soglasie/">согласие на обработку персональных данных</a>. Подробнее в <a href="../../privacy/">политике</a>.</p>
+"""
+    return doc_page("novyy-god/pravila", "Правила новогодней акции", "Правила акции",
+                    "Подарок каждому гостю и конкурс «Отпусти год».", body, pre="../../")
+
+
 def write(rel, text):
     path = os.path.join(ROOT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -1427,6 +1567,10 @@ write("sertifikat/sdelat/index.html", cert_make_page())
 write("master/index.html", master_page())
 for b in B:
     write(f"podarok/{b['slug']}/index.html", wheel_page(b))
+for k in PR.get("gifts", {}):
+    write(f"podarok/{k}/index.html", gift_page(k))
+write("novyy-god/index.html", promo_page())
+write("novyy-god/pravila/index.html", promo_rules_page())
 import datetime
 TODAY = datetime.date.today().isoformat()
 urls = [("/", "1.0"), *[(f"/{x['slug']}/", "0.9") for x in B], ("/massazh/", "0.8"),

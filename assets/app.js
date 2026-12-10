@@ -577,20 +577,35 @@ if(cards.length&&mix){
 }
 }
 
-/* новогоднее колесо: на странице филиала через 6 секунд мягкая плашка «Подарок к первому визиту» (до 31.12.2026, один раз за визит на сайт) */
+const goalG=(n,p)=>{try{if(window.METRIKA_ID&&window.ym)ym(window.METRIKA_ID,'reachGoal',n,p)}catch(_){}};
+/* новогодняя акция: на странице филиала через 6 секунд мягкая плашка «Подарок каждому гостю» (только если в data.json promo.live, один раз за визит) */
 (()=>{
   const m=location.pathname.match(/\/(reutov|lyubertsy|nekrasovka)\/$/);
-  if(!m||new Date()>new Date('2027-01-01T00:00:00+03:00'))return;
-  try{if(sessionStorage.getItem('cv_wh_x'))return}catch(_){}
+  if(!m||!window.CV_PROMO)return;
+  try{if(sessionStorage.getItem('cv_pr_x'))return}catch(_){}
   const show=()=>{
     if(document.querySelector('.cookie')||document.querySelector('.wh-card'))return setTimeout(show,4000);
     const c=document.createElement('div');c.className='wh-card';c.setAttribute('role','dialog');c.setAttribute('aria-label','Новогодний подарок');
-    c.innerHTML=`<button type="button" class="wh-x" aria-label="Закрыть"></button><p class="wh-ck">Новогодний подарок</p><p>Крутите колесо и получите скидку 5% на любую услугу, и на первый визит тоже.</p><a class="btn lamp sm" href="../podarok/${m[1]}/?site=1">Крутить колесо</a>`;
+    c.innerHTML=`<button type="button" class="wh-x" aria-label="Закрыть"></button><p class="wh-ck">Новогодний подарок</p><p>${window.CV_PROMO}</p><a class="btn lamp sm" href="../novyy-god/">Подробнее</a>`;
     document.body.appendChild(c);
-    const close=()=>{c.remove();try{sessionStorage.setItem('cv_wh_x','1')}catch(_){}};
+    const close=()=>{c.remove();try{sessionStorage.setItem('cv_pr_x','1')}catch(_){}};
     c.querySelector('.wh-x').onclick=close;
-    c.querySelector('a').addEventListener('click',()=>{goal('wheel_card');try{sessionStorage.setItem('cv_wh_x','1')}catch(_){}});
+    c.querySelector('a').addEventListener('click',()=>{goalG('promo_card');close()});
   };
-  const api=(window.CV_API||'https://d5dniefgu6mmr949ck0n.uvah0e6r.apigw.yandexcloud.net');
-  fetch(api+'/wheel/info?b=site').then(r=>r.json()).then(j=>{if(j.open)setTimeout(show,6000)}).catch(()=>{});
+  setTimeout(show,6000);
+})();
+
+/* медитации на страницах подарков: одна кнопка включает и ставит на паузу, второй трек выключает первый */
+(()=>{
+  const a=document.querySelector('.md-audio');if(!a)return;
+  const f=new URLSearchParams(location.search).get('f');
+  if(f)goalG('gift_qr',{branch:f,gift:location.pathname});
+  let cur=null;
+  document.querySelectorAll('.md-play[data-src]').forEach(b=>b.addEventListener('click',()=>{
+    if(cur===b){if(a.paused)a.play();else a.pause();return}
+    if(cur)cur.classList.remove('on');
+    cur=b;a.src=b.dataset.src;a.hidden=false;a.play().catch(()=>{});
+  }));
+  a.addEventListener('play',()=>cur&&cur.classList.add('on'));
+  a.addEventListener('pause',()=>cur&&cur.classList.remove('on'));
 })();
