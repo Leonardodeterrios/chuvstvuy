@@ -1626,8 +1626,9 @@ write("soglasie/index.html", consent_page())
 write("sertifikat/index.html", cert_rules_page())
 write("sertifikat/sdelat/index.html", cert_make_page())
 write("master/index.html", master_page())
-for b in B:
-    write(f"podarok/{b['slug']}/index.html", wheel_page(b))
+import shutil
+for b in B:  # колесо отменено 10.12.2026: страницы не собираем (wheel_page оставлен на будущее)
+    shutil.rmtree(os.path.join(ROOT, f"podarok/{b['slug']}"), ignore_errors=True)
 import shutil
 PROMO_DIRS = [f"podarok/{k}" for k in PR.get("gifts", {})] + ["podarok/golos", "novyy-god"]
 if PR.get("publish"):
