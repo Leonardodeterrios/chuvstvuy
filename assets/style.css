@@ -793,3 +793,22 @@ body.wh{background:radial-gradient(120% 80% at 50% 0%,#1a4a3a 0%,#12352a 45%,#0d
 .md-play.soon::before{background:rgba(240,192,112,.35)}
 .md-play em{font-style:normal;color:var(--lamp);font-size:13px;margin-top:4px}
 .md-audio{width:100%;margin-top:16px}
+/* конкурс «Отпусти год» */
+.golos .vo-prize{margin:22px 0 0;padding:16px 18px;border-radius:14px;background:var(--milk2)}
+.golos .vo-form{margin-top:26px}
+.golos .vo-rec{display:flex;align-items:center;gap:14px;margin-top:18px}
+.golos .vo-time{font:600 16px Montserrat,sans-serif;color:var(--em)}
+.golos .vo-after{margin-top:16px}
+.golos .vo-play{width:100%}
+.golos .vo-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.golos .vo-res{margin-top:26px;padding:26px 22px;border-radius:20px;background:var(--em);color:var(--milk)}
+.golos .vo-res .kicker{color:var(--lamp)}
+.golos .vo-title{font-size:clamp(26px,5vw,38px);color:var(--lamp);margin:0 0 12px}
+.golos .vo-tips{padding-left:20px;color:var(--dsoft)}
+.golos .vo-score{font-weight:500}
+.golos .vo-res .btn.line{color:var(--milk)}
+.golos .vo-h{margin:44px 0 14px}
+.golos .vo-top{padding:0;margin:0;list-style:none;counter-reset:t;display:grid;gap:8px}
+.golos .vo-top li{counter-increment:t;display:flex;justify-content:space-between;gap:12px;padding:12px 16px 12px 52px;position:relative;background:#fff;border-radius:12px;box-shadow:0 1px 0 var(--line)}
+.golos .vo-top li::before{content:counter(t);position:absolute;left:16px;font:600 15px Montserrat,sans-serif;color:var(--em)}
+.golos .vo-top li span{color:var(--soft);white-space:nowrap}

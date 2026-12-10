@@ -489,6 +489,131 @@ def wheel_stats():
     return out
 
 
+
+# ---------- конкурс «Отпусти год»: голос → текст → шуточный вердикт ----------
+# Запись и текст не храним: только имя, последние 4 цифры, баллы по дням и последний вердикт.
+VOICE_UNTIL = "2026-12-31 23:59"
+VOICE_MAX_SEC = 185
+VOICE_MEDS = ("tension", "sleep", "anxiety", "tired", "year")
+OAI = os.environ.get("TG_API", "").rstrip("/") + "/oai"
+HELP = ("Если сейчас совсем тяжело, вы не одни. Бесплатно и круглосуточно помогают психологи: "
+        "в Москве 051 (с мобильного +7 495 051), по России 8 800 333-44-34. Если есть опасность, звоните 112.")
+VERDICT_PROMPT = """Ты голос центров массажа «Чувствуй»: тёплый, остроумный, с самоиронией. Человек в конце года наговорил голосовое, вот его текст.
+Верни JSON:
+- crisis: true только если человек прямо говорит, что не хочет жить, думает о самоубийстве, хочет навредить себе или другим, или ему грозит опасность. Обычная усталость, злость, жалобы на работу, людей и жизнь это false.
+- title: шуточный «новогодний статус» до 45 символов про уровень усталости и настроения. Например «Батарейка 7%, режим пледа», «Ёжик в тумане, но с мандаринами». Без слов про психику, диагнозы и болезни.
+- text: 2–3 коротких предложения. Смешно и по-доброму откликнись на то, что человек сказал, без насмешки над ним. Без длинных тире, без канцелярита, без советов «обратиться к специалисту».
+- tips: ровно 3 коротких уютных совета на ближайшие вечера (до 70 символов каждый), один из них можно про массаж в «Чувствуй».
+- med: одна медитация из списка: tension (снять напряжение), sleep (не могу уснуть), anxiety (тревожно), tired (нет сил), year (отпустить год)."""
+
+
+def _oai(path, data=None, files=None, timeout=40):
+    import urllib.request
+    key = os.environ.get("OPENAI_KEY", "")
+    if not key or not OAI.startswith("http"):
+        raise RuntimeError("no_ai")
+    headers = {"Authorization": "Bearer " + key, "User-Agent": "chuvstvuy-cabinet/1.0"}
+    if files:
+        bnd = "cv" + secrets.token_hex(8)
+        body = b""
+        for k, v in (data or {}).items():
+            body += f'--{bnd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+        for k, (fn, blob, ct) in files.items():
+            body += f'--{bnd}\r\nContent-Disposition: form-data; name="{k}"; filename="{fn}"\r\nContent-Type: {ct}\r\n\r\n'.encode() + blob + b"\r\n"
+        body += f"--{bnd}--\r\n".encode()
+        headers["Content-Type"] = "multipart/form-data; boundary=" + bnd
+    else:
+        body = json.dumps(data).encode()
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(OAI + path, data=body, headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode())
+
+
+def _short_name(n):
+    w = re.sub(r"[^А-Яа-яЁёA-Za-z\- ]", "", str(n or "")).split()
+    if not w:
+        return ""
+    return (w[0][:20].capitalize() + (" " + w[1][0].upper() + "." if len(w) > 1 else ""))
+
+
+def voice_top(n=10):
+    st = load("voice/state.json", {"u": {}})
+    rows = sorted(st["u"].values(), key=lambda x: -x.get("total", 0))
+    return {"top": [{"n": x["name"], "p": x.get("total", 0)} for x in rows[:n]], "count": len(rows),
+            "until": VOICE_UNTIL, "open": msk() <= VOICE_UNTIL}
+
+
+def voice_submit(body):
+    name = _short_name(body.get("name"))
+    phone = norm_phone(body.get("phone"))
+    if not name:
+        return 400, {"error": "Напишите ваше имя"}
+    if not phone:
+        return 400, {"error": "Введите номер телефона полностью"}
+    if not body.get("consent"):
+        return 400, {"error": "Отметьте согласие на обработку данных"}
+    if msk() > VOICE_UNTIL:
+        return 400, {"error": "Конкурс закончился. Спасибо, что были с нами!"}
+    try:
+        audio = base64.b64decode(str(body.get("audio") or ""))
+    except Exception:
+        audio = b""
+    dur = float(body.get("dur") or 0)
+    if len(audio) < 4000 or dur < 3:
+        return 400, {"error": "Запись слишком короткая. Расскажите хотя бы пару фраз"}
+    if len(audio) > 2_600_000 or dur > VOICE_MAX_SEC:
+        return 400, {"error": "Запись слишком длинная, до 3 минут"}
+    day = msk()[:10]
+    hk = ph_key(phone)
+    st = load("voice/state.json", {"u": {}})
+    me = st["u"].get(hk)
+    if me and day in me.get("days", {}):
+        return 200, dict(me.get("last") or {}, points=me["days"][day], total=me.get("total", 0), again=True)
+    mime = str(body.get("mime") or "audio/webm").split(";")[0]
+    ext = {"audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/wav": "wav"}.get(mime, "webm")
+    try:
+        tr = _oai("/v1/audio/transcriptions", {"model": "gpt-4o-mini-transcribe", "language": "ru"},
+                  files={"file": ("voice." + ext, audio, mime)})
+        text = (tr.get("text") or "").strip()
+    except Exception as ex:
+        print("voice stt", repr(ex)[:200])
+        return 503, {"error": "Не получилось распознать запись. Попробуйте ещё раз через минуту"}
+    words = len(re.findall(r"[А-Яа-яЁёA-Za-z]{2,}", text))
+    if words < 5:
+        return 400, {"error": "Мы не расслышали слов. Попробуйте ещё раз ближе к микрофону"}
+    points = min(words, 400)
+    v = {"title": "Новогодний статус: заслужили отдых", "text": "Вы честно дожили до конца года, это уже подвиг.", "tips": [], "med": "year", "crisis": False}
+    try:
+        r = _oai("/v1/chat/completions", {
+            "model": "gpt-4o-mini", "temperature": 0.9,
+            "messages": [{"role": "system", "content": VERDICT_PROMPT}, {"role": "user", "content": text[:6000]}],
+            "response_format": {"type": "json_schema", "json_schema": {"name": "verdict", "strict": True, "schema": {
+                "type": "object", "additionalProperties": False, "required": ["crisis", "title", "text", "tips", "med"],
+                "properties": {"crisis": {"type": "boolean"}, "title": {"type": "string"}, "text": {"type": "string"},
+                               "tips": {"type": "array", "items": {"type": "string"}}, "med": {"type": "string", "enum": list(VOICE_MEDS)}}}}}})
+        v = json.loads(r["choices"][0]["message"]["content"])
+    except Exception as ex:
+        print("voice llm", repr(ex)[:200])
+    if v.get("crisis"):  # без шуток: тёплые слова и где получить помощь
+        v = {"title": "Спасибо, что рассказали", "text": "Похоже, этот год дался вам очень тяжело. Берегите себя, вы важны. " + HELP,
+             "tips": [], "med": "anxiety", "crisis": True}
+    v["title"], v["text"] = str(v["title"])[:60].replace("—", ","), str(v["text"])[:600].replace("—", ",")
+    v["tips"] = [str(t)[:90].replace("—", ",") for t in (v.get("tips") or [])][:3]
+    if v.get("med") not in VOICE_MEDS:
+        v["med"] = "year"
+    last = {k: v[k] for k in ("title", "text", "tips", "med", "crisis")}
+    me = me or {"name": name, "ph4": phone[-4:], "days": {}, "total": 0}
+    me["name"] = name
+    me["days"][day] = points
+    me["total"] = sum(me["days"].values())
+    me["last"] = last
+    st["u"][hk] = me
+    save("voice/state.json", st)
+    place = 1 + sum(1 for x in st["u"].values() if x.get("total", 0) > me["total"])
+    return 200, dict(last, points=points, total=me["total"], place=place, words=words)
+
+
 def route(event):
     method = event.get("httpMethod", "GET")
     path = "/" + (event.get("path") or event.get("url") or "/").split("?")[0].strip("/")
@@ -520,6 +645,12 @@ def route(event):
         if not body.get("consent"):
             return out(event, 400, {"error": "Отметьте согласие на обработку номера"})
         code, res = wheel_spin(b, phone)
+        return out(event, code, res)
+
+    if path == "/voice/top" and method == "GET":
+        return out(event, 200, voice_top())
+    if path == "/voice" and method == "POST":
+        code, res = voice_submit(body)
         return out(event, code, res)
 
     if path in ("/login", "/setpin") and method == "POST":
@@ -794,7 +925,7 @@ def handler(event, context):
 
 
 BOT_CTX = {"load": load, "save": save, "ph_key": ph_key, "norm_phone": norm_phone, "msk": msk, "advance": add_advance,
-           "wheel_find": wheel_find, "wheel_mark": wheel_mark, "wheel_stats": wheel_stats,
+           "wheel_find": wheel_find, "wheel_mark": wheel_mark, "wheel_stats": wheel_stats, "voice_top": voice_top,
            "wheel_valid": lambda: (lambda d: d[8:10] + "." + d[5:7] + "." + d[:4])(wheel_cfg()["valid_until"])}
 
 

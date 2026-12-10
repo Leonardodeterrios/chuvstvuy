@@ -586,6 +586,10 @@ def handle_update(upd, ctx):
     if STOCK_RX.match(text):
         send(chat, stock_reply(me, text, ctx))
         return
+    if text.startswith("/golos") and me["role"] in ("owner", "manager"):
+        t = ctx["voice_top"](10)
+        send(chat, f"Конкурс «Отпусти год»: участников {t['count']}\n" + "\n".join(f"{i + 1}. {x['n']}: {x['p']}" for i, x in enumerate(t["top"])))
+        return
     if text.startswith("/podarki") and me["role"] in ("owner", "manager"):
         send(chat, gifts_text(ctx, ctx["msk"]()[:10]))
         return

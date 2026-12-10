@@ -13,6 +13,14 @@ export default {
         body: await req.arrayBuffer(),
       });
     }
+    // Конкурс «Отпусти год»: функция кабинета обращается к OpenAI через /oai (из России OpenAI недоступен). Ключ воркер не хранит.
+    if (u.pathname === "/oai/v1/audio/transcriptions" || u.pathname === "/oai/v1/chat/completions") {
+      return fetch("https://api.openai.com" + u.pathname.slice(4), {
+        method: "POST",
+        headers: { "Authorization": req.headers.get("Authorization") || "", "Content-Type": req.headers.get("Content-Type") || "application/json" },
+        body: await req.arrayBuffer(),
+      });
+    }
     if (!/^\/bot\d+:[\w-]+\/\w+$/.test(u.pathname)) return new Response("not found", { status: 404 });
     return fetch("https://api.telegram.org" + u.pathname + u.search, {
       method: req.method,

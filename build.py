@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "74"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "75"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -1548,6 +1548,67 @@ def promo_rules_page():
                     "Подарок каждому гостю и конкурс «Отпусти год».", body, pre="../../")
 
 
+def contest_page():
+    """Конкурс «Отпусти год»: запись голоса, вердикт от нейросети, таблица лидеров. Скрипт assets/golos.js, сервер /voice."""
+    pre = "../../"
+    meds = {m["id"]: m["title"] for m in PR.get("meditations", [])}
+    cfg = {"api": S.get("cabinet_api", ""), "meds": meds, "max": 180}
+    consent = (f'<label class="consent"><input type="checkbox" data-consent="vo"><span>Я старше 18 лет, даю <a href="{pre}soglasie/" target="_blank">согласие на обработку персональных данных</a> '
+               f'и на передачу записи голоса для распознавания в сервис OpenAI (США). Запись и её текст не сохраняются. '
+               f'<a href="{pre}novyy-god/pravila/" target="_blank">Правила конкурса</a></span></label>')
+    return head("Конкурс «Отпусти год» | Чувствуй", "Расскажите голосом, что накопилось за год, получите новогодний статус и участвуйте в розыгрыше массажа.",
+                "/podarok/golos/", pre, noindex=True) + f"""<body class="docpage gift golos">
+{loader(pre)}{header(pre, None, f"{pre}#places", "book_header")}<main>
+  <section class="mhero">
+    <div class="wrap narrow">
+      <p class="kicker">Конкурс до {dmy(PR['contest_to'])}</p>
+      <h1>Отпусти год</h1>
+      <p class="lead">Год был непростой? Наговорите всё, что накопилось: работу, пробки, бывших, ремонт. Мы выслушаем и выдадим ваш новогодний статус.</p>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap narrow">
+      <ol class="gift-steps">
+        <li>Нажмите «Записать» и говорите до 3 минут. Можно ругаться на жизнь, мы не обидимся.</li>
+        <li>Получите шуточный новогодний статус, советы на вечер и медитацию под настроение.</li>
+        <li>Каждое сказанное слово это балл. Записывать можно раз в день до {dmy(PR['contest_to'])}.</li>
+      </ol>
+      <p class="vo-prize">{e(PR.get('contest_prizes', ''))}</p>
+      <form class="vo-form" novalidate>
+        <label class="c-l" for="vo-name">Имя и первая буква фамилии</label>
+        <input id="vo-name" class="c-in-f" autocomplete="name" placeholder="Анна К.">
+        <label class="c-l" for="vo-phone">Телефон</label>
+        <input id="vo-phone" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00">
+        <p class="c-hint">По телефону мы найдём вас, если вы выиграете. В таблице видно только имя.</p>
+        {consent}
+        <div class="vo-rec">
+          <button type="button" class="btn lamp vo-go" data-needs-consent="vo">Записать</button>
+          <span class="vo-time" hidden>0:00 / 3:00</span>
+        </div>
+        <div class="vo-after" hidden>
+          <audio class="vo-play" controls></audio>
+          <div class="vo-btns"><button type="button" class="btn lamp vo-send">Отправить</button><button type="button" class="btn line vo-again">Записать заново</button></div>
+        </div>
+        <p class="mk-err vo-err" role="alert"></p>
+      </form>
+      <section class="vo-res" hidden aria-live="polite">
+        <p class="kicker">Ваш новогодний статус</p>
+        <h2 class="vo-title"></h2>
+        <p class="vo-text"></p>
+        <ul class="vo-tips"></ul>
+        <p class="vo-score"></p>
+        <div class="vo-btns"><a class="btn lamp vo-med" href="../vanna/#med">Медитация для вас</a><button type="button" class="btn line vo-share">Поделиться</button></div>
+      </section>
+      <h2 class="vo-h">Таблица лидеров</h2>
+      <ol class="vo-top"><li>Загружаем…</li></ol>
+    </div>
+  </section>
+</main>
+<script>window.CV_VO={json.dumps(cfg, ensure_ascii=False)};</script>
+<script src="{pre}assets/golos.js?v={VER}" defer></script>
+""" + footer(pre)
+
+
 def write(rel, text):
     path = os.path.join(ROOT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -1569,6 +1630,7 @@ for b in B:
     write(f"podarok/{b['slug']}/index.html", wheel_page(b))
 for k in PR.get("gifts", {}):
     write(f"podarok/{k}/index.html", gift_page(k))
+write("podarok/golos/index.html", contest_page())
 write("novyy-god/index.html", promo_page())
 write("novyy-god/pravila/index.html", promo_rules_page())
 import datetime
