@@ -1448,7 +1448,7 @@ def gift_page(kind):
     br = "".join(f'<a class="btn line" href="{pre}{b["slug"]}/" data-goal="gift_book">{e(b["name"])}</a>' for b in B)
     other = "chay" if kind == "vanna" else "vanna"
     return head(f"{g['title']} | Чувствуй", g["lead"], f"/podarok/{kind}/", pre, noindex=True) + f"""<body class="docpage gift">
-{header(pre, None, f"{pre}#places", "book_header")}<main>
+{loader(pre)}{header(pre, None, f"{pre}#places", "book_header")}<main>
   <section class="mhero">
     <div class="wrap">
       <p class="kicker">Новогодний подарок от «Чувствуй»</p>
