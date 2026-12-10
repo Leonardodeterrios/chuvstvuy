@@ -402,13 +402,13 @@ def advance_reply(me, text, ctx):
 
 
 BR_NAME = {"reutov": "Реутов", "lyubertsy": "Люберцы", "nekrasovka": "Некрасовка", "site": "с сайта, любой филиал"}
-CODE_RX = re.compile(r"^\s*(выдан[аоы]?\s+)?([РЛНСрлнс]\s*-?\s*)?\d{4}\s*$")
+CODE_RX = re.compile(r"^\s*(выда[лн]\w*\s+)?([РЛНСрлнс]\s*-?\s*)?\d{4}\s*$", re.I)
 
 
 def wheel_reply(me, text, ctx):
     """Проверка кода новогоднего колеса: «Р-4827» или «4827»; «выдан 4827» отмечает подарок выданным."""
-    give = text.strip().lower().startswith("выдан")
-    hits = ctx["wheel_find"](re.sub(r"^\s*выдан\w*\s*", "", text, flags=re.I))
+    give = bool(re.match(r"\s*выда[лн]", text, re.I))
+    hits = ctx["wheel_find"](re.sub(r"^\s*выда[лн]\w*\s*", "", text, flags=re.I))
     if not hits:
         return "Такого кода нет. Проверьте цифры: код выглядит как Р-4827."
     if len(hits) > 1:
@@ -419,11 +419,12 @@ def wheel_reply(me, text, ctx):
         if used:
             return f"Код {c} уже выдан {used['at'][8:10]}.{used['at'][5:7]} ({used.get('by', '')}). Второй раз не выдаём."
         ctx["wheel_mark"](b, c, me["name"])
-        return f"Готово: подарок по коду {c} отмечен выданным. «{x['name']}»."
+        return (f"Записал: {c}, «{x['name']}», выдал(а) {me['name']}. Спасибо!\n"
+                f"На сертификате: подарок «{x['name']}», номер {c}, действует до {ctx['wheel_valid']()}.")
     line = f"Код {c}: «{x['name']}». Филиал: {BR_NAME.get(b, b)}. Телефон клиента заканчивается на {x['ph4']}."
     if used:
         return line + f"\nУже выдан {used['at'][8:10]}.{used['at'][5:7]} ({used.get('by', '')}). Второй раз не выдаём."
-    return line + f"\nНе выдан. Сверьте последние 4 цифры номера клиента. Когда подарок применён, напишите: выдан {c[-4:]}"
+    return line + f"\nЕщё не выдан. Выпишите сертификат и напишите: выдал {c[-4:]}"
 
 
 def wheel_text(ctx):

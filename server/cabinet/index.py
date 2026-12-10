@@ -388,17 +388,17 @@ WHEEL_DEFAULT = {
         {"id": "unl", "name": "Полгода массажа безлимит", "weight": 0.0001, "max": 1, "main": True}],
         # подарочные карты в спорт-клуб: добавить, когда будут известны клуб и количество
     "nekrasovka": [
-        {"id": "p10", "name": "−10% на абонемент", "weight": 38.4898},
-        {"id": "r500", "name": "500 ₽ на любую услугу", "weight": 32},
+        {"id": "p10", "name": "−10% на абонемент", "weight": 38.4898, "now": True},
+        {"id": "r500", "name": "500 ₽ на любую услугу", "weight": 32, "now": True},
         {"id": "f30", "name": "Массаж 30 минут", "weight": 12},
-        {"id": "r1000", "name": "1000 ₽ на любую услугу", "weight": 10},
+        {"id": "r1000", "name": "1000 ₽ на любую услугу", "weight": 10, "now": True},
         {"id": "f50", "name": "Массаж 50 минут", "weight": 4},
-        {"id": "p15", "name": "−15% на абонемент", "weight": 2},
-        {"id": "r2000", "name": "2000 ₽ на любую услугу", "weight": 1, "max": 3},
+        {"id": "p15", "name": "−15% на абонемент", "weight": 2, "now": True},
+        {"id": "r2000", "name": "2000 ₽ на любую услугу", "weight": 1, "max": 3, "now": True},
         {"id": "f100", "name": "Массаж 100 минут", "weight": 0.5, "max": 2},
-        {"id": "p20", "name": "−20% на абонемент", "weight": 0.01},
-        {"id": "p50", "name": "−50% на абонемент", "weight": 0.0001, "max": 1},
-        {"id": "p100", "name": "Абонемент в подарок", "weight": 0.00005, "max": 1},
+        {"id": "p20", "name": "−20% на абонемент", "weight": 0.01, "now": True},
+        {"id": "p50", "name": "−50% на абонемент", "weight": 0.0001, "max": 1, "now": True},
+        {"id": "p100", "name": "Абонемент в подарок", "weight": 0.00005, "max": 1, "now": True},
         {"id": "unl", "name": "Полгода массажа безлимит", "weight": 0.00005, "max": 1, "main": True}],
         # карты в фитнес-клуб: добавить, когда будет известно количество
     "site": [
@@ -434,8 +434,9 @@ def wheel_spin(b, phone, src_ip=""):
     if hk in st["spins"]:  # с одного номера один раз: показываем тот же подарок
         c = st["spins"][hk]
         x = st["codes"][c]
+        pr = next((p for p in prizes if p["id"] == x["p"]), {})
         return 200, {"code": c, "prize": x["name"], "index": next((i for i, p in enumerate(prizes) if p["id"] == x["p"]), 0),
-                     "valid_until": w["valid_until"], "again": True}
+                     "valid_until": w["valid_until"], "again": True, "now": bool(pr.get("now"))}
     won = {}
     for x in st["codes"].values():
         won[x["p"]] = won.get(x["p"], 0) + 1
@@ -449,7 +450,7 @@ def wheel_spin(b, phone, src_ip=""):
     st["spins"][hk] = code
     st["codes"][code] = {"p": p["id"], "name": p["name"], "ph": hk, "ph4": phone[-4:], "at": msk(), "used": None}
     save(f"wheel/{b}.json", st)
-    return 200, {"code": code, "prize": p["name"], "index": prizes.index(p), "valid_until": w["valid_until"]}
+    return 200, {"code": code, "prize": p["name"], "index": prizes.index(p), "valid_until": w["valid_until"], "now": bool(p.get("now"))}
 
 
 def wheel_find(code):
@@ -793,7 +794,8 @@ def handler(event, context):
 
 
 BOT_CTX = {"load": load, "save": save, "ph_key": ph_key, "norm_phone": norm_phone, "msk": msk, "advance": add_advance,
-           "wheel_find": wheel_find, "wheel_mark": wheel_mark, "wheel_stats": wheel_stats}
+           "wheel_find": wheel_find, "wheel_mark": wheel_mark, "wheel_stats": wheel_stats,
+           "wheel_valid": lambda: (lambda d: d[8:10] + "." + d[5:7] + "." + d[:4])(wheel_cfg()["valid_until"])}
 
 
 def tg_setup(url):
