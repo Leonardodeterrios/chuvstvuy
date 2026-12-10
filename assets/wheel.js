@@ -71,11 +71,23 @@
     try { navigator.clipboard.writeText(t); $(".wh-copied").hidden = false; } catch (e) {}
   }
 
-  var J = function (b) { return fetch(C.api + "/wheel/info?b=" + b).then(function (r) { return r.json(); }); };
+  var demo = /[?&]demo=1/.test(location.search) && C.demo;
+  var J = function (b) {
+    if (demo) { var D = C.demo; return Promise.resolve({ open: true, spin_until: D.spin_until, valid_until: D.valid_until, prizes: (b === "site" ? D.site : D.prizes).map(function (p) { return p.n; }) }); }
+    return fetch(C.api + "/wheel/info?b=" + b).then(function (r) { return r.json(); });
+  };
+  function demoSpin() {  // как на сервере: случайно по шансам, ничего не сохраняем
+    var D = C.demo, L = site ? D.site : D.prizes, sum = 0, i;
+    for (i = 0; i < L.length; i++) sum += L[i].w;
+    var x = Math.random() * sum;
+    for (i = 0; i < L.length - 1 && (x -= L[i].w) > 0; i++);
+    return { code: (site ? "С" : D.letter) + "-" + (1000 + Math.floor(Math.random() * 9000)), prize: L[i].n, index: i, valid_until: D.valid_until, now: L[i].now };
+  }
+  if (demo) { var db = document.createElement("p"); db.className = "wh-k"; db.textContent = "Демо для владельцев: подарки не настоящие, ничего не сохраняется"; $(".wh-wrap").insertBefore(db, $(".wh-wrap").firstChild); }
   (site ? Promise.all([J("site"), J(C.b)]).then(function (a) { a[0].prizes = (a[0].prizes || []).concat(a[1].prizes || []); return a[0]; }) : J(B)).then(function (j) {
     info = j; prizes = j.prizes || []; draw();
     if (!j.open) { $(".wh-form").innerHTML = '<p class="c-hint">' + (j.soon ? "Колесо запустится совсем скоро. Загляните чуть позже!" : "Новогоднее колесо закончилось. Спасибо, что вы с нами!") + "</p>"; return; }
-    var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    var saved = null; try { if (!demo) saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
     if (saved) { angle = -(saved.index * 2 * Math.PI / prizes.length + Math.PI / prizes.length); draw(); show(saved); }
   }).catch(function () { draw(); $(".wh-err").textContent = "Не удалось загрузить колесо. Проверьте интернет и обновите страницу."; });
 
@@ -85,6 +97,7 @@
     err.textContent = "";
     if (phone.replace(/\D/g, "").length < 10) { err.textContent = "Введите номер телефона полностью"; return; }
     btn.disabled = true;
+    if (demo) { var r0 = demoSpin(); spinTo(r0.index, function () { show(r0); btn.disabled = false; }); return; }
     fetch(C.api + "/wheel/spin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ b: B, phone: phone, consent: true }) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Ошибка"); return j; }); })
       .then(function (r) {

@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "72"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "73"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -1346,12 +1346,22 @@ def consent_box(pre, gid):
             f'и ознакомлен(а) с <a href="{pre}privacy/" target="_blank">политикой обработки персональных данных</a></span></label>')
 
 
+def wheel_demo(slug):
+    """Призы для демо-режима (?demo=1): берём из server/cabinet/index.py, чтобы владельцы видели механику до запуска."""
+    src = open("server/cabinet/index.py", encoding="utf-8").read()
+    ns = {}
+    exec(src[src.index("WHEEL_DEFAULT = {"):src.index("WHEEL_BRANCHES")], ns)
+    w = ns["WHEEL_DEFAULT"]
+    pr = lambda k: [{"n": p["name"], "w": p["weight"], "now": bool(p.get("now"))} for p in w[k]]
+    return {"prizes": pr(slug), "site": pr("site"), "letter": w["letters"][slug], "valid_until": w["valid_until"], "spin_until": w["spin_until"]}
+
+
 def wheel_page(b):
     """Новогоднее колесо подарков филиала: сюда ведёт QR в салоне (/podarok/<филиал>/) и окно на сайте (?site=1).
     Призы и шансы на сервере (index.py, WHEEL_DEFAULT или settings.json → wheel). Скрипт: assets/wheel.js."""
     pre = "../../"
     cfg = {"api": S.get("cabinet_api", ""), "b": b["slug"], "name": b["name"], "address": b["address"],
-           "dikidi": f"https://dikidi.net/{b['dikidi']['company']}"}
+           "dikidi": f"https://dikidi.net/{b['dikidi']['company']}", "demo": wheel_demo(b["slug"])}
     return f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
