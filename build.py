@@ -1628,11 +1628,17 @@ write("sertifikat/sdelat/index.html", cert_make_page())
 write("master/index.html", master_page())
 for b in B:
     write(f"podarok/{b['slug']}/index.html", wheel_page(b))
-for k in PR.get("gifts", {}):
-    write(f"podarok/{k}/index.html", gift_page(k))
-write("podarok/golos/index.html", contest_page())
-write("novyy-god/index.html", promo_page())
-write("novyy-god/pravila/index.html", promo_rules_page())
+import shutil
+PROMO_DIRS = [f"podarok/{k}" for k in PR.get("gifts", {})] + ["podarok/golos", "novyy-god"]
+if PR.get("publish"):
+    for k in PR.get("gifts", {}):
+        write(f"podarok/{k}/index.html", gift_page(k))
+    write("podarok/golos/index.html", contest_page())
+    write("novyy-god/index.html", promo_page())
+    write("novyy-god/pravila/index.html", promo_rules_page())
+else:  # акция ещё не опубликована: страниц на сайте нет
+    for x in PROMO_DIRS:
+        shutil.rmtree(os.path.join(ROOT, x), ignore_errors=True)
 import datetime
 TODAY = datetime.date.today().isoformat()
 urls = [("/", "1.0"), *[(f"/{x['slug']}/", "0.9") for x in B], ("/massazh/", "0.8"),
