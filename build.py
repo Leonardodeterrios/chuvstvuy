@@ -347,7 +347,7 @@ def master_page():
         R = {"reviews": [], "updated": ""}
     bname = {b["slug"]: b["name"] for b in B}
     cnt = {m["name"]: {"all": 0, "ya": 0, "gis": 0} for m in T["masters"]}
-    for d_, src, br, names in R["reviews"]:
+    for d_, src, br, names in R["reviews"] + R.get("manual", []):
         if not (K["from"] <= d_ <= K["to"]):
             continue
         for n in names:
