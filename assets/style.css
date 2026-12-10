@@ -722,3 +722,8 @@ body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;ma
 .cb-more .cb-scroll{margin-top:10px}
 .cb-reptbl .cb-tbl.cb-days-tbl{min-width:640px}
 .cb-days-tbl th:first-child,.cb-days-tbl td:first-child{position:sticky;left:0;background:#fff}
+
+/* авансы во вкладке «Зарплата» */
+.cb-adv-x{display:block;background:none;border:0;padding:2px 0;color:inherit;font:inherit;cursor:pointer;text-align:left;text-decoration:underline dotted}
+.cb-adv-x small{display:inline;margin-left:6px;opacity:.6}
+.cb-sal-net{font-weight:700;white-space:nowrap}

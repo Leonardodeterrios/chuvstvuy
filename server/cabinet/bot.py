@@ -366,6 +366,41 @@ def masha_boxes(me, text, ctx):
             + (f"\nЕщё жду: {', '.join(missing)}." if missing else "")), ",".join(rest).strip(" ,")
 
 
+def _stem_match(word, part):
+    """«Серовой» ~ «Серова», «Наталье» ~ «Наталья»: совпадает всё, кроме окончания."""
+    w, p = word.lower().replace("ё", "е"), part.lower().replace("ё", "е")
+    n = 0
+    while n < min(len(w), len(p)) and w[n] == p[n]:
+        n += 1
+    return n >= 4 and n >= min(len(w), len(p)) - 2
+
+
+def advance_reply(me, text, ctx):
+    """«Аванс Серова 5000», «Серовой Наталье выдали аванс 5 000», «аванс вчера Наталья Серова 3000»."""
+    import datetime
+    data = ctx["load"]("users.json", {"users": []})
+    staff = [u for u in data["users"] if u["role"] in ("master", "admin")]
+    words = re.findall(r"[А-Яа-яЁё]{3,}", text)
+    hits = [u for u in staff if any(_stem_match(w, part) for w in words for part in u["name"].split())]
+    if len(hits) > 1:  # уточняем по второму слову: фамилия и имя вместе
+        both = [u for u in hits if sum(any(_stem_match(w, part) for w in words) for part in u["name"].split()) >= 2]
+        hits = both or hits
+    if len(hits) != 1:
+        names = ", ".join(u["name"] for u in hits[:6])
+        return ("Кому аванс? Похожие: " + names + ". Напишите фамилию и имя, например «аванс Серова Наталья 5000».") if hits else \
+            "Не нашёл сотрудника. Напишите так: «аванс Серова Наталья 5000»."
+    m = re.search(r"\d[\d\s]*", text)
+    sm = int(re.sub(r"\s", "", m.group(0))) if m else 0
+    if sm < 100:
+        return "Не понял сумму. Напишите, например: «аванс Серова 5000»."
+    day = ctx["msk"]()[:10]
+    if "вчера" in text.lower():
+        day = (datetime.date.fromisoformat(day) - datetime.timedelta(days=1)).isoformat()
+    u = hits[0]
+    ctx["advance"](u["id"], day, sm, "", me["name"])
+    return f"Записал аванс: {u['name']}, {rub(sm)}, {day[8:]}.{day[5:7]}. Его вычтут из ближайшей выплаты, сотрудник видит остаток в кабинете. Ошиблись: исправить можно во вкладке «Зарплата»."
+
+
 def handle_update(upd, ctx):
     """ctx: функции и данные кабинета (load, save, users, ph_key, norm_phone, msk)."""
     msg = upd.get("message") or upd.get("edited_message") or {}
@@ -412,6 +447,9 @@ def handle_update(upd, ctx):
         return
     if me["role"] not in ("owner", "manager"):
         send(chat, "Цифры и заработок смотрите в кабинете: https://chuvstvuy.com/master/")
+        return
+    if "аванс" in text.lower():
+        send(chat, advance_reply(me, text, ctx))
         return
     ans, rest = masha_boxes(me, text, ctx)
     if ans:

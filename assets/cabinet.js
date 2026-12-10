@@ -86,6 +86,12 @@
     return v;
   }
 
+  function advList(data, uid, per) {  // авансы сотрудника, выданные в этот период (вычитаются из его выплаты)
+    var ds = periodDates(per);
+    return (((data.advances || {})[uid]) || []).filter(function (a) { return ds.indexOf(a.date) >= 0; });
+  }
+  function advSum(data, uid, per) { return advList(data, uid, per).reduce(function (a, x) { return a + (+x.sum || 0); }, 0); }
+
   function api(path, method, body) {
     if (DEMO) return Promise.reject(new Error("Демо: не сохраняется"));
     if (!API) return Promise.reject(new Error("Кабинет ещё не подключён к серверу"));
@@ -189,6 +195,12 @@
       cards = card("Заработано на вчера, " + dm(y), rub(upto), periodName(per) + ", выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot") + (s && s.earn != null ? card("За " + monthName(m).split(" ")[0] + ", примерно", rub(s.earn)) : "");
       $(".cb-earn").innerHTML = '<div class="cb-cards">' + cards + "</div>";
     }
+    var adv = advSum(data, uid, per);
+    if (adv) {
+      var cf = ((conf[per] || {}).amounts || {})[uid], base = cf != null ? cf : (est || 0);
+      $(".cb-earn").innerHTML = '<div class="cb-cards">' + card("Останется к выплате " + payDay(per) + (cf != null ? "" : ", примерно"), rub(Math.max(0, base - adv)), "Заработано " + rub(base) + " минус аванс " + rub(adv), "cb-hot") +
+        card("Аванс получен", rub(adv), advList(data, uid, per).map(function (a) { return dm(a.date) + " " + rub(a.sum); }).join(", ")) + "</div>";
+    }
     $(".cb-days").innerHTML = ds.length ? "<h2>По дням</h2>" + '<ul class="cb-list">' + ds.slice(0, 16).map(function (d) {
       var ok = dayConf(data, uid, d) != null;
       return "<li><span>" + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "примерно") + "</small>" + (ok ? "" : (function (t) { return t ? '<small class="cb-dp">' + esc(t) + "</small>" : ""; })(dayParts(data, uid, d))) + "</span><b>" + rub(dayVal(data, uid, d)) + "</b></li>";
@@ -202,7 +214,7 @@
       return "<li><span>" + esc(monthName(h[0])) + (h[2] ? "<small>" + esc(h[2]) + "</small>" : "") + "</span><b>" + rub(h[1]) + "</b></li>";
     }).join("") + "</ul>" : "";
     var keys = Object.keys(conf).sort().reverse().filter(function (k) { return conf[k].amounts[uid] != null; });
-    $(".cb-conf").innerHTML = keys.length ? "<h2>Подтверждено управляющей</h2>" + list(keys.map(function (k) { return [periodName(k), rub(conf[k].amounts[uid])]; })) : "";
+    $(".cb-conf").innerHTML = keys.length ? "<h2>Подтверждено управляющей</h2>" + list(keys.map(function (k) { var a = advSum(data, uid, k); return [periodName(k) + (a ? ", минус аванс " + rub(a) : ""), rub(conf[k].amounts[uid] - a)]; })) : "";
   }
 
   // ---------- правила, отзывы ----------
@@ -239,8 +251,12 @@
     function conf(per) { var c = ((data.payroll || {})[per] || {}).amounts; return c ? Object.keys(c).reduce(function (a, k) { return a + (+c[k] || 0); }, 0) : null; }
     var prev = addMonth(m, -1), items = fixedFor(data, m).map(function (f) { return [f.date, f.note + (f.hint ? " (" + f.hint + ")" : ""), f.sum]; });
     var pb = prev + "-b", pa = m + "-a", cb = conf(pb), ca = conf(pa);
-    items.push([m + "-03", "Зарплата мастерам и администраторам " + periodName(pb) + (cb != null ? ", подтверждено" : ", примерно"), cb != null ? cb : tot(pb)]);
-    items.push([m + "-17", "Зарплата мастерам и администраторам " + periodName(pa) + (ca != null ? ", подтверждено" : ", примерно"), ca != null ? ca : tot(pa)]);
+    function adv(per) { return people.reduce(function (a, p) { return a + advSum(data, p.id, per); }, 0); }
+    items.push([m + "-03", "Зарплата мастерам и администраторам " + periodName(pb) + (cb != null ? ", подтверждено" : ", примерно"), Math.max(0, (cb != null ? cb : tot(pb)) - adv(pb))]);
+    items.push([m + "-17", "Зарплата мастерам и администраторам " + periodName(pa) + (ca != null ? ", подтверждено" : ", примерно"), Math.max(0, (ca != null ? ca : tot(pa)) - adv(pa))]);
+    people.forEach(function (p) {  // выданные авансы: уже ушли из кассы, из выплаты вычтены
+      ((data.advances || {})[p.id] || []).forEach(function (a) { if (a.date.slice(0, 7) === m) items.push([a.date, "Аванс " + p.name, +a.sum || 0]); });
+    });
     if (mgr) {
       var sp = (((data.stats || {})[prev] || {}).masters || {})[mgr.id], sc = (((data.stats || {})[m] || {}).masters || {})[mgr.id];
       if (sp) items.push([m + "-" + ("0" + (sp.rest_day || 3)).slice(-2), mgr.name + ": остаток за " + MON1[+prev.slice(5) - 1], sp.rest || 0]);
@@ -316,11 +332,36 @@
     var pers = periodsNow().reverse(); // сначала прошедший период: его проверяют к выплате
     switcher($(".cb-sal-m"), pers.map(function (p) { return [p, periodName(p) + ", выплата " + payDay(p)]; }), function (per) {
       var conf = (data.payroll || {})[per] || {};
-      $(".cb-sal").innerHTML = '<div class="cb-scroll"><table class="cb-tbl"><tr><th>Сотрудник</th><th>По расчёту</th><th>К выплате</th><th></th></tr>' + people.map(function (p) {
-        var est = estimate(data, p.id, per), c = (conf.amounts || {})[p.id];
-        return '<tr data-id="' + esc(p.id) + '"><td>' + esc(p.name) + "<small>" + esc(ROLE[p.role]) + "</small></td><td>" + (est == null ? "" : rub(est)) +
-          '</td><td><input class="c-in-f cb-sal-in" inputmode="numeric" value="' + esc(c != null ? c : (est != null ? Math.round(est) : "")) + '"></td><td><button type="button" class="btn line cb-sal-view">Сверить</button></td></tr>';
-      }).join("") + "<tr><td><b>Всего</b></td><td><b>" + rub(people.reduce(function (a, p) { return a + (estimate(data, p.id, per) || 0); }, 0)) + "</b></td><td></td><td></td></tr></table></div>" + (conf.at ? '<p class="mr-upd">Подтверждено ' + esc(conf.at) + (conf.by ? ", " + esc(conf.by) : "") + ".</p>" : "");
+      var tAdv = 0;
+      $(".cb-sal").innerHTML = '<div class="cb-scroll"><table class="cb-tbl"><tr><th>Сотрудник</th><th>По расчёту</th><th>Итог за период</th><th>Аванс</th><th>На руки</th><th></th></tr>' + people.map(function (p) {
+        var est = estimate(data, p.id, per), c = (conf.amounts || {})[p.id], al = advList(data, p.id, per), a = advSum(data, p.id, per), v = c != null ? c : (est != null ? Math.round(est) : "");
+        tAdv += a;
+        return '<tr data-id="' + esc(p.id) + '" data-adv="' + a + '"><td>' + esc(p.name) + "<small>" + esc(ROLE[p.role]) + "</small></td><td>" + (est == null ? "" : rub(est)) +
+          '</td><td><input class="c-in-f cb-sal-in" inputmode="numeric" value="' + esc(v) + '"></td><td>' +
+          al.map(function (x) { return '<button type="button" class="cb-adv-x" title="Убрать аванс" data-at="' + esc(x.at) + '">' + rub(x.sum) + "<small>" + dm(x.date) + "</small></button>"; }).join("") +
+          '</td><td class="cb-sal-net">' + (v === "" ? "" : rub(Math.max(0, v - a))) + '</td><td><button type="button" class="btn line cb-sal-view">Сверить</button> <button type="button" class="btn line cb-adv">+ Аванс</button></td></tr>';
+      }).join("") + "<tr><td><b>Всего</b></td><td><b>" + rub(people.reduce(function (a, p) { return a + (estimate(data, p.id, per) || 0); }, 0)) + "</b></td><td></td><td><b>" + (tAdv ? rub(tAdv) : "") + "</b></td><td></td><td></td></tr></table></div>" + (conf.at ? '<p class="mr-upd">Подтверждено ' + esc(conf.at) + (conf.by ? ", " + esc(conf.by) : "") + ".</p>" : "");
+      $$(".cb-sal-in").forEach(function (inp) {
+        inp.oninput = function () { var tr = inp.closest("tr"), v = +inp.value.replace(/\s/g, ""); $(".cb-sal-net", tr).textContent = inp.value.trim() === "" ? "" : rub(Math.max(0, v - (+tr.dataset.adv || 0))); };
+      });
+      function reload(msg) { return api("/me").then(function (j) { state.data = j; renderSalary(j); $(".cb-sal-err").textContent = msg; }); }
+      $$(".cb-adv").forEach(function (b) {
+        b.onclick = function () {
+          var tr = b.closest("tr"), name = $("td", tr).firstChild.textContent;
+          var v = window.prompt("Аванс для " + name + ", сумма в рублях (выдан сегодня):", "");
+          if (!v || !v.replace(/\D/g, "")) return;
+          api("/advances", "POST", { uid: tr.dataset.id, date: today(), sum: v.replace(/\s/g, "") }).then(function () { return reload("Аванс записан: " + name + ", " + rub(+v.replace(/\D/g, "")) + "."); })
+            .catch(function (e) { $(".cb-sal-err").textContent = e.message; });
+        };
+      });
+      $$(".cb-adv-x").forEach(function (b) {
+        b.onclick = function () {
+          var tr = b.closest("tr");
+          if (!window.confirm("Убрать этот аванс?")) return;
+          api("/advances", "POST", { uid: tr.dataset.id, at: b.dataset.at, delete: true }).then(function () { return reload("Аванс убран."); })
+            .catch(function (e) { $(".cb-sal-err").textContent = e.message; });
+        };
+      });
       $$(".cb-sal-view").forEach(function (b) {
         b.onclick = function () {
           var id = b.closest("tr").dataset.id;
@@ -523,7 +564,7 @@
     var data = { user: me, stats: {}, people: [me].concat(people),
       pay: "Здесь будет описание, как считается заработок.",
       rules: "# Тестовые правила\n\nСтандарты работы, как встречать клиента, как просить отзыв.\n\n- Пункт один\n- Пункт два",
-      settings: { pay_text: "Формула зарплаты.", rules: "# Тестовые правила\n\nТекст правил." }, payroll: pr, paydays: {} };
+      settings: { pay_text: "Формула зарплаты.", rules: "# Тестовые правила\n\nТекст правил." }, payroll: pr, paydays: {}, advances: { d1: [{ date: today(), sum: 5000, at: "x1", by: "Мария" }] } };
     data.stats[yesterday().slice(0, 7)] = { updated: "тест", masters: st };
     if (today().slice(0, 7) !== yesterday().slice(0, 7)) data.stats[today().slice(0, 7)] = { updated: "тест", masters: st };
     data.paydays[yesterday()] = { at: "тест", by: "Мария", amounts: { d1: 5000 } };

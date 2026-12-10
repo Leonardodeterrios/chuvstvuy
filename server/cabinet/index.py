@@ -205,6 +205,22 @@ def paydays_for(uid=None):
     return res
 
 
+def advances_for(uid=None):
+    """Авансы сотрудникам: advances/<месяц выдачи>.json → {uid: [{date, sum, note, by, at}]}."""
+    res = {}
+    for m in month_keys():
+        for k, lst in load(f"advances/{m}.json", {}).items():
+            if uid is None or k == uid:
+                res.setdefault(k, []).extend(lst)
+    return res
+
+
+def add_advance(uid, day, sm, note, by):
+    a = load(f"advances/{day[:7]}.json", {})
+    a.setdefault(uid, []).append({"date": day, "sum": sm, "note": note[:200], "by": by, "at": msk()})
+    save(f"advances/{day[:7]}.json", a)
+
+
 def history_for(uid, n=12):
     """Заработок по месяцам за последний год (кроме текущего и прошлого, они в stats)."""
     m, res = month_keys()[1], {}
@@ -349,9 +365,9 @@ def route(event):
         st = load("settings.json", {})
         if me["role"] in STAFF_VIEW:
             return out(event, 200, {"user": public(me), "stats": stats_for(), "people": [public(u) for u in users()],
-                                    "settings": st, "payroll": payroll_for(), "paydays": paydays_for()})
+                                    "settings": st, "payroll": payroll_for(), "paydays": paydays_for(), "advances": advances_for()})
         return out(event, 200, {"user": public(me), "stats": stats_for(me["id"]), "rules": st.get("rules", ""),
-                                "pay": pay_text_for(me, st.get("pay_text", "")), "payroll": payroll_for(me["id"]), "paydays": paydays_for(me["id"]), "history": history_for(me["id"])})
+                                "pay": pay_text_for(me, st.get("pay_text", "")), "payroll": payroll_for(me["id"]), "paydays": paydays_for(me["id"]), "history": history_for(me["id"]), "advances": advances_for(me["id"])})
 
     if me["role"] in STAFF_VIEW:
         if path == "/view" and method == "GET":
@@ -362,7 +378,32 @@ def route(event):
                 return out(event, 403, {"error": "Этот кабинет открыть нельзя"})
             st = load("settings.json", {})
             return out(event, 200, {"user": public(u), "stats": stats_for(u["id"]), "rules": st.get("rules", ""),
-                                    "pay": pay_text_for(u, st.get("pay_text", "")), "payroll": payroll_for(u["id"]), "paydays": paydays_for(u["id"]), "history": history_for(u["id"]), "view": True})
+                                    "pay": pay_text_for(u, st.get("pay_text", "")), "payroll": payroll_for(u["id"]), "paydays": paydays_for(u["id"]), "history": history_for(u["id"]), "advances": advances_for(u["id"]), "view": True})
+        if path == "/advances" and method == "POST":
+            # выдать аванс {uid, date, sum, note} или убрать {uid, at, delete: true}
+            uid = str(body.get("uid", ""))
+            u = find(uid)
+            if not u or u["role"] not in ("master", "admin"):
+                return out(event, 400, {"error": "Аванс можно записать только мастеру или администратору"})
+            if body.get("delete"):
+                at = str(body.get("at", ""))
+                for m in month_keys():
+                    a = load(f"advances/{m}.json", {})
+                    if uid in a and any(x.get("at") == at for x in a[uid]):
+                        a[uid] = [x for x in a[uid] if x.get("at") != at]
+                        save(f"advances/{m}.json", a)
+                return out(event, 200, {"ok": True})
+            day = str(body.get("date", "")) or msk()[:10]
+            if not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
+                return out(event, 400, {"error": "Дата: ГГГГ-ММ-ДД"})
+            try:
+                sm = round(float(str(body.get("sum", "")).replace(" ", "").replace(",", ".")))
+            except ValueError:
+                return out(event, 400, {"error": "Сумма должна быть числом"})
+            if sm <= 0:
+                return out(event, 400, {"error": "Укажите сумму аванса"})
+            add_advance(uid, day, sm, str(body.get("note", "")), me["name"])
+            return out(event, 200, {"ok": True})
         if path == "/expenses" and method == "POST":
             day = str(body.get("date", ""))
             if not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
@@ -528,7 +569,7 @@ def handler(event, context):
         return out(event, 500, {"error": "Ошибка сервера"})
 
 
-BOT_CTX = {"load": load, "save": save, "ph_key": ph_key, "norm_phone": norm_phone, "msk": msk}
+BOT_CTX = {"load": load, "save": save, "ph_key": ph_key, "norm_phone": norm_phone, "msk": msk, "advance": add_advance}
 
 
 def tg_setup(url):
