@@ -172,6 +172,16 @@
 
   // ---------- мастер и администратор: цифры ----------
   function renderNums(data) {
+    var pk = Object.keys(data.pm || {}).sort().reverse();
+    if (pk.length) {  // месяц мастера: с 3-го по 2-е
+      switcher($(".cb-month"), pk.map(function (m) { return [m, MON1[+m.slice(5) - 1].replace(/^./, function (c) { return c.toUpperCase(); }) + " (с 3-го)"]; }), function (m) {
+        var x = data.pm[m];
+        $(".cb-numcards").innerHTML = '<p class="c-hint cb-wide">Цифры за ' + esc(x.range) + ": у мастеров месяц считается с 3-го числа.</p>" + x.cards.map(function (c) { return card(c[0], c[1], c[2] && c[2] !== x.range ? c[2] : ""); }).join("");
+        var st = (data.stats || {})[months(data.stats)[0]] || {};
+        $(".cb-upd").textContent = st.updated ? "Обновлено " + st.updated + "." : "";
+      });
+      return;
+    }
     var ms = months(data.stats), uid = data.user.id;
     if (!ms.length) { $(".cb-numcards").innerHTML = '<p class="c-hint">Цифры появятся после первой загрузки из DIKIDI.</p>'; return; }
     switcher($(".cb-month"), ms.map(function (m) { return [m, monthName(m)]; }), function (m) {
@@ -202,7 +212,7 @@
     $(".cb-paytext").innerHTML = rich(data.pay || "");
     var cards = "";
     if (est != null) cards += card("Заработано " + periodName(per) + ", примерно", rub(est), "Выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot");
-    if (ps.earn != null) cards += card("За " + pmTitle + ", примерно", rub(ps.earn), pmName(pm));
+    if (ps.earn != null) cards += card("За " + pmTitle + " с 3-го числа, примерно", rub(ps.earn), pmName(pm));
     $(".cb-earn").innerHTML = cards ? '<div class="cb-cards">' + cards + "</div>" : '<p class="c-hint">Заработок появится после первого расчёта.</p>';
     var proj = ps.earn != null && ps.seen && ps.seen < ps.total ? Math.round(ps.earn / ps.seen * ps.total / 100) * 100 : null;
     if (proj && ps.earn) {
@@ -213,7 +223,7 @@
     var y = yesterday(), ds = periodsNow().reduce(function (a, p) { return a.concat(periodDates(p)); }, []).filter(function (d) { return d <= y && dayVal(data, uid, d) != null; }).sort().reverse();
     if (est != null) {
       var upto = periodDates(per).filter(function (d) { return d <= y; }).reduce(function (a, d) { return a + (dayVal(data, uid, d) || 0); }, 0);
-      cards = card("Заработано на вчера, " + dm(y), rub(upto), periodName(per) + ", выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot") + (ps.earn != null ? card("За " + pmTitle + ", примерно", rub(ps.earn), pmName(pm)) : "");
+      cards = card("Заработано с " + (per.slice(8) === "a" ? "3" : "17") + "-го по вчера, " + dm(y), rub(upto), periodName(per) + ", выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot") + (ps.earn != null ? card("За " + pmTitle + " с 3-го числа, примерно", rub(ps.earn), pmName(pm)) : "");
       $(".cb-earn").innerHTML = '<div class="cb-cards">' + cards + "</div>";
     }
     var adv = advSum(data, uid, per);

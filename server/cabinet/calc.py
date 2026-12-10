@@ -71,7 +71,7 @@ def compute(month, raw, users, pay, today):
 
     def acc(uid):
         return out.setdefault(uid, {"n": 0, "min": 0, "male": 0, "clients": set(), "days": set(), "earn": 0.0,
-                                    "periods": defaultdict(float), "byday": defaultdict(float), "dn": defaultdict(lambda: [0, 0]), "dp": defaultdict(lambda: defaultdict(float)), "dc": defaultdict(lambda: defaultdict(int)), "parts": defaultdict(float), "cnt": defaultdict(int)})
+                                    "periods": defaultdict(float), "byday": defaultdict(float), "dn": defaultdict(lambda: [0, 0]), "dp": defaultdict(lambda: defaultdict(float)), "dc": defaultdict(lambda: defaultdict(int)), "dcl": defaultdict(set), "parts": defaultdict(float), "cnt": defaultdict(int)})
 
     # --- мастера: записи DIKIDI ---
     for br, rows in (raw.get("dikidi") or {}).items():
@@ -100,6 +100,7 @@ def compute(month, raw, users, pay, today):
             a["male"] += 1 if male else 0
             if client:
                 a["clients"].add(client)
+                a["dcl"][day].add(client)
             a["days"].add(day)
             a["earn"] += money
             a["periods"][period_of(day)] += money
@@ -200,7 +201,8 @@ def compute(month, raw, users, pay, today):
         res[uid] = {"cards": cards, "earn": round(a["earn"]), "periods": {k: round(v) for k, v in a["periods"].items()}, "days": {k: round(v) for k, v in sorted(a["byday"].items())},
                     "dn": {k: [v[0], round(v[1])] for k, v in sorted(a["dn"].items())},
                     "dp": {k: {n: round(x) for n, x in v.items() if round(x)} for k, v in sorted(a["dp"].items())},
-                    "dc": {k: dict(v) for k, v in sorted(a["dc"].items())},  # по дням: сколько сеансов, смен, абонементов  # по дням: из чего сумма  # по дням: сеансы и минуты (у админа смены и выручка)
+                    "dc": {k: dict(v) for k, v in sorted(a["dc"].items())},
+                    "dcl": {k: sorted(v) for k, v in sorted(a["dcl"].items())},  # клиенты по дням (хеши), наружу не отдаются  # по дням: сколько сеансов, смен, абонементов  # по дням: из чего сумма  # по дням: сеансы и минуты (у админа смены и выручка)
                     "proj": round(proj / 100) * 100 if proj else None,
                     "proj_hint": f"Ещё 2 рабочих дня дадут около {fmt_rub(round(per_day * 2 / 100) * 100)}" if per_day and today[:7] == month else "",
                     "parts": parts, "clients": sorted(a["clients"])}

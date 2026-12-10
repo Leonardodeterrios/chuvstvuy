@@ -175,7 +175,9 @@ def stats_for(uid=None):
         s = load(f"stats/{m}.json", None)
         if s:
             ms = s.get("masters", {})
-            res[m] = {"updated": s.get("updated"), "masters": ms if uid is None else {uid: ms.get(uid)} if uid in ms else {}}
+            ms = ms if uid is None else ({uid: ms.get(uid)} if uid in ms else {})
+            ms = {k: {a: b for a, b in (v or {}).items() if a != "dcl"} for k, v in ms.items()}  # хеши клиентов не отдаём
+            res[m] = {"updated": s.get("updated"), "masters": ms}
     return res
 
 
@@ -240,6 +242,62 @@ def history_for(uid, n=12):
             res[m] = {"earn": round(earn), "n": cnt, "pm": True}
         elif v.get("earn") is not None:
             res[m] = {"earn": v["earn"], "n": next((c[1] for c in v.get("cards", []) if c[0] in ("Сеансов", "Смен")), "")}
+    return res
+
+
+MON_G = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+
+
+def next_month(m):
+    y, mo = int(m[:4]), int(m[5:7])
+    return f"{y}-{mo + 1:02d}" if mo < 12 else f"{y + 1}-01"
+
+
+def pm_range(pm):
+    n = next_month(pm)
+    return f"с 3 {MON_G[int(pm[5:]) - 1]} по 2 {MON_G[int(n[5:]) - 1]}"
+
+
+def fmt_r(v):
+    return f"{round(v):,}".replace(",", " ") + " ₽"
+
+
+def pm_cards(u, pm):
+    """«Мои цифры» за месяц мастера: с 3-го числа по 2-е следующего, по дням расчёта."""
+    uid, n = u["id"], next_month(pm)
+    a = (load(f"stats/{pm}.json", {}).get("masters") or {}).get(uid) or {}
+    b = (load(f"stats/{n}.json", {}).get("masters") or {}).get(uid) or {}
+    def pick(key):
+        res = {d: v for d, v in (a.get(key) or {}).items() if d[8:] >= "03"}
+        res.update({d: v for d, v in (b.get(key) or {}).items() if d[8:] <= "02"})
+        return res
+    dn, dc, dcl = pick("dn"), pick("dc"), pick("dcl")
+    if not dn:
+        return None
+    days = [d for d, v in dn.items() if v[0]]
+    hint = pm_range(pm)
+    if u["role"] == "admin":
+        rev = sum(v[1] for v in dn.values())
+        return [["Смен", str(len(days)), hint], ["Выручка в смены", fmt_r(rev), hint], ["Средняя выручка смены", fmt_r(rev / len(days) if days else 0)],
+                ["Абонементов продано", str(sum(v.get("3% абонементы", 0) for v in dc.values())), hint]]
+    cl = set(c for v in dcl.values() for c in v)
+    before = set(load(f"clients/{prev_month(pm)}.json", {}).get(uid, [])) | set(c for d, v in (a.get("dcl") or {}).items() if d[8:] < "03" for c in v)
+    back = len(cl & before)
+    return [["Сеансов", str(sum(v[0] for v in dn.values())), hint], ["Часов массажа", str(round(sum(v[1] for v in dn.values()) / 60))],
+            ["Рабочих дней", str(len(days))], ["Клиентов", str(len(cl))],
+            ["Постоянных", f"{round(100 * back / len(cl)) if cl else 0}%", "были у вас раньше"],
+            ["Мужчин", str(sum(v.get("Мужчины", 0) for v in dc.values()))]]
+
+
+def pm_for(u):
+    """Текущий и прошлый месяц мастера с цифрами."""
+    t = msk()[:10]
+    pm = t[:7] if t[8:] >= "03" else prev_month(t[:7])
+    res = {}
+    for m in (pm, prev_month(pm)):
+        c = pm_cards(u, m)
+        if c:
+            res[m] = {"cards": c, "range": pm_range(m)}
     return res
 
 
@@ -378,7 +436,7 @@ def route(event):
             return out(event, 200, {"user": public(me), "stats": stats_for(), "people": [public(u) for u in users()],
                                     "settings": st, "payroll": payroll_for(), "paydays": paydays_for(), "advances": advances_for()})
         return out(event, 200, {"user": public(me), "stats": stats_for(me["id"]), "rules": st.get("rules", ""),
-                                "pay": pay_text_for(me, st.get("pay_text", "")), "payroll": payroll_for(me["id"]), "paydays": paydays_for(me["id"]), "history": history_for(me["id"]), "advances": advances_for(me["id"])})
+                                "pay": pay_text_for(me, st.get("pay_text", "")), "payroll": payroll_for(me["id"]), "paydays": paydays_for(me["id"]), "history": history_for(me["id"]), "advances": advances_for(me["id"]), "pm": pm_for(me)})
 
     if me["role"] in STAFF_VIEW:
         if path == "/view" and method == "GET":
@@ -389,7 +447,7 @@ def route(event):
                 return out(event, 403, {"error": "Этот кабинет открыть нельзя"})
             st = load("settings.json", {})
             return out(event, 200, {"user": public(u), "stats": stats_for(u["id"]), "rules": st.get("rules", ""),
-                                    "pay": pay_text_for(u, st.get("pay_text", "")), "payroll": payroll_for(u["id"]), "paydays": paydays_for(u["id"]), "history": history_for(u["id"]), "advances": advances_for(u["id"]), "view": True})
+                                    "pay": pay_text_for(u, st.get("pay_text", "")), "payroll": payroll_for(u["id"]), "paydays": paydays_for(u["id"]), "history": history_for(u["id"]), "advances": advances_for(u["id"]), "pm": pm_for(u), "view": True})
         if path == "/advances" and method == "POST":
             # выдать аванс {uid, date, sum, note} или убрать {uid, at, delete: true}
             uid = str(body.get("uid", ""))
