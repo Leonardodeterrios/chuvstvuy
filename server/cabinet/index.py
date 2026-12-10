@@ -222,12 +222,23 @@ def add_advance(uid, day, sm, note, by):
 
 
 def history_for(uid, n=12):
-    """Заработок по месяцам за последний год (кроме текущего и прошлого, они в stats)."""
+    """Заработок по месяцам мастера (с 3-го числа по 2-е следующего) за последний год, кроме двух последних:
+    их кабинет считает сам по дням."""
     m, res = month_keys()[1], {}
+    nxt = load(f"stats/{m}.json", {})
     for _ in range(n):
         m = prev_month(m)
-        v = (load(f"stats/{m}.json", {}).get("masters") or {}).get(uid)
-        if v and v.get("earn") is not None:
+        cur = load(f"stats/{m}.json", {})
+        v = (cur.get("masters") or {}).get(uid)
+        w = (nxt.get("masters") or {}).get(uid) or {}
+        nxt = cur
+        if not v:
+            continue
+        if v.get("days"):
+            earn = sum(x for d, x in v["days"].items() if d[8:] >= "03") + sum(x for d, x in (w.get("days") or {}).items() if d[8:] <= "02")
+            cnt = sum(c[0] for d, c in (v.get("dn") or {}).items() if d[8:] >= "03") + sum(c[0] for d, c in (w.get("dn") or {}).items() if d[8:] <= "02")
+            res[m] = {"earn": round(earn), "n": cnt, "pm": True}
+        elif v.get("earn") is not None:
             res[m] = {"earn": v["earn"], "n": next((c[1] for c in v.get("cards", []) if c[0] in ("Сеансов", "Смен")), "")}
     return res
 

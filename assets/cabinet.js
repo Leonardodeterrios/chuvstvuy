@@ -67,8 +67,10 @@
     var s = (data.stats || {})[d.slice(0, 7)], v = s && (s.masters || {})[uid], p = v && v.dp && v.dp[d];
     if (!p) return "";
     var k = Object.keys(p), nekr = ((data.user || {}).branches || []).indexOf("nekrasovka") >= 0 && data.user.role === "master";
-    var sh = nekr || k.length > 1 || (k[0] && k[0] !== "Сеансы");
-    return sh ? k.map(function (n) { return (n === "KPI" ? n : n.toLowerCase()) + " " + rub(p[n]); }).join(" + ") : "";
+    var plain = { "Сеансы": 1, "Девушки": 1 };
+    var sh = nekr || k.length > 1 || (k[0] && !plain[k[0]]);
+    var c = v.dc && v.dc[d] || {};
+    return sh ? k.map(function (n) { return (n === "KPI" ? n : n.toLowerCase()) + (c[n] && (n === "Девушки" || n === "Мужчины") ? " (" + c[n] + ")" : "") + " " + rub(p[n]); }).join(" + ") : "";
   }
   function dayVal(data, uid, d) { var c = dayConf(data, uid, d); return c != null ? c : dayCalc(data, uid, d); }
   function estimate(data, uid, per) {
@@ -86,6 +88,23 @@
     return v;
   }
 
+  // месяц мастера: с 3-го числа по 2-е следующего (два периода выплат a и b)
+  function pmDates(pm) { return periodDates(pm + "-a").concat(periodDates(pm + "-b")); }
+  function pmName(pm) { var mi = +pm.slice(5) - 1; return "с 3 " + MON[mi] + " по 2 " + MON[+addMonth(pm, 1).slice(5) - 1]; }
+  var PART = { "Девушки": "Сеансы с девушками", "Мужчины": "Сеансы с мужчинами", "Сеансы": "Сеансы", "Выход": "Смены", "KPI": "KPI дня", "3% абонементы": "3% с абонементов и сертификатов" };
+  function pmStat(data, uid, pm) {  // заработок, части, рабочие дни за месяц мастера по дням расчёта
+    var earn = null, parts = {}, cnt = {}, work = 0, y = yesterday(), seen = 0, total = 0;
+    pmDates(pm).forEach(function (d) {
+      total++; if (d <= y) seen++;
+      var v = dayVal(data, uid, d); if (v == null) return;
+      earn = (earn || 0) + v; if (v > 0) work++;
+      var s = (data.stats || {})[d.slice(0, 7)], x = s && (s.masters || {})[uid];
+      var p = x && x.dp && x.dp[d], c = x && x.dc && x.dc[d];
+      if (p) Object.keys(p).forEach(function (k) { var n = PART[k] || k; parts[n] = (parts[n] || 0) + p[k]; });
+      if (c) Object.keys(c).forEach(function (k) { var n = PART[k] || k; cnt[n] = (cnt[n] || 0) + c[k]; });
+    });
+    return { earn: earn, parts: Object.keys(parts).map(function (k) { return [k + (cnt[k] ? ", " + cnt[k] : ""), parts[k]]; }), work: work, seen: seen, total: total };
+  }
   function advList(data, uid, per) {  // авансы сотрудника, выданные в этот период (вычитаются из его выплаты)
     var ds = periodDates(per);
     return (((data.advances || {})[uid]) || []).filter(function (a) { return ds.indexOf(a.date) >= 0; });
@@ -177,22 +196,24 @@
 
   // ---------- мастер и администратор: заработок ----------
   function renderPay(data) {
-    var uid = data.user.id, ms = months(data.stats), m = ms[0], s = m ? (data.stats[m].masters || {})[uid] : null;
+    var uid = data.user.id;
     var per = periodsNow()[0], est = estimate(data, uid, per), conf = data.payroll || {};
+    var pm = per.slice(0, 7), ps = pmStat(data, uid, pm), pmTitle = MON1[+pm.slice(5) - 1].toLowerCase();
     $(".cb-paytext").innerHTML = rich(data.pay || "");
     var cards = "";
     if (est != null) cards += card("Заработано " + periodName(per) + ", примерно", rub(est), "Выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot");
-    if (s && s.earn != null) cards += card("За " + monthName(m).split(" ")[0] + ", примерно", rub(s.earn));
+    if (ps.earn != null) cards += card("За " + pmTitle + ", примерно", rub(ps.earn), pmName(pm));
     $(".cb-earn").innerHTML = cards ? '<div class="cb-cards">' + cards + "</div>" : '<p class="c-hint">Заработок появится после первого расчёта.</p>';
-    if (s && s.proj) {
-      var pct = Math.max(4, Math.min(100, Math.round(100 * (s.earn || 0) / s.proj)));
-      $(".cb-prog").innerHTML = '<div class="cb-goal"><p>Если работать в том же темпе, за ' + esc(monthName(m).split(" ")[0]) + " выйдет около <b>" + rub(s.proj) + '</b></p><div class="cb-bar"><i style="width:' + pct + '%"></i></div>' +
-        '<p class="cb-goal-s"><span>' + rub(s.earn) + " сейчас</span><span>" + rub(s.proj) + " прогноз</span></p>" + (s.proj_hint ? '<p class="cb-tip">' + esc(s.proj_hint) + "</p>" : "") + "</div>";
+    var proj = ps.earn != null && ps.seen && ps.seen < ps.total ? Math.round(ps.earn / ps.seen * ps.total / 100) * 100 : null;
+    if (proj && ps.earn) {
+      var pct = Math.max(4, Math.min(100, Math.round(100 * ps.earn / proj))), perDay = ps.work ? ps.earn / ps.work : 0;
+      $(".cb-prog").innerHTML = '<div class="cb-goal"><p>Если работать в том же темпе, за ' + esc(pmTitle) + " (" + esc(pmName(pm)) + ") выйдет около <b>" + rub(proj) + '</b></p><div class="cb-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<p class="cb-goal-s"><span>' + rub(ps.earn) + " сейчас</span><span>" + rub(proj) + " прогноз</span></p>" + (perDay ? '<p class="cb-tip">Ещё 2 рабочих дня дадут около ' + rub(Math.round(perDay * 2 / 100) * 100) + "</p>" : "") + "</div>";
     } else $(".cb-prog").innerHTML = "";
     var y = yesterday(), ds = periodsNow().reduce(function (a, p) { return a.concat(periodDates(p)); }, []).filter(function (d) { return d <= y && dayVal(data, uid, d) != null; }).sort().reverse();
     if (est != null) {
       var upto = periodDates(per).filter(function (d) { return d <= y; }).reduce(function (a, d) { return a + (dayVal(data, uid, d) || 0); }, 0);
-      cards = card("Заработано на вчера, " + dm(y), rub(upto), periodName(per) + ", выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot") + (s && s.earn != null ? card("За " + monthName(m).split(" ")[0] + ", примерно", rub(s.earn)) : "");
+      cards = card("Заработано на вчера, " + dm(y), rub(upto), periodName(per) + ", выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot") + (ps.earn != null ? card("За " + pmTitle + ", примерно", rub(ps.earn), pmName(pm)) : "");
       $(".cb-earn").innerHTML = '<div class="cb-cards">' + cards + "</div>";
     }
     var adv = advSum(data, uid, per);
@@ -205,13 +226,14 @@
       var ok = dayConf(data, uid, d) != null;
       return "<li><span>" + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "примерно") + "</small>" + (ok ? "" : (function (t) { return t ? '<small class="cb-dp">' + esc(t) + "</small>" : ""; })(dayParts(data, uid, d))) + "</span><b>" + rub(dayVal(data, uid, d)) + "</b></li>";
     }).join("") + "</ul>" : "";
-    $(".cb-parts").innerHTML = s && s.parts && s.parts.length ? "<h2>Из чего складывается за месяц</h2>" + list(s.parts.map(function (p) { return [p[0], rub(p[1])]; })) : "";
-    var hist = [];
-    ms.forEach(function (k) { var x = (data.stats[k].masters || {})[uid]; if (k !== m && x && x.earn != null) hist.push([k, x.earn, (x.cards || []).filter(function (c) { return c[0] === "Сеансов" || c[0] === "Смен"; }).map(function (c) { return c[0].toLowerCase() + " " + c[1]; })[0] || ""]); });
-    Object.keys(data.history || {}).forEach(function (k) { var x = data.history[k]; hist.push([k, x.earn, x.n ? "сеансов " + x.n : ""]); });
+    $(".cb-parts").innerHTML = ps.parts.length ? "<h2>Из чего складывается за " + esc(pmTitle) + "</h2>" + '<p class="c-hint">' + esc(pmName(pm)) + "</p>" + list(ps.parts.map(function (p) { return [p[0], rub(p[1])]; })) : "";
+    var hist = [], ppm = addMonth(pm, -1), pps = pmStat(data, uid, ppm);
+    if (pps.earn != null) hist.push([ppm, pps.earn, ""]);
+    Object.keys(data.history || {}).forEach(function (k) { var x = data.history[k]; if (k !== ppm) hist.push([k, x.earn, x.n ? "сеансов " + x.n : "", x.pm]); });
     hist.sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
-    $(".cb-hist").innerHTML = hist.length ? "<h2>Прошлые месяцы</h2>" + '<ul class="cb-list">' + hist.map(function (h) {
-      return "<li><span>" + esc(monthName(h[0])) + (h[2] ? "<small>" + esc(h[2]) + "</small>" : "") + "</span><b>" + rub(h[1]) + "</b></li>";
+    $(".cb-hist").innerHTML = hist.length ? "<h2>Прошлые месяцы</h2>" + '<ul class="cb-list">' + hist.map(function (h, i) {
+      var pmLike = i === 0 && h[0] === ppm || h[3];
+      return "<li><span>" + esc(MON1[+h[0].slice(5) - 1] + " " + h[0].slice(0, 4)) + "<small>" + esc(pmLike ? pmName(h[0]) : "календарный месяц") + (h[2] ? ", " + esc(h[2]) : "") + "</small></span><b>" + rub(h[1]) + "</b></li>";
     }).join("") + "</ul>" : "";
     var keys = Object.keys(conf).sort().reverse().filter(function (k) { return conf[k].amounts[uid] != null; });
     $(".cb-conf").innerHTML = keys.length ? "<h2>Подтверждено управляющей</h2>" + list(keys.map(function (k) { var a = advSum(data, uid, k); return [periodName(k) + (a ? ", минус аванс " + rub(a) : ""), rub(conf[k].amounts[uid] - a)]; })) : "";
@@ -405,6 +427,14 @@
     var people = data.people || [], owner = data.user.role === "owner";
     $(".cb-add").hidden = !owner; $(".cb-own-texts").hidden = !owner; $(".cb-team-hint").hidden = !owner; $(".cb-collect").hidden = !owner;
     $$("[data-open]").forEach(function (b) { b.onclick = function () { window.cabinetOpen(b.dataset.open); }; });
+    var rc = $(".cb-recalc");
+    if (rc) rc.onclick = function () {  // пересчёт по уже загруженным данным: после смены формулы или ставок
+      var m0 = today().slice(0, 7);
+      $(".cb-recalc-msg").textContent = "Считаю...";
+      api("/admin/recompute", "POST", { month: addMonth(m0, -1) }).then(function () { return api("/admin/recompute", "POST", { month: m0 }); })
+        .then(function () { return api("/me"); }).then(function (j) { state.data = j; $(".cb-recalc-msg").textContent = "Готово, зарплата пересчитана за этот и прошлый месяц."; })
+        .catch(function (e) { $(".cb-recalc-msg").textContent = e.message; });
+    };
     $(".cb-people").innerHTML = people.map(function (p) {
       return '<li data-id="' + esc(p.id) + '"><div><b>' + esc(p.name) + "</b><small>" + esc(ROLE[p.role] || "") +
         ((p.branches || []).length && p.role !== "owner" && p.role !== "manager" ? ", " + p.branches.map(function (b) { return BN[b]; }).join(", ") : "") +
@@ -465,10 +495,11 @@
   function viewAs(d, back) {
     home = home || state.data;
     screenCabinet(d);
+    $$(".cb-viewbar").forEach(function (x) { x.remove(); });  // одна плашка, даже если открыли второй раз
     var bar = document.createElement("p"); bar.className = "cb-demo cb-viewbar";
     bar.innerHTML = "Вы смотрите кабинет: <b>" + esc(d.user.name) + '</b>. <button type="button" class="cb-back">Вернуться в свой</button>';
     $(".cb-top").after(bar);
-    $(".cb-back").onclick = function () { bar.remove(); var h = home; home = null; screenCabinet(h); tab(back || "team"); };
+    $(".cb-back", bar).onclick = function () { bar.remove(); var h = home; home = null; screenCabinet(h); tab(back || "team"); };
     window.scrollTo(0, 0);
   }
 
