@@ -344,9 +344,11 @@ def masha_boxes(me, text, ctx):
     for part in re.split(r"[\n;,]+", text):
         low = part.lower().strip()
         hit = None
+        # «Реутов 12000», «Нал Реутов 12000», «Реутов нал: 12 000 ₽», «в кассе Весенняя 8000»: порядок слов любой
+        bare = re.sub(r"\b(?:нал\w*|наличн\w*|в\s+кассе|касс\w*|остат\w*)\b", " ", low)
         for b, rx in BRANCH_KEYS:
             if b != "nekrasovka":
-                m = re.fullmatch(rf"(?:{rx})\w*[\s:\-–]*(?:нал\w*|в кассе|касса)?[\s:\-–]*(\d[\d\s]*)\s*(?:₽|р\.?|руб\.?)?", low)
+                m = re.fullmatch(rf"[\s:\-–]*(?:{rx})\w*[\s:\-–]*(\d[\d\s]*)\s*(?:₽|р\.?|руб\.?)?[\s.]*", bare)
                 if m:
                     hit = (b, _num(m.group(1)))
         (found.append(hit) if hit else rest.append(part))
