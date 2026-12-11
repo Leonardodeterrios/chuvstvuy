@@ -899,6 +899,16 @@ def route(event):
         save(f"income/{month}.json", {"updated": body.get("updated") or msk(), "days": days})
         return out(event, 200, {"ok": True})
 
+    if path == "/admin/box" and method == "POST":  # нал в кассе на вечер дня: {date, branch, box}
+        day, b = str(body.get("date", "")), str(body.get("branch", ""))
+        if not re.fullmatch(r"20\d\d-\d\d-\d\d", day) or b not in ("reutov", "lyubertsy", "nekrasovka"):
+            return out(event, 400, {"error": "date: ГГГГ-ММ-ДД, branch: reutov/lyubertsy/nekrasovka"})
+        rep = load(f"reports/{day[:7]}.json", {})
+        e = rep.setdefault(day, {}).setdefault(b, {}).setdefault("evening", {"branch": b, "date": day, "kind": "evening"})
+        e.update({"box": round(float(body.get("box", 0))), "by": me["name"], "at": msk()})
+        save(f"reports/{day[:7]}.json", rep)
+        return out(event, 200, {"ok": True, "evening": e})
+
     if path == "/admin/settings" and method == "POST":
         st = load("settings.json", {})
         for k in ("pay", "pay_text", "rules", "fixed", "wheel"):
