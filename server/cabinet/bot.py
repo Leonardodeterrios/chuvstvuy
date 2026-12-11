@@ -658,7 +658,7 @@ def report_text(ctx, day, full=False):
     d = datetime.date.fromisoformat(day) - datetime.timedelta(days=1)
     y = d.isoformat()
     m = y[:7]
-    inc = ctx["load"](f"income/{m}.json", {}).get("days", {})
+    inc = ctx["income"](m).get("days", {})
     ex = ctx["load"](f"expenses/{m}.json", {})
     st = ctx["load"](f"stats/{m}.json", {}).get("masters", {})
     names = {"reutov": "Реутов", "lyubertsy": "Люберцы", "nekrasovka": "Некрасовка"}

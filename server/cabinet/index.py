@@ -316,6 +316,18 @@ def pay_text_for(u, text):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out_)).strip()
 
 
+def income_full(month):
+    """Доходы месяца: файл income (DIKIDI и таблицы) плюс выручка из вечерних отчётов админов за дни, где филиала в файле нет."""
+    inc = load(f"income/{month}.json", {})
+    days = {d: dict(v) for d, v in (inc.get("days") or {}).items()}
+    for day, brs in load(f"reports/{month}.json", {}).items():
+        for b, v in brs.items():
+            rev = (v.get("evening") or {}).get("revenue")
+            if rev and b not in days.get(day, {}):
+                days.setdefault(day, {})[b] = float(rev)
+    return {**inc, "days": days}
+
+
 def cash_now():
     """Последний известный нал в кассе по филиалам (вечерние отчёты из чатов и от управляющей)."""
     res = {}
@@ -777,7 +789,7 @@ def route(event):
             return out(event, 200, {"ok": True, "day": items})
         if path == "/expenses" and method == "GET":
             q = (event.get("queryStringParameters") or {}).get("month") or month_keys()[0]
-            return out(event, 200, {"month": q, "expenses": load(f"expenses/{q}.json", {}), "income": load(f"income/{q}.json", {}), "cash": cash_now()})
+            return out(event, 200, {"month": q, "expenses": load(f"expenses/{q}.json", {}), "income": income_full(q), "cash": cash_now()})
         if path == "/payroll/confirm" and method == "POST":
             period = str(body.get("period", ""))
             if not re.fullmatch(r"20\d\d-\d\d-[ab]", period):
@@ -934,7 +946,7 @@ def handler(event, context):
         return out(event, 500, {"error": "Ошибка сервера"})
 
 
-BOT_CTX = {"load": load, "save": save, "ph_key": ph_key, "norm_phone": norm_phone, "msk": msk, "advance": add_advance,
+BOT_CTX = {"income": income_full, "load": load, "save": save, "ph_key": ph_key, "norm_phone": norm_phone, "msk": msk, "advance": add_advance,
            "wheel_find": wheel_find, "wheel_mark": wheel_mark, "wheel_stats": wheel_stats, "voice_top": voice_top,
            "wheel_valid": lambda: (lambda d: d[8:10] + "." + d[5:7] + "." + d[:4])(wheel_cfg()["valid_until"])}
 
