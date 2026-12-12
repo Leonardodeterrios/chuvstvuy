@@ -48,6 +48,10 @@ if [ -n "$TG_ID" ]; then TG_ARGS=(--secret id=$TG_ID,key=TG_TOKEN,environment-va
 if [ -n "$TG_ID" ] && yc lockbox payload get --id $TG_ID --format json 2>/dev/null | python3 -c 'import json,sys;sys.exit(0 if any(e["key"]=="METRIKA_TOKEN" for e in json.load(sys.stdin)["entries"]) else 1)'; then
   TG_ARGS+=(--secret id=$TG_ID,key=METRIKA_TOKEN,environment-variable=METRIKA_TOKEN); echo "Метрика: токен найден"
 fi
+# Конкурс: ключ OPENROUTER_KEY (если есть, используется вместо OpenAI)
+if [ -n "$TG_ID" ] && yc lockbox payload get --id $TG_ID --format json 2>/dev/null | python3 -c 'import json,sys;sys.exit(0 if any(e["key"]=="OPENROUTER_KEY" for e in json.load(sys.stdin)["entries"]) else 1)'; then
+  TG_ARGS+=(--secret id=$TG_ID,key=OPENROUTER_KEY,environment-variable=OPENROUTER_KEY); echo "OpenRouter: ключ найден"
+fi
 # Конкурс «Отпусти год»: ключ OPENAI_KEY в том же секрете (запросы идут через воркер Cloudflare, путь /oai)
 if [ -n "$TG_ID" ] && yc lockbox payload get --id $TG_ID --format json 2>/dev/null | python3 -c 'import json,sys;sys.exit(0 if any(e["key"]=="OPENAI_KEY" for e in json.load(sys.stdin)["entries"]) else 1)'; then
   TG_ARGS+=(--secret id=$TG_ID,key=OPENAI_KEY,environment-variable=OPENAI_KEY); echo "OpenAI: ключ найден"

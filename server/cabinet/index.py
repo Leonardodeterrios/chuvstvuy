@@ -522,10 +522,17 @@ VERDICT_PROMPT = """Ты голос центров массажа «Чувств
 
 def _oai(path, data=None, files=None, timeout=40):
     import urllib.request
-    key = os.environ.get("OPENAI_KEY", "")
-    if not key or not OAI.startswith("http"):
+    orkey = os.environ.get("OPENROUTER_KEY", "")
+    if orkey:  # OpenRouter: тот же формат запросов, модели с префиксом openai/, доступен из России напрямую
+        key, base = orkey, "https://openrouter.ai/api"
+        data = dict(data or {})
+        if data.get("model") and "/" not in data["model"]:
+            data["model"] = "openai/" + data["model"]
+    else:
+        key, base = os.environ.get("OPENAI_KEY", ""), OAI
+    if not key or not base.startswith("http"):
         raise RuntimeError("no_ai")
-    headers = {"Authorization": "Bearer " + key, "User-Agent": "chuvstvuy-cabinet/1.0"}
+    headers = {"Authorization": "Bearer " + key, "User-Agent": "chuvstvuy-cabinet/1.0", "X-Title": "Chuvstvuy"}
     if files:
         bnd = "cv" + secrets.token_hex(8)
         body = b""
@@ -538,7 +545,7 @@ def _oai(path, data=None, files=None, timeout=40):
     else:
         body = json.dumps(data).encode()
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(OAI + path, data=body, headers=headers, method="POST")
+    req = urllib.request.Request(base + path, data=body, headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode())
 
