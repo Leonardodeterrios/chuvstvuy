@@ -821,3 +821,11 @@ body.wh{background:radial-gradient(120% 80% at 50% 0%,#1a4a3a 0%,#12352a 45%,#0d
 .spa-promo .btn{margin-top:8px}
 
 .md-play.pick{outline:2px solid #f0c070;outline-offset:2px}
+
+/* конкурс: анонимность и рейтинг */
+.vo-anon{display:flex;gap:10px;align-items:flex-start;background:rgba(240,192,112,.14);border:1px solid rgba(240,192,112,.55);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45;margin:14px 0}
+.vo-anon::before{content:"";flex:0 0 14px;height:16px;margin-top:3px;border:2px solid #b8862f;border-radius:3px 3px 4px 4px;box-shadow:inset 0 -6px 0 rgba(184,134,47,.25)}
+.mhero .vo-anon{color:#f4f0e8}
+.vo-anon.sm{font-size:14px}
+.vo-prize h3{margin:0 0 6px}
+.vo-prize p{margin:6px 0}
