@@ -843,61 +843,61 @@
         "id": "tension",
         "title": "Снять напряжение",
         "sub": "когда плечи у ушей",
-        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/tension.mp3"
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/v2/tension.mp3"
       },
       {
         "id": "tired",
         "title": "Усталое тело",
         "sub": "после долгого дня на ногах",
-        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/tired.mp3"
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/v2/tired.mp3"
       },
       {
         "id": "sleep",
         "title": "Не могу уснуть",
         "sub": "мягко выключить голову",
-        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/sleep.mp3"
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/v2/sleep.mp3"
       },
       {
         "id": "fedup",
         "title": "Всё надоело",
         "sub": "когда ничего не радует",
-        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/fedup.mp3"
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/v2/fedup.mp3"
       },
       {
         "id": "anxiety",
         "title": "Тревожно",
         "sub": "вернуть дыхание и спокойствие",
-        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/anxiety.mp3"
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/v2/anxiety.mp3"
       },
       {
         "id": "noise",
         "title": "Шум в голове",
         "sub": "когда мысли не останавливаются",
-        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/noise.mp3"
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/v2/noise.mp3"
       },
       {
         "id": "nopower",
         "title": "Нет сил",
         "sub": "собрать себя по кусочкам",
-        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/nopower.mp3"
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/v2/nopower.mp3"
       },
       {
         "id": "year",
         "title": "Отпустить 2026",
         "sub": "попрощаться с этим годом",
-        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/year.mp3"
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/v2/year.mp3"
       },
       {
         "id": "ground",
         "title": "Вернуть опору",
         "sub": "почувствовать почву под ногами",
-        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/ground.mp3"
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/v2/ground.mp3"
       },
       {
         "id": "newme",
         "title": "Новая версия себя",
         "sub": "загадать себя в 2027",
-        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/newme.mp3"
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/v2/newme.mp3"
       }
     ],
     "contest_prizes": "Самым уставшим дарим массаж в «Чувствуй»: 1 место 100 минут, 2 место 50 минут, 3 место 30 минут.",
