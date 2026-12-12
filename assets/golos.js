@@ -15,6 +15,36 @@
     }).catch(function () { $(".vo-top").innerHTML = "<li>Таблица скоро появится</li>"; });
   }
 
+
+  // Голос в 8 кГц µ-law: так 3 минуты весят 1,4 МБ, а сервер распознаёт его в Яндекс SpeechKit
+  function mu(x) {
+    var s = Math.max(-32768, Math.min(32767, Math.round(x * 32767))), sign = s < 0 ? 0x80 : 0;
+    if (s < 0) s = -s;
+    s = Math.min(s, 32635) + 0x84;
+    var exp = 7; for (var m = 0x4000; (s & m) === 0 && exp > 0; exp--, m >>= 1) {}
+    return ~(sign | (exp << 4) | ((s >> (exp + 3)) & 0x0F)) & 0xFF;
+  }
+  function toUlaw(b) {
+    var AC = window.AudioContext || window.webkitAudioContext, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    return b.arrayBuffer().then(function (ab) {
+      var ac = new AC();
+      return new Promise(function (res, rej) { ac.decodeAudioData(ab, res, rej); }).then(function (buf) {
+        try { ac.close(); } catch (e) {}
+        var off = new OAC(1, Math.max(1, Math.ceil(buf.duration * 8000)), 8000), src = off.createBufferSource();
+        src.buffer = buf; src.connect(off.destination); src.start(0);
+        return off.startRendering();
+      });
+    }).then(function (r) {
+      var d = r.getChannelData(0), out = "", CH = 0x8000;
+      for (var i = 0; i < d.length; i += CH) {
+        var n = Math.min(CH, d.length - i), a = new Array(n);
+        for (var k = 0; k < n; k++) a[k] = mu(d[i + k]);
+        out += String.fromCharCode.apply(null, a);
+      }
+      return btoa(out);
+    });
+  }
+
   function stop() {
     if (rec && rec.state === "recording") rec.stop();
     clearInterval(timer);
@@ -53,17 +83,13 @@
     if (phone && !name) { err.textContent = "Для рейтинга напишите имя"; return; }
     if (!blob) { err.textContent = "Сначала запишите голосовое"; return; }
     btn.disabled = true; btn.textContent = "Слушаем вас…";
-    var fr = new FileReader();
-    fr.onload = function () {
-      var b64 = String(fr.result).split(",")[1];
-      fetch(C.api + "/voice", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name, phone: phone, consent: true, audio: b64, mime: mime, dur: Math.round(dur) }) })
-        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Ошибка"); return j; }); })
-        .then(show)
-        .catch(function (e) { err.textContent = e.message; })
-        .then(function () { btn.disabled = false; btn.textContent = "Отправить"; });
-    };
-    fr.readAsDataURL(blob);
+    toUlaw(blob).then(function (b64) {
+      return fetch(C.api + "/voice", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name, phone: phone, consent: true, audio: b64, mime: "audio/x-mulaw-8k", dur: Math.round(dur) }) });
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Ошибка"); return j; }); })
+      .then(show)
+      .catch(function (e) { err.textContent = e && e.message && /[а-я]/i.test(e.message) ? e.message : "Не получилось обработать запись. Попробуйте ещё раз."; })
+      .then(function () { btn.disabled = false; btn.textContent = "Отправить"; });
   });
 
   function show(r) {

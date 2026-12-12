@@ -511,7 +511,7 @@ VOICE_DAY_CAP = 400  # баллов в день на номер: записей 
 OAI = os.environ.get("TG_API", "").rstrip("/") + "/oai"
 HELP = ("Если сейчас совсем тяжело, вы не одни. Бесплатно и круглосуточно помогают психологи: "
         "в Москве 051 (с мобильного +7 495 051), по России 8 800 333-44-34. Если есть опасность, звоните 112.")
-VERDICT_PROMPT = """Ты голос центров массажа «Чувствуй»: тёплый, остроумный, с самоиронией. Человек в конце года наговорил голосовое, вот его текст.
+VERDICT_PROMPT = """Ответь только JSON-объектом без пояснений. Ты голос центров массажа «Чувствуй»: тёплый, остроумный, с самоиронией. Человек в конце года наговорил голосовое, вот его текст.
 Верни JSON:
 - crisis: true только если человек прямо говорит, что не хочет жить, думает о самоубийстве, хочет навредить себе или другим, или ему грозит опасность. Обычная усталость, злость, жалобы на работу, людей и жизнь это false.
 - title: шуточный «новогодний статус» до 45 символов про уровень усталости и настроения. Например «Батарейка 7%, режим пледа», «Ёжик в тумане, но с мандаринами». Без слов про психику, диагнозы и болезни.
@@ -571,6 +571,77 @@ def voice_top(n=10):
             "until": VOICE_UNTIL, "open": msk() <= VOICE_UNTIL}
 
 
+
+# Яндекс SpeechKit и YandexGPT: OpenAI и OpenRouter не пускают запросы из России (проверено 12.12.2026).
+# Браузер присылает голос 8 кГц в µ-law (1 байт на отсчёт, 3 минуты = 1,4 МБ), сервер делает из него PCM
+# и распознаёт кусками по 29 секунд (синхронный API v1: до 30 с и 1 МБ). Доступ: сервисный аккаунт функции,
+# роли ai.speechkit-stt.user и ai.languageModels.user на каталог.
+YC_FOLDER = os.environ.get("FOLDER_ID", "b1g4ee9h4vh8thnpp6gm")
+_IAM = {"t": "", "exp": 0}
+
+
+def _iam():
+    import urllib.request
+    if _IAM["t"] and time.time() < _IAM["exp"] - 60:
+        return _IAM["t"]
+    req = urllib.request.Request("http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token",
+                                 headers={"Metadata-Flavor": "Google"})
+    with urllib.request.urlopen(req, timeout=5) as r:
+        j = json.loads(r.read().decode())
+    _IAM["t"], _IAM["exp"] = j["access_token"], time.time() + int(j.get("expires_in", 3600))
+    return _IAM["t"]
+
+
+def _ulaw_to_pcm(b):
+    import array
+    tbl = []
+    for x in range(256):
+        u = ~x & 0xFF
+        v = (((u & 0x0F) << 3) + 0x84) << ((u >> 4) & 7)
+        v -= 0x84
+        tbl.append(-v if u & 0x80 else v)
+    a = array.array("h", (tbl[c] for c in b))
+    if a.itemsize != 2:
+        raise RuntimeError("int16")
+    return a.tobytes()  # little-endian на x86
+
+
+def _yc_post(url, body, ctype, timeout=30):
+    import urllib.request, urllib.error
+    req = urllib.request.Request(url, data=body, method="POST", headers={"Authorization": "Bearer " + _iam(), "Content-Type": ctype})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as ex:
+        raise RuntimeError(f"http {ex.code}: {ex.read().decode('utf-8', 'replace')[:300]}")
+
+
+def yc_stt(ulaw):
+    from concurrent.futures import ThreadPoolExecutor
+    pcm = _ulaw_to_pcm(ulaw)
+    step = 8000 * 2 * 29
+    parts = [pcm[i:i + step] for i in range(0, len(pcm), step)]
+    url = f"https://stt.api.cloud.yandex.net/speech/v1/stt:recognize?folderId={YC_FOLDER}&lang=ru-RU&format=lpcm&sampleRateHertz=8000"
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        res = list(ex.map(lambda p: _yc_post(url, p, "application/octet-stream").get("result", ""), parts))
+    return " ".join(x for x in res if x).strip()
+
+
+def yc_gpt(system, user):
+    r = _yc_post("https://llm.api.cloud.yandex.net/foundationModels/v1/completion", json.dumps({
+        "modelUri": f"gpt://{YC_FOLDER}/yandexgpt/latest",
+        "completionOptions": {"stream": False, "temperature": 0.8, "maxTokens": "600"},
+        "jsonObject": True,
+        "messages": [{"role": "system", "text": system}, {"role": "user", "text": user}]}).encode(), "application/json", timeout=40)
+    t = r["result"]["alternatives"][0]["message"]["text"].strip().strip("`")
+    if t.startswith("json"):
+        t = t[4:]
+    return json.loads(t[t.find("{"):t.rfind("}") + 1])
+
+
+CRISIS_RX = re.compile(r"не\s+хочу\s+жить|покончить\s+с\s+собой|суицид|самоубий|убить\s+себя|вскрыть\s+вены|наложить\s+на\s+себя\s+руки|не\s+хочу\s+больше\s+жить", re.I)
+
+
 def voice_submit(body):
     name = _short_name(body.get("name"))
     phone = norm_phone(body.get("phone"))
@@ -589,33 +660,25 @@ def voice_submit(body):
     dur = float(body.get("dur") or 0)
     if len(audio) < 4000 or dur < 3:
         return 400, {"error": "Запись слишком короткая. Расскажите хотя бы пару фраз"}
-    if len(audio) > 2_600_000 or dur > VOICE_MAX_SEC:
+    if len(audio) > 1_600_000 or dur > VOICE_MAX_SEC:
         return 400, {"error": "Запись слишком длинная, до 3 минут"}
     day = msk()[:10]
-    mime = str(body.get("mime") or "audio/webm").split(";")[0]
-    ext = {"audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/wav": "wav"}.get(mime, "webm")
     try:
-        tr = _oai("/v1/audio/transcriptions", {"model": "gpt-4o-mini-transcribe", "language": "ru"},
-                  files={"file": ("voice." + ext, audio, mime)})
-        text = (tr.get("text") or "").strip()
+        text = yc_stt(audio)
     except Exception as ex:
         print("voice stt", repr(ex)[:400])
-        return 503, {"error": "Не получилось распознать запись. Попробуйте ещё раз через минуту", "debug": str(ex)[:300]}
+        return 503, {"error": "Не получилось распознать запись. Попробуйте ещё раз через минуту"}
     words = len(re.findall(r"[А-Яа-яЁёA-Za-z]{2,}", text))
     if words < 5:
         return 400, {"error": "Мы не расслышали слов. Попробуйте ещё раз ближе к микрофону"}
     v = {"title": "Новогодний статус: заслужили отдых", "text": "Вы честно дожили до конца года, это уже подвиг.", "tips": [], "med": "year", "crisis": False}
     try:
-        r = _oai("/v1/chat/completions", {
-            "model": "gpt-4o-mini", "temperature": 0.9,
-            "messages": [{"role": "system", "content": VERDICT_PROMPT}, {"role": "user", "content": text[:6000]}],
-            "response_format": {"type": "json_schema", "json_schema": {"name": "verdict", "strict": True, "schema": {
-                "type": "object", "additionalProperties": False, "required": ["crisis", "title", "text", "tips", "med"],
-                "properties": {"crisis": {"type": "boolean"}, "title": {"type": "string"}, "text": {"type": "string"},
-                               "tips": {"type": "array", "items": {"type": "string"}}, "med": {"type": "string", "enum": list(VOICE_MEDS)}}}}}})
-        v = json.loads(r["choices"][0]["message"]["content"])
+        v = dict(v, **{k: x for k, x in yc_gpt(VERDICT_PROMPT, text[:6000]).items() if k in ("crisis", "title", "text", "tips", "med")})
+        if not isinstance(v.get("tips"), list):
+            v["tips"] = []
     except Exception as ex:
-        print("voice llm", repr(ex)[:200])
+        print("voice llm", repr(ex)[:300])
+    v["crisis"] = v.get("crisis") is True or str(v.get("crisis")).lower() == "true" or bool(CRISIS_RX.search(text))
     if v.get("crisis"):  # без шуток: тёплые слова и где получить помощь
         v = {"title": "Спасибо, что рассказали", "text": "Похоже, этот год дался вам очень тяжело. Берегите себя, вы важны. " + HELP,
              "tips": [], "med": "anxiety", "crisis": True}
