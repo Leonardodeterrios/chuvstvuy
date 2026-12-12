@@ -608,4 +608,7 @@ const goalG=(n,p)=>{try{if(window.METRIKA_ID&&window.ym)ym(window.METRIKA_ID,'re
   }));
   a.addEventListener('play',()=>cur&&cur.classList.add('on'));
   a.addEventListener('pause',()=>cur&&cur.classList.remove('on'));
+  const m=new URLSearchParams(location.search).get('m');  /* из конкурса: подсветить подобранную медитацию */
+  const mb=m&&document.querySelector(`.md-play[data-goal="med_${m}"]`);
+  if(mb){mb.classList.add('pick');setTimeout(()=>mb.scrollIntoView({behavior:'smooth',block:'center'}),600)}
 })();

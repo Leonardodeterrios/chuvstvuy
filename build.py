@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "79"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "80"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -1426,14 +1426,14 @@ def med_block(pre, kind):
     items = ""
     for m in PR.get("meditations", []):
         if m.get("file"):
-            items += f'<li><button type="button" class="md-play" data-src="{pre}audio/{e(m["file"])}" data-goal="med_{m["id"]}"><b>{e(m["title"])}</b><span>{e(m["sub"])}</span></button></li>'
+            items += f'<li><button type="button" class="md-play" data-src="{e(m["file"]) if m["file"].startswith("http") else pre + "audio/" + e(m["file"])}" data-goal="med_{m["id"]}"><b>{e(m["title"])}</b><span>{e(m["sub"])}</span></button></li>'
         else:
             items += f'<li><div class="md-play soon"><b>{e(m["title"])}</b><span>{e(m["sub"])}</span><em>Появится {dmy(PR["from"])}</em></div></li>'
     return f"""<section class="band" id="med">
   <div class="wrap narrow">
     <p class="kicker">Медитации</p>
     <h2>Выберите, что сейчас нужно</h2>
-    <p>Наденьте наушники или включите тихо. Каждая медитация 5–7 минут.</p>
+    <p>Наденьте наушники или включите тихо. Каждая медитация около 3 минут.</p>
     <ul class="md-list">{items}</ul>
     <audio class="md-audio" controls preload="none" hidden></audio>
   </div>

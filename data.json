@@ -843,61 +843,61 @@
         "id": "tension",
         "title": "Снять напряжение",
         "sub": "когда плечи у ушей",
-        "file": ""
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/tension.mp3"
       },
       {
         "id": "tired",
         "title": "Усталое тело",
         "sub": "после долгого дня на ногах",
-        "file": ""
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/tired.mp3"
       },
       {
         "id": "sleep",
         "title": "Не могу уснуть",
         "sub": "мягко выключить голову",
-        "file": ""
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/sleep.mp3"
       },
       {
         "id": "fedup",
         "title": "Всё надоело",
         "sub": "когда ничего не радует",
-        "file": ""
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/fedup.mp3"
       },
       {
         "id": "anxiety",
         "title": "Тревожно",
         "sub": "вернуть дыхание и спокойствие",
-        "file": ""
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/anxiety.mp3"
       },
       {
         "id": "noise",
         "title": "Шум в голове",
         "sub": "когда мысли не останавливаются",
-        "file": ""
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/noise.mp3"
       },
       {
         "id": "nopower",
         "title": "Нет сил",
         "sub": "собрать себя по кусочкам",
-        "file": ""
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/nopower.mp3"
       },
       {
         "id": "year",
         "title": "Отпустить 2026",
         "sub": "попрощаться с этим годом",
-        "file": ""
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/year.mp3"
       },
       {
         "id": "ground",
         "title": "Вернуть опору",
         "sub": "почувствовать почву под ногами",
-        "file": ""
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/ground.mp3"
       },
       {
         "id": "newme",
         "title": "Новая версия себя",
         "sub": "загадать себя в 2027",
-        "file": ""
+        "file": "https://storage.yandexcloud.net/chuvstvuy-audio/med/newme.mp3"
       }
     ],
     "contest_prizes": "Три лидера по баллам получат массаж в «Чувствуй»: 1 место 100 минут, 2 и 3 места по 50 минут. Призы уточняются.",
