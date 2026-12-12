@@ -1483,6 +1483,47 @@ def gift_page(kind):
 """ + footer(pre)
 
 
+def spa_page():
+    """Лендинг набора «Ритуал домашнего SPA»: сюда ведёт QR на вкладыше в каждом пакетике (/spa/?f=card). Закрыт от поиска."""
+    g = PR["spa"]
+    pre = "../"
+    steps = "".join(f"<li>{e(x)}</li>" for x in g["ritual"])
+    br = "".join(f'<a class="btn line" href="{pre}{b["slug"]}/" data-goal="spa_book">{e(b["name"])}</a>' for b in B)
+    contest = f'<a class="btn lamp" href="{pre}podarok/golos/" data-goal="spa_contest">Участвовать</a>'
+    return head(f"{g['title']} | Чувствуй", g["lead"], "/spa/", pre, noindex=True) + f"""<body class="docpage gift">
+{loader(pre)}{header(pre, None, f"{pre}#places", "book_header")}<main>
+  <section class="mhero">
+    <div class="wrap">
+      <p class="kicker">Новогодний подарок от «Чувствуй»</p>
+      <h1>{e(g['title'])}</h1>
+      <p class="lead">{e(g['lead'])}</p>
+      <a class="btn lamp" href="#med" data-goal="spa_med">К медитациям</a>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap narrow doc">
+      <h2>Ваш ритуал на вечер</h2>
+      <ol class="gift-steps">{steps}</ol>
+    </div>
+  </section>
+{med_block(pre, "spa")}
+  <section class="band">
+    <div class="wrap narrow doc">
+      <h2>Акция «Отпусти этот год»</h2>
+      <p>Выговоритесь или громко прокричите всё, что накопилось за 2026-й, прямо на сайте. Баллы за количество слов и громкость. Лидерам рейтинга дарим процедуры массажа. До {dmy(PR['contest_to'])}.</p>
+      {contest}
+      <h2>Меры предосторожности</h2>
+      <p>{e(g['care'])}</p>
+      <p>{e(g['composition'])}</p>
+      <h2>Когда захочется ещё</h2>
+      <p>Мы рядом. Выберите свой филиал, там цены и онлайн-запись.</p>
+      <div class="gift-br">{br}</div>
+    </div>
+  </section>
+</main>
+""" + footer(pre)
+
+
 def promo_page():
     """Публичная страница акции: /novyy-god/. Ссылки с баннера, Карт, 2ГИС, рассылки."""
     pre = "../"
@@ -1630,7 +1671,9 @@ import shutil
 for b in B:  # колесо отменено 10.12.2026: страницы не собираем (wheel_page оставлен на будущее)
     shutil.rmtree(os.path.join(ROOT, f"podarok/{b['slug']}"), ignore_errors=True)
 import shutil
-PROMO_DIRS = [f"podarok/{k}" for k in PR.get("gifts", {})] + ["podarok/golos", "novyy-god"]
+PROMO_DIRS = [f"podarok/{k}" for k in PR.get("gifts", {})] + ["novyy-god"]
+write("spa/index.html", spa_page())  # QR с вкладыша: страница нужна до старта, без ссылок с сайта
+write("podarok/golos/index.html", contest_page())  # конкурс открыт со /spa/
 if PR.get("publish"):
     for k in PR.get("gifts", {}):
         write(f"podarok/{k}/index.html", gift_page(k))
@@ -1646,5 +1689,5 @@ urls = [("/", "1.0"), *[(f"/{x['slug']}/", "0.9") for x in B], ("/massazh/", "0.
         *[(f"/massazh/{TECH_SLUG[t['id']]}/", "0.7") for t in D["techniques"]], ("/sertifikat/", "0.5"), ("/privacy/", "0.2"), ("/soglasie/", "0.2")]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + "".join(f"  <url><loc>{S['domain']}{u}</loc><lastmod>{TODAY}</lastmod><priority>{p}</priority></url>\n" for u, p in urls) + "</urlset>\n")
-write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /sertifikat/sdelat/\nDisallow: /master/\nDisallow: /podarok/\nSitemap: {S['domain']}/sitemap.xml\n")
+write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /sertifikat/sdelat/\nDisallow: /master/\nDisallow: /podarok/\nDisallow: /spa/\nSitemap: {S['domain']}/sitemap.xml\n")
 print("Готово:", ", ".join(["index.html"] + [f"{b['slug']}/index.html" for b in B] + ["massazh/index.html", "privacy/index.html", "soglasie/index.html", "sertifikat/index.html"]))

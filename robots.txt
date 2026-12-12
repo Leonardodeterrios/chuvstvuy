@@ -3,4 +3,5 @@ Allow: /
 Disallow: /sertifikat/sdelat/
 Disallow: /master/
 Disallow: /podarok/
+Disallow: /spa/
 Sitemap: https://chuvstvuy.com/sitemap.xml
