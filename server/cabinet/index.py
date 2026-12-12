@@ -521,7 +521,7 @@ VERDICT_PROMPT = """Ты голос центров массажа «Чувств
 
 
 def _oai(path, data=None, files=None, timeout=40):
-    import urllib.request
+    import urllib.request, urllib.error
     orkey = os.environ.get("OPENROUTER_KEY", "")
     if orkey:  # OpenRouter: тот же формат запросов, модели с префиксом openai/, доступен из России напрямую
         key, base = orkey, "https://openrouter.ai/api"
@@ -533,6 +533,10 @@ def _oai(path, data=None, files=None, timeout=40):
     if not key or not base.startswith("http"):
         raise RuntimeError("no_ai")
     headers = {"Authorization": "Bearer " + key, "User-Agent": "chuvstvuy-cabinet/1.0", "X-Title": "Chuvstvuy"}
+    if files and orkey:  # OpenRouter принимает аудио в JSON: input_audio {data: base64, format}
+        fn, blob, ct = next(iter(files.values()))
+        data["input_audio"] = {"data": base64.b64encode(blob).decode(), "format": fn.rsplit(".", 1)[-1]}
+        files = None
     if files:
         bnd = "cv" + secrets.token_hex(8)
         body = b""
@@ -546,8 +550,11 @@ def _oai(path, data=None, files=None, timeout=40):
         body = json.dumps(data).encode()
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(base + path, data=body, headers=headers, method="POST")
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as ex:
+        raise RuntimeError(f"http {ex.code}: {ex.read().decode('utf-8', 'replace')[:300]}")
 
 
 def _short_name(n):
@@ -592,8 +599,8 @@ def voice_submit(body):
                   files={"file": ("voice." + ext, audio, mime)})
         text = (tr.get("text") or "").strip()
     except Exception as ex:
-        print("voice stt", repr(ex)[:200])
-        return 503, {"error": "Не получилось распознать запись. Попробуйте ещё раз через минуту"}
+        print("voice stt", repr(ex)[:400])
+        return 503, {"error": "Не получилось распознать запись. Попробуйте ещё раз через минуту", "debug": str(ex)[:300]}
     words = len(re.findall(r"[А-Яа-яЁёA-Za-z]{2,}", text))
     if words < 5:
         return 400, {"error": "Мы не расслышали слов. Попробуйте ещё раз ближе к микрофону"}
