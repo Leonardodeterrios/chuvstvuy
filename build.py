@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "76"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "77"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -1508,10 +1508,17 @@ def spa_page():
   </section>
 {med_block(pre, "spa")}
   <section class="band">
+    <div class="wrap narrow">
+      <div class="spa-promo">
+        <p class="kicker">Акция до {dmy(PR['contest_to'])}</p>
+        <h2>«Отпусти этот год»</h2>
+        <p>Выговоритесь или громко прокричите всё, что накопилось за 2026-й, прямо на сайте. Каждое сказанное слово приносит балл. Лидерам рейтинга дарим процедуры массажа.</p>
+        {contest}
+      </div>
+    </div>
+  </section>
+  <section class="band">
     <div class="wrap narrow doc">
-      <h2>Акция «Отпусти этот год»</h2>
-      <p>Выговоритесь или громко прокричите всё, что накопилось за 2026-й, прямо на сайте. Баллы за количество сказанных слов. Лидерам рейтинга дарим процедуры массажа. До {dmy(PR['contest_to'])}.</p>
-      {contest}
       <h2>Состав чая для ванны</h2>
       <ul>{"".join(f"<li><b>{e(n)}:</b> {e(c)}</li>" for n, c in g.get("blends", []))}</ul>
       <p>{e(g['composition'])}</p>

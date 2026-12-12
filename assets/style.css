@@ -812,3 +812,10 @@ body.wh{background:radial-gradient(120% 80% at 50% 0%,#1a4a3a 0%,#12352a 45%,#0d
 .golos .vo-top li{counter-increment:t;display:flex;justify-content:space-between;gap:12px;padding:12px 16px 12px 52px;position:relative;background:#fff;border-radius:12px;box-shadow:0 1px 0 var(--line)}
 .golos .vo-top li::before{content:counter(t);position:absolute;left:16px;font:600 15px Montserrat,sans-serif;color:var(--em)}
 .golos .vo-top li span{color:var(--soft);white-space:nowrap}
+
+/* /spa/: заметный блок акции «Отпусти этот год» */
+.spa-promo{background:#12352a;color:#f4f0e8;border:1px solid #f0c070;border-radius:22px;padding:28px 24px;box-shadow:0 0 0 6px rgba(240,192,112,.12),0 18px 40px rgba(13,18,16,.25)}
+.spa-promo h2{color:#f0c070;margin:.2em 0 .5em}
+.gift .band .spa-promo .kicker{color:#f0c070}
+.spa-promo p{color:#f4f0e8}
+.spa-promo .btn{margin-top:8px}
