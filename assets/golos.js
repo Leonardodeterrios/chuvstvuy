@@ -120,7 +120,7 @@
     (r.tips || []).forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
     $(".vo-score").textContent = r.ranked
       ? "Плюс " + r.points + " баллов. Всего: " + r.total + (r.place ? ", место " + r.place : "") + (r.capped ? ". На сегодня лимит баллов набран, приходите завтра." : ". Можно записать ещё.")
-      : "Вы сказали " + r.words + " слов. Чтобы они шли в рейтинг, оставьте имя и телефон.";
+      : "Вы сказали " + r.words + " слов.";
     var m = $(".vo-med"); m.href = "../../spa/?m=" + (r.med || "year") + "#med"; m.textContent = "Медитация «" + ((C.meds || {})[r.med] || "Отпустить год") + "»";
     $(".vo-share").hidden = !!r.crisis;
     box.scrollIntoView({ behavior: "smooth", block: "start" });
