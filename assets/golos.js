@@ -52,6 +52,12 @@
 
   go.addEventListener("click", function () {
     err.textContent = "";
+    var cb = document.querySelector('[data-consent="vo"]');
+    if (cb && !cb.checked && !(rec && rec.state === "recording")) {
+      err.textContent = "Отметьте галочку согласия выше, и можно записывать.";
+      cb.closest("label") && cb.closest("label").scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (rec && rec.state === "recording") { stop(); return; }
     if (!navigator.mediaDevices || !window.MediaRecorder) { err.textContent = "Браузер не умеет записывать звук. Откройте страницу в Chrome или Safari."; return; }
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
@@ -77,6 +83,8 @@
   $(".vo-again").addEventListener("click", function () { after.hidden = true; blob = null; go.click(); });
 
   $(".vo-send").addEventListener("click", function () {
+    var cb = document.querySelector('[data-consent="vo"]');
+    if (cb && !cb.checked) { err.textContent = "Отметьте галочку согласия выше."; return; }
     var name = $("#vo-name").value.trim(), phone = $("#vo-phone").value.trim(), btn = this;
     err.textContent = "";
     if (phone && phone.replace(/\D/g, "").length < 10) { err.textContent = "Введите номер телефона полностью или оставьте поле пустым"; return; }

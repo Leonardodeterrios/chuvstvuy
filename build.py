@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "78"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "79"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -1636,7 +1636,7 @@ def contest_page():
         <input id="vo-phone" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00">
         {consent}
         <div class="vo-rec">
-          <button type="button" class="btn lamp vo-go" data-needs-consent="vo">Записать</button>
+          <button type="button" class="btn lamp vo-go">Записать</button>
           <span class="vo-time" hidden>0:00 / 3:00</span>
         </div>
         <div class="vo-after" hidden>
