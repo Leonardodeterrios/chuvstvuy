@@ -1515,6 +1515,9 @@ def spa_page():
       <h2>Состав чая для ванны</h2>
       <ul>{"".join(f"<li><b>{e(n)}:</b> {e(c)}</li>" for n, c in g.get("blends", []))}</ul>
       <p>{e(g['composition'])}</p>
+      <h2>{e(g['tea']['name'])}</h2>
+      <p>{e(g['tea']['lead'])}</p>
+      <p>{e(g['tea']['comp'])}</p>
       <h2>Меры предосторожности</h2>
       <p>{e(g['care'])}</p>
       <h2>Когда захочется ещё</h2>
