@@ -829,3 +829,8 @@ body.wh{background:radial-gradient(120% 80% at 50% 0%,#1a4a3a 0%,#12352a 45%,#0d
 .vo-anon.sm{font-size:14px}
 .vo-prize h3{margin:0 0 6px}
 .vo-prize p{margin:6px 0}
+.vo-rank{margin:20px 0 8px;padding:18px 0 4px;border-top:1px solid rgba(244,240,232,.18)}
+.vo-rank .c-in-f{margin-bottom:8px}
+.vo-rank .vo-rank-go{margin-top:12px}
+.vo-res .vo-btns{margin-top:18px}
+.vo-res .vo-btns .btn{margin:0 10px 10px 0}
