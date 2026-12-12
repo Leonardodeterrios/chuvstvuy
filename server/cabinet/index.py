@@ -524,7 +524,7 @@ def _oai(path, data=None, files=None, timeout=40):
     import urllib.request, urllib.error
     orkey = os.environ.get("OPENROUTER_KEY", "")
     if orkey:  # OpenRouter: тот же формат запросов, модели с префиксом openai/, доступен из России напрямую
-        key, base = orkey, "https://openrouter.ai/api"
+        key, base = orkey, os.environ.get("TG_API", "").rstrip("/") + "/or/api"  # через воркер: напрямую из Облака 403
         data = dict(data or {})
         if data.get("model") and "/" not in data["model"]:
             data["model"] = "openai/" + data["model"]

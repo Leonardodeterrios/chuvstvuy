@@ -21,6 +21,14 @@ export default {
         body: await req.arrayBuffer(),
       });
     }
+    // OpenRouter: из Яндекс Облака отвечает 403 (политика по региону), поэтому тоже через воркер, путь /or/api/v1/...
+    if (/^\/or\/api\/v1\/(audio\/transcriptions|chat\/completions)$/.test(u.pathname)) {
+      return fetch("https://openrouter.ai" + u.pathname.slice(3), {
+        method: "POST",
+        headers: { "Authorization": req.headers.get("Authorization") || "", "Content-Type": "application/json", "X-Title": "Chuvstvuy" },
+        body: await req.arrayBuffer(),
+      });
+    }
     if (!/^\/bot\d+:[\w-]+\/\w+$/.test(u.pathname)) return new Response("not found", { status: 404 });
     return fetch("https://api.telegram.org" + u.pathname + u.search, {
       method: req.method,
