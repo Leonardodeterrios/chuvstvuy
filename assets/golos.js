@@ -49,8 +49,8 @@
   $(".vo-send").addEventListener("click", function () {
     var name = $("#vo-name").value.trim(), phone = $("#vo-phone").value.trim(), btn = this;
     err.textContent = "";
-    if (!name) { err.textContent = "Напишите ваше имя"; return; }
-    if (phone.replace(/\D/g, "").length < 10) { err.textContent = "Введите номер телефона полностью"; return; }
+    if (phone && phone.replace(/\D/g, "").length < 10) { err.textContent = "Введите номер телефона полностью или оставьте поле пустым"; return; }
+    if (phone && !name) { err.textContent = "Для рейтинга напишите имя"; return; }
     if (!blob) { err.textContent = "Сначала запишите голосовое"; return; }
     btn.disabled = true; btn.textContent = "Слушаем вас…";
     var fr = new FileReader();
@@ -73,13 +73,16 @@
     $(".vo-title").textContent = r.title; $(".vo-text").textContent = r.text;
     var ul = $(".vo-tips"); ul.innerHTML = "";
     (r.tips || []).forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
-    $(".vo-score").textContent = r.again ? "Сегодня вы уже участвовали. Всего баллов: " + r.total + ". Приходите завтра!"
-      : "Плюс " + r.points + " баллов. Всего: " + r.total + (r.place ? ", место " + r.place : "") + ". Завтра можно ещё раз.";
-    var m = $(".vo-med"); m.href = "../vanna/?m=" + (r.med || "year") + "#med"; m.textContent = "Медитация «" + ((C.meds || {})[r.med] || "Отпустить год") + "»";
+    $(".vo-score").textContent = r.ranked
+      ? "Плюс " + r.points + " баллов. Всего: " + r.total + (r.place ? ", место " + r.place : "") + (r.capped ? ". На сегодня лимит баллов набран, приходите завтра." : ". Можно записать ещё.")
+      : "Вы сказали " + r.words + " слов. Чтобы они шли в рейтинг, оставьте имя и телефон.";
+    var m = $(".vo-med"); m.href = "../../spa/?m=" + (r.med || "year") + "#med"; m.textContent = "Медитация «" + ((C.meds || {})[r.med] || "Отпустить год") + "»";
     $(".vo-share").hidden = !!r.crisis;
     box.scrollIntoView({ behavior: "smooth", block: "start" });
     top();
   }
+
+  $(".vo-more").addEventListener("click", function () { $(".vo-res").hidden = true; $(".vo-form").hidden = false; after.hidden = true; blob = null; $(".vo-form").scrollIntoView({ behavior: "smooth" }); });
 
   $(".vo-share").addEventListener("click", function () {
     var t = "Мой новогодний статус: " + $(".vo-title").textContent + ". А какой у вас? " + location.origin + location.pathname;

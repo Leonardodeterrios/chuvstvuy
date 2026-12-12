@@ -506,7 +506,8 @@ def wheel_stats():
 # Запись и текст не храним: только имя, последние 4 цифры, баллы по дням и последний вердикт.
 VOICE_UNTIL = "2026-12-31 23:59"
 VOICE_MAX_SEC = 185
-VOICE_MEDS = ("tension", "sleep", "anxiety", "tired", "year")
+VOICE_MEDS = ("tension", "tired", "sleep", "fedup", "anxiety", "noise", "nopower", "year", "ground", "newme")
+VOICE_DAY_CAP = 400  # баллов в день на номер: записей сколько угодно, но рейтинг не накрутить
 OAI = os.environ.get("TG_API", "").rstrip("/") + "/oai"
 HELP = ("Если сейчас совсем тяжело, вы не одни. Бесплатно и круглосуточно помогают психологи: "
         "в Москве 051 (с мобильного +7 495 051), по России 8 800 333-44-34. Если есть опасность, звоните 112.")
@@ -516,7 +517,7 @@ VERDICT_PROMPT = """Ты голос центров массажа «Чувств
 - title: шуточный «новогодний статус» до 45 символов про уровень усталости и настроения. Например «Батарейка 7%, режим пледа», «Ёжик в тумане, но с мандаринами». Без слов про психику, диагнозы и болезни.
 - text: 2–3 коротких предложения. Смешно и по-доброму откликнись на то, что человек сказал, без насмешки над ним. Без длинных тире, без канцелярита, без советов «обратиться к специалисту».
 - tips: ровно 3 коротких уютных совета на ближайшие вечера (до 70 символов каждый), один из них можно про массаж в «Чувствуй».
-- med: одна медитация из списка: tension (снять напряжение), sleep (не могу уснуть), anxiety (тревожно), tired (нет сил), year (отпустить год)."""
+- med: одна медитация из списка: tension (снять напряжение), tired (усталое тело), sleep (не могу уснуть), fedup (всё надоело), anxiety (тревожно), noise (шум в голове), nopower (нет сил), year (отпустить 2026), ground (вернуть опору), newme (новая версия себя)."""
 
 
 def _oai(path, data=None, files=None, timeout=40):
@@ -559,10 +560,10 @@ def voice_top(n=10):
 def voice_submit(body):
     name = _short_name(body.get("name"))
     phone = norm_phone(body.get("phone"))
-    if not name:
-        return 400, {"error": "Напишите ваше имя"}
-    if not phone:
-        return 400, {"error": "Введите номер телефона полностью"}
+    if str(body.get("phone") or "").strip() and not phone:
+        return 400, {"error": "Введите номер телефона полностью или оставьте поле пустым"}
+    if phone and not name:
+        return 400, {"error": "Для рейтинга напишите имя"}
     if not body.get("consent"):
         return 400, {"error": "Отметьте согласие на обработку данных"}
     if msk() > VOICE_UNTIL:
@@ -577,11 +578,6 @@ def voice_submit(body):
     if len(audio) > 2_600_000 or dur > VOICE_MAX_SEC:
         return 400, {"error": "Запись слишком длинная, до 3 минут"}
     day = msk()[:10]
-    hk = ph_key(phone)
-    st = load("voice/state.json", {"u": {}})
-    me = st["u"].get(hk)
-    if me and day in me.get("days", {}):
-        return 200, dict(me.get("last") or {}, points=me["days"][day], total=me.get("total", 0), again=True)
     mime = str(body.get("mime") or "audio/webm").split(";")[0]
     ext = {"audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/wav": "wav"}.get(mime, "webm")
     try:
@@ -594,7 +590,6 @@ def voice_submit(body):
     words = len(re.findall(r"[А-Яа-яЁёA-Za-z]{2,}", text))
     if words < 5:
         return 400, {"error": "Мы не расслышали слов. Попробуйте ещё раз ближе к микрофону"}
-    points = min(words, 400)
     v = {"title": "Новогодний статус: заслужили отдых", "text": "Вы честно дожили до конца года, это уже подвиг.", "tips": [], "med": "year", "crisis": False}
     try:
         r = _oai("/v1/chat/completions", {
@@ -615,15 +610,21 @@ def voice_submit(body):
     if v.get("med") not in VOICE_MEDS:
         v["med"] = "year"
     last = {k: v[k] for k in ("title", "text", "tips", "med", "crisis")}
-    me = me or {"name": name, "ph4": phone[-4:], "days": {}, "total": 0}
+    if not phone:  # просто выговориться: без рейтинга, ничего не сохраняем
+        return 200, dict(last, words=words, ranked=False)
+    hk = ph_key(phone)
+    st = load("voice/state.json", {"u": {}})  # перечитываем перед записью: распознавание шло долго
+    me = st["u"].get(hk) or {"name": name, "ph4": phone[-4:], "days": {}, "total": 0}
+    had = me["days"].get(day, 0)
+    points = max(0, min(words, VOICE_DAY_CAP - had))
     me["name"] = name
-    me["days"][day] = points
+    me["days"][day] = had + points
     me["total"] = sum(me["days"].values())
     me["last"] = last
     st["u"][hk] = me
     save("voice/state.json", st)
     place = 1 + sum(1 for x in st["u"].values() if x.get("total", 0) > me["total"])
-    return 200, dict(last, points=points, total=me["total"], place=place, words=words)
+    return 200, dict(last, points=points, total=me["total"], place=place, words=words, ranked=True, capped=me["days"][day] >= VOICE_DAY_CAP)
 
 
 def route(event):
