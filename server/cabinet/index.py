@@ -682,8 +682,9 @@ def voice_submit(body):
     if v.get("crisis"):  # без шуток: тёплые слова и где получить помощь
         v = {"title": "Спасибо, что рассказали", "text": "Похоже, этот год дался вам очень тяжело. Берегите себя, вы важны. " + HELP,
              "tips": [], "med": "anxiety", "crisis": True}
-    v["title"], v["text"] = str(v["title"])[:60].replace("—", ","), str(v["text"])[:600].replace("—", ",")
-    v["tips"] = [str(t)[:90].replace("—", ",") for t in (v.get("tips") or [])][:3]
+    dash = lambda t: re.sub(r"\s*[—–]\s*", ", ", str(t)).replace(" ,", ",")
+    v["title"], v["text"] = dash(v["title"])[:60], dash(v["text"])[:600]
+    v["tips"] = [dash(t)[:90] for t in (v.get("tips") or [])][:3]
     if v.get("med") not in VOICE_MEDS:
         v["med"] = "year"
     last = {k: v[k] for k in ("title", "text", "tips", "med", "crisis")}

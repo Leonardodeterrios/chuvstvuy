@@ -82,28 +82,39 @@
 
   $(".vo-again").addEventListener("click", function () { after.hidden = true; blob = null; go.click(); });
 
-  $(".vo-send").addEventListener("click", function () {
-    var cb = document.querySelector('[data-consent="vo"]');
-    if (cb && !cb.checked) { err.textContent = "Отметьте галочку согласия выше."; return; }
-    var name = $("#vo-name").value.trim(), phone = $("#vo-phone").value.trim(), btn = this;
-    err.textContent = "";
-    if (phone && phone.replace(/\D/g, "").length < 10) { err.textContent = "Введите номер телефона полностью или оставьте поле пустым"; return; }
-    if (phone && !name) { err.textContent = "Для рейтинга напишите имя"; return; }
-    if (!blob) { err.textContent = "Сначала запишите голосовое"; return; }
+  function send(name, phone, btn, errEl, label) {
+    errEl.textContent = "";
+    if (phone && phone.replace(/\D/g, "").length < 10) { errEl.textContent = "Введите номер телефона полностью или оставьте поле пустым"; return; }
+    if (phone && !name) { errEl.textContent = "Для рейтинга напишите имя"; return; }
+    if (!blob) { errEl.textContent = "Сначала запишите голосовое"; return; }
     btn.disabled = true; btn.textContent = "Слушаем вас…";
     toUlaw(blob).then(function (b64) {
       return fetch(C.api + "/voice", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name, phone: phone, consent: true, audio: b64, mime: "audio/x-mulaw-8k", dur: Math.round(dur) }) });
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Ошибка"); return j; }); })
       .then(show)
-      .catch(function (e) { err.textContent = e && e.message && /[а-я]/i.test(e.message) ? e.message : "Не получилось обработать запись. Попробуйте ещё раз."; })
-      .then(function () { btn.disabled = false; btn.textContent = "Отправить"; });
+      .catch(function (e) { errEl.textContent = e && e.message && /[а-я]/i.test(e.message) ? e.message : "Не получилось обработать запись. Попробуйте ещё раз."; })
+      .then(function () { btn.disabled = false; btn.textContent = label; });
+  }
+
+  $(".vo-send").addEventListener("click", function () {
+    var cb = document.querySelector('[data-consent="vo"]');
+    if (cb && !cb.checked) { err.textContent = "Отметьте галочку согласия выше."; return; }
+    send($("#vo-name").value.trim(), $("#vo-phone").value.trim(), this, err, "Отправить");
+  });
+
+  $(".vo-rank-go").addEventListener("click", function () {
+    var n = $("#vo-name2").value.trim(), p = $("#vo-phone2").value.trim(), e2 = $(".vo-err2");
+    if (!p) { e2.textContent = "Введите номер телефона"; return; }
+    $("#vo-name").value = n; $("#vo-phone").value = p;
+    send(n, p, this, e2, "Засчитать в рейтинг");
   });
 
   function show(r) {
     goal("voice_done");
     $(".vo-form").hidden = true;
     var box = $(".vo-res"); box.hidden = false;
+    $(".vo-rank").hidden = !!r.ranked;
     $(".vo-title").textContent = r.title; $(".vo-text").textContent = r.text;
     var ul = $(".vo-tips"); ul.innerHTML = "";
     (r.tips || []).forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });

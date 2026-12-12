@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "80"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "81"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -1651,6 +1651,15 @@ def contest_page():
         <p class="vo-text"></p>
         <ul class="vo-tips"></ul>
         <p class="vo-score"></p>
+        <div class="vo-rank" hidden>
+          <p><b>Хотите, чтобы эти слова пошли в рейтинг?</b> Оставьте имя и телефон: по номеру мы начислим подарочные процедуры, если попадёте в тройку лидеров.</p>
+          <label class="c-l" for="vo-name2">Имя и первая буква фамилии</label>
+          <input id="vo-name2" class="c-in-f" autocomplete="name" placeholder="Анна К.">
+          <label class="c-l" for="vo-phone2">Телефон</label>
+          <input id="vo-phone2" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00">
+          <button type="button" class="btn lamp vo-rank-go">Засчитать в рейтинг</button>
+          <p class="mk-err vo-err2" role="alert"></p>
+        </div>
         <div class="vo-btns"><a class="btn lamp vo-med" href="../../spa/#med">Медитация для вас</a><button type="button" class="btn line vo-more">Записать ещё</button><button type="button" class="btn line vo-share">Поделиться</button></div>
       </section>
       <h2 class="vo-h">Таблица лидеров</h2>
