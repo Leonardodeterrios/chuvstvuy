@@ -1000,6 +1000,13 @@ def route(event):
         save(f"reports/{day[:7]}.json", rep)
         return out(event, 200, {"ok": True, "evening": e})
 
+    if path == "/admin/cashout" and method == "POST":  # траты из кассы за день вручную: {date, branch, text, by}
+        day, b = str(body.get("date", "")), str(body.get("branch", ""))
+        if not re.fullmatch(r"20\d\d-\d\d-\d\d", day) or b not in ("reutov", "lyubertsy", "nekrasovka"):
+            return out(event, 400, {"error": "date: ГГГГ-ММ-ДД, branch: reutov/lyubertsy/nekrasovka"})
+        ans = bot.cash_reply({"name": str(body.get("by") or me["name"])[:60], "branches": [b]}, str(body.get("text", "")), BOT_CTX, day)
+        return out(event, 200, {"ok": bool(ans), "answer": ans})
+
     if path == "/admin/settings" and method == "POST":
         st = load("settings.json", {})
         for k in ("pay", "pay_text", "rules", "fixed", "wheel"):

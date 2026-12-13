@@ -201,7 +201,7 @@ def handle_group(msg, ctx):
                          reply_to_message_id=msg.get("message_id"))
         return
     to_bot = ((msg.get("reply_to_message") or {}).get("from") or {}).get("is_bot")
-    if to_bot or (g.get("await") == today and re.search(r"^\s*(0|нет|ничего)\s*$|\d", text) and re.search(COLLECT_RX + r"|^\s*(0|нет|ничего)\s*$|\d+\s*\D", text.lower())):
+    if to_bot or (g.get("await") == today and re.search(r"^\s*(0|нет|ничего)\s*$|\d", text) and re.search(COLLECT_RX + r"|^\s*(0|нет|ничего)\s*$|[а-яё]", text.lower())):
         fr = msg.get("from") or {}
         me = {"name": " ".join(x for x in (fr.get("first_name"), fr.get("last_name")) if x) or "чат", "branches": [g.get("branch", "nekrasovka")]}
         ans = cash_reply(me, text, ctx)
@@ -300,16 +300,18 @@ def admin_reply(me, text, ctx):
     return cash_reply(me, text, ctx) or "Не понял. Напишите, например: «300 чай, инкассация 20000 Алексей» или «0», если из кассы ничего не брали."
 
 
-def cash_reply(me, text, ctx):
-    """Траты из кассы и инкассация за сегодня → запись и сверка. None, если в тексте нет сумм."""
+def cash_reply(me, text, ctx, date=None):
+    """Траты из кассы и инкассация за день (по умолчанию сегодня) → запись и сверка. None, если в тексте нет сумм."""
     branch = next((b for b in (me.get("branches") or []) if b in NAMES), "nekrasovka")
-    today = ctx["msk"]()[:10]
+    today = date or ctx["msk"]()[:10]
     t = text.strip().lower()
     f, rep, day = _report(ctx, today, branch)
     was = "out" in day
     out = {"spent": [], "collected": []}
     if t not in ("0", "нет", "ничего", "-"):
-        for part in re.split(r"[\n;,]+", text):
+        # одна сумма на весь список («т. бумага, диски, конфеты - 1400»): одна трата, в пояснении весь список
+        parts = [text] if len(re.findall(r"\d[\d\s]*", text.replace(" ", ""))) == 1 else re.split(r"[\n;,]+", text)
+        for part in parts:
             n = _num(part)
             if not n:
                 continue
