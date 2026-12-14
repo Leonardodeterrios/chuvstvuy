@@ -612,28 +612,63 @@ const goalG=(n,p)=>{try{if(window.METRIKA_ID&&window.ym)ym(window.METRIKA_ID,'re
   if(mb){mb.classList.add('pick');setTimeout(()=>mb.scrollIntoView({behavior:'smooth',block:'center'}),600)}
 })();
 
-/* зимний снег: хлопья падают поверх страницы, на заголовках и кнопках постепенно нарастают снежные шапки.
-   Работает с 1 декабря по 14 января. При «уменьшить движение» хлопья не падают, шапки сразу на месте. */
+/* зима (1 декабря – 14 января): падающий снег, сугробы на рамках карточек и разделителях, гирлянда под шапкой.
+   При «уменьшить движение» снег не падает и лампочки не мигают, сугробы сразу на месте. */
 (()=>{
   const html=document.documentElement,$$=q=>[...document.querySelectorAll(q)];
   const d=new Date(),m=d.getMonth(),day=d.getDate();
   if(!((m===11)||(m===0&&day<=14)))return;
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   html.classList.add('snowy');if(still)html.classList.add('snow-still');
-  const skip=el=>el.closest('.qmodal,.msm,.loader,#loader,footer,.cookie,.top');
-  // шапки на тексте: копии текста за буквами, чуть выше. Видна только полоска над каждой буквой
-  $$('h1,h2').forEach(el=>{
-    if(skip(el)||!el.textContent.trim()||el.querySelector('.snw'))return;
+  const skip=el=>el.closest('.qmodal,.msm,.loader,.cookie,.top');
+  // сугроб: SVG с неровным верхом, тонкие края, высота растёт (scaleY)
+  const NS0='http://www.w3.org/2000/svg';
+  const drift=(w,h)=>{
+    let seed=w*7+h;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+    const n=Math.max(4,Math.round(w/38)),pts=[];
+    for(let k=0;k<=n;k++){const x=w*k/n,edge=Math.min(1,Math.min(k,n-k)/1.6);pts.push([x,h-(h*(.45+.55*rnd()))*edge])}
+    let d=`M0 ${h} L${pts[0][0]} ${pts[0][1]}`;
+    for(let k=1;k<pts.length;k++){const [x0,y0]=pts[k-1],[x1,y1]=pts[k],mx=(x0+x1)/2;d+=` C${mx} ${y0} ${mx} ${y1} ${x1} ${y1}`}
+    return d+` L${w} ${h} Z`;
+  };
+  const caps=[];
+  const cap=(el,kind,i)=>{
+    if(skip(el)||el.querySelector(':scope>.snf')||el.offsetWidth<60)return;
     if(getComputedStyle(el).position==='static')el.style.position='relative';
-    el.style.isolation='isolate';
-    const body=el.innerHTML;
-    ['snw ice','snw'].forEach(c=>{const s=document.createElement('span');s.className=c;s.setAttribute('aria-hidden','true');s.innerHTML=body;el.appendChild(s)});
-  });
-  $$('.btn').forEach(el=>{
-    if(skip(el)||el.querySelector('.snb'))return;
-    if(getComputedStyle(el).position==='static')el.style.position='relative';
-    const s=document.createElement('span');s.className='snb';s.setAttribute('aria-hidden','true');el.appendChild(s);
-  });
+    const s=document.createElement('span');s.className='snf '+kind;s.setAttribute('aria-hidden','true');
+    s.style.setProperty('--sd',(i%5)*.35+'s');el.prepend(s);caps.push(s);
+  };
+  const shape=()=>caps.forEach(s=>{const w=Math.round(s.offsetWidth),h=s.classList.contains('line')?7:10;if(!w||s._w===w)return;s._w=w;
+    s.innerHTML=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${drift(w,h)}"/></svg>`});
+  // рамки карточек сеансов, SPA, FAQ и т. п.: сугроб на верхнем крае
+  $$('.sess,.spa,.faq-i,.spa-promo,.pass,.vo-anon,.wh-form').forEach((el,i)=>cap(el,'frame',i));
+  // разделители: линии между строками и в карточках филиалов
+  $$('.bcard .foot,.plist li,.svc li,.pass li,.combos li,footer .legal,.vo-rank').forEach((el,i)=>cap(el,'line',i));
+  shape();addEventListener('resize',shape);
+  // гирлянда под шапкой
+  const g=document.createElement('div');g.className='garland';g.setAttribute('aria-hidden','true');document.body.appendChild(g);
+  const ldr=document.querySelector('.loader');const onLoader=()=>ldr&&getComputedStyle(ldr).display!=='none'&&getComputedStyle(ldr).visibility!=='hidden'&&+getComputedStyle(ldr).opacity>0;
+  const lw=()=>{const on=onLoader();html.classList.toggle('w-loader',on);if(on)setTimeout(lw,400)};lw();
+  const NS='http://www.w3.org/2000/svg',COL=['#ffd88a','#f0c070','#fff1c9','#ffb86b'];
+  const hang=()=>{
+    const W=innerWidth,seg=W<600?W/2:Math.max(220,W/Math.round(W/300)),sag=W<600?20:26,top=6;
+    let p=`M0 ${top}`,bulbs=[];
+    for(let x=0;x<W-1;x+=seg){
+      const x2=Math.min(W,x+seg);p+=` Q${(x+x2)/2} ${top+sag*2} ${x2} ${top}`;
+      const n=Math.max(3,Math.round((x2-x)/46));
+      for(let k=1;k<n;k++){const t=k/n,y=(1-t)*(1-t)*top+2*(1-t)*t*(top+sag*2)+t*t*top;bulbs.push([x+(x2-x)*t,y])}
+    }
+    g.innerHTML='';
+    const svg=document.createElementNS(NS,'svg');svg.setAttribute('width',W);svg.setAttribute('height',top+sag+40);
+    const w=document.createElementNS(NS,'path');w.setAttribute('d',p);w.setAttribute('class','g-wire');svg.appendChild(w);
+    bulbs.forEach(([x,y],i)=>{
+      const b=document.createElementNS(NS,'g');b.setAttribute('class','g-b');b.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+      b.style.setProperty('--c',COL[i%4]);b.style.setProperty('--gd',(i*0.37%2.4).toFixed(2)+'s');
+      b.innerHTML='<rect class="g-cap" x="-2.2" y="1" width="4.4" height="4" rx="1"/><ellipse class="g-glow" cx="0" cy="11" rx="9" ry="11"/><ellipse class="g-bulb" cx="0" cy="10.5" rx="4" ry="6"/>';
+      svg.appendChild(b)});
+    g.appendChild(svg);
+  };
+  hang();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(hang,200)});
   if(still)return;
   const cv=document.createElement('canvas');cv.className='snowfall';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);
   const cx=cv.getContext('2d');let W=0,H=0,R=1,F=[];
