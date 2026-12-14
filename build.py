@@ -1002,7 +1002,7 @@ def branch_menu(b):
           <p class="v-note">Для первого визита особая цена на 50 минут.</p></div>"""
     spp = ""
     SP = b.get("spa_programs")
-    if SP:
+    if SP and SP.get("publish", True):  # publish: false прячет блок, тексты остаются в data.json
         def spp_card(x):
             prices = "".join(f'<div class="spp-o"><span>{e(o[0])}</span><b>{rub(o[1])}</b></div>' for o in x["opts"])
             txt = f'СПА-программа «{x["name"]}», {x["who"]}, ' + " или ".join(f'{o[0]} ({rub(o[1])})' for o in x["opts"])
