@@ -852,3 +852,23 @@ body.wh{background:radial-gradient(120% 80% at 50% 0%,#1a4a3a 0%,#12352a 45%,#0d
 @keyframes twinkle{0%{opacity:1}70%{opacity:1}100%{opacity:.45}}
 .snow-still .g-b{animation:none}
 .w-loader .snowfall{z-index:110}.w-loader .garland{position:fixed;top:env(safe-area-inset-top);z-index:110}
+
+/* СПА-программы филиала (data.json → spa_programs) */
+.spp{margin-top:56px}
+.spp-tag{display:inline-block;margin:4px 0 6px;padding:6px 12px;border-radius:99px;background:rgba(240,192,112,.16);color:var(--lamp);font-size:14px;box-shadow:inset 0 0 0 1px rgba(240,192,112,.45)}
+.spp .lead{max-width:62ch}
+.spp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:22px}
+.spp-c{display:flex;flex-direction:column;padding:24px 22px 22px;border-radius:24px;background:var(--em);box-shadow:inset 0 0 0 1px rgba(244,240,232,.08)}
+.spp-w{margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dsoft)}
+.spp-c h3{font-size:24px;margin:6px 0 14px}
+.spp-ps{display:flex;gap:10px;flex-wrap:wrap}
+.spp-o{flex:1;min-width:110px;padding:10px 14px;border-radius:16px;background:rgba(13,18,16,.35)}
+.spp-o span{display:block;font-size:13px;color:var(--dsoft)}
+.spp-o b{font:600 22px Montserrat,sans-serif;color:var(--lamp)}
+.spp-d{flex:1;margin:12px 0 18px}
+.spp-d summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;font-size:15px;color:var(--lamp)}
+.spp-d summary::-webkit-details-marker{display:none}
+.spp-d summary::after{content:"";width:8px;height:8px;margin-top:-4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .25s}
+.spp-d[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.spp-t{margin:4px 0 0;font-size:15px;line-height:1.5;color:rgba(244,240,232,.82)}
+.spp-c .btn{width:100%}

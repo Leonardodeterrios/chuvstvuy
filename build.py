@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "90"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "91"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -1000,6 +1000,21 @@ def branch_menu(b):
         visit = """<div class="visit"><p>Вы у нас впервые?</p><div class="vseg" role="group" aria-label="Вы у нас впервые?">
           <button type="button" aria-pressed="true" data-v="first">Да, первый визит</button><button type="button" aria-pressed="false" data-v="regular">Уже были у нас</button></div>
           <p class="v-note">Для первого визита особая цена на 50 минут.</p></div>"""
+    spp = ""
+    SP = b.get("spa_programs")
+    if SP:
+        def spp_card(x):
+            prices = "".join(f'<div class="spp-o"><span>{e(o[0])}</span><b>{rub(o[1])}</b></div>' for o in x["opts"])
+            txt = f'СПА-программа «{x["name"]}», {x["who"]}, ' + " или ".join(f'{o[0]} ({rub(o[1])})' for o in x["opts"])
+            return (f'<article class="spp-c"><p class="spp-w">{e(x["who"])}</p><h3>{e(x["name"])}</h3><div class="spp-ps">{prices}</div>'
+                    f'<details class="spp-d"><summary>Что входит</summary><p class="spp-t">{e(x["text"])}</p></details><a class="btn milk" href="{e(book)}" data-goal="book_spp" data-text="{e(txt)}">Записаться</a></article>')
+        spp = f"""<div class="spp" id="spa">
+        <p class="k">СПА-программы</p>
+        <h2 class="h">Время только для себя</h2>
+        <p class="spp-tag">Вводные цены до {e(SP["until"])}</p>
+        <p class="lead">{e(SP["lead"])}</p>
+        <div class="spp-g">{"".join(spp_card(x) for x in SP["items"])}</div>
+      </div>"""
     soon = "".join(f'<div class="spa soon"><div><b>{e(x["title"])}</b><span>{e(x["text"])}</span></div><span class="soon-tag">Скоро</span></div>' for x in b.get("soon") or [])
     happy = ""
     h = b.get("happy")
@@ -1082,6 +1097,7 @@ def branch_menu(b):
       {happy}
       {spa}
       {soon}
+      {spp}
       <p class="pd-note">Онлайн-запись проходит в сервисе DIKIDI, запись через администратора в WhatsApp, Telegram или MAX. Как мы обрабатываем данные: <a href="{pre}privacy/">политика обработки персональных данных</a>.</p>
     </div>
   </section>

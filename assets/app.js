@@ -641,7 +641,7 @@ const goalG=(n,p)=>{try{if(window.METRIKA_ID&&window.ym)ym(window.METRIKA_ID,'re
   const shape=()=>caps.forEach(s=>{const w=Math.round(s.offsetWidth),h=s.classList.contains('line')?7:10;if(!w||s._w===w)return;s._w=w;
     s.innerHTML=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${drift(w,h)}"/></svg>`});
   // рамки карточек сеансов, SPA, FAQ и т. п.: сугроб на верхнем крае
-  $$('.sess,.spa,.faq-i,.spa-promo,.pass,.vo-anon,.wh-form').forEach((el,i)=>cap(el,'frame',i));
+  $$('.sess,.spp-c,.spa,.faq-i,.spa-promo,.pass,.vo-anon,.wh-form').forEach((el,i)=>cap(el,'frame',i));
   // разделители: линии между строками и в карточках филиалов
   $$('.bcard .foot,.plist li,.svc li,.pass li,.combos li,footer .legal,.vo-rank').forEach((el,i)=>cap(el,'line',i));
   shape();addEventListener('resize',shape);
