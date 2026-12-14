@@ -611,3 +611,41 @@ const goalG=(n,p)=>{try{if(window.METRIKA_ID&&window.ym)ym(window.METRIKA_ID,'re
   const mb=m&&document.querySelector(`.md-play[data-goal="med_${m}"]`);
   if(mb){mb.classList.add('pick');setTimeout(()=>mb.scrollIntoView({behavior:'smooth',block:'center'}),600)}
 })();
+
+/* зимний снег: хлопья падают поверх страницы, на заголовках и кнопках постепенно нарастают снежные шапки.
+   Работает с 1 декабря по 14 января. При «уменьшить движение» хлопья не падают, шапки сразу на месте. */
+(()=>{
+  const html=document.documentElement,$$=q=>[...document.querySelectorAll(q)];
+  const d=new Date(),m=d.getMonth(),day=d.getDate();
+  if(!((m===11)||(m===0&&day<=14)))return;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  html.classList.add('snowy');if(still)html.classList.add('snow-still');
+  const skip=el=>el.closest('.qmodal,.msm,.loader,#loader,footer,.cookie');
+  // шапки на тексте: копии текста за буквами, чуть выше. Видна только полоска над каждой буквой
+  $$('h1,h2').forEach(el=>{
+    if(skip(el)||!el.textContent.trim()||el.querySelector('.snw'))return;
+    if(getComputedStyle(el).position==='static')el.style.position='relative';
+    el.style.isolation='isolate';
+    const body=el.innerHTML;
+    ['snw ice','snw'].forEach(c=>{const s=document.createElement('span');s.className=c;s.setAttribute('aria-hidden','true');s.innerHTML=body;el.appendChild(s)});
+  });
+  $$('.btn').forEach(el=>{
+    if(skip(el)||el.querySelector('.snb'))return;
+    if(getComputedStyle(el).position==='static')el.style.position='relative';
+    const s=document.createElement('span');s.className='snb';s.setAttribute('aria-hidden','true');el.appendChild(s);
+  });
+  if(still)return;
+  const cv=document.createElement('canvas');cv.className='snowfall';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);
+  const cx=cv.getContext('2d');let W=0,H=0,R=1,F=[];
+  const mk=y=>({x:Math.random()*W,y:y??Math.random()*H,r:.7+Math.random()*1.9,v:.25+Math.random()*.75,a:.45+Math.random()*.45,p:Math.random()*6.28,s:.4+Math.random()*.8});
+  const size=()=>{R=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*R;cv.height=H*R;
+    const n=Math.min(80,Math.round(W*H/11000));while(F.length<n)F.push(mk());F.length=n};
+  size();addEventListener('resize',size);
+  let t=0,raf=0;
+  const draw=()=>{t+=.016;cx.setTransform(R,0,0,R,0,0);cx.clearRect(0,0,W,H);cx.fillStyle='#fff';
+    for(const f of F){f.y+=f.v;f.x+=Math.sin(t*f.s+f.p)*.35;if(f.y>H+4)Object.assign(f,mk(-4));if(f.x<-4)f.x=W+4;if(f.x>W+4)f.x=-4;
+      cx.globalAlpha=f.a;cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}
+    raf=requestAnimationFrame(draw)};
+  draw();
+  document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden)draw()});
+})();
