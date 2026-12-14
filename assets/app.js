@@ -620,7 +620,7 @@ const goalG=(n,p)=>{try{if(window.METRIKA_ID&&window.ym)ym(window.METRIKA_ID,'re
   if(!((m===11)||(m===0&&day<=14)))return;
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   html.classList.add('snowy');if(still)html.classList.add('snow-still');
-  const skip=el=>el.closest('.qmodal,.msm,.loader,#loader,footer,.cookie');
+  const skip=el=>el.closest('.qmodal,.msm,.loader,#loader,footer,.cookie,.top');
   // шапки на тексте: копии текста за буквами, чуть выше. Видна только полоска над каждой буквой
   $$('h1,h2').forEach(el=>{
     if(skip(el)||!el.textContent.trim()||el.querySelector('.snw'))return;
