@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "84"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "85"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -286,8 +286,6 @@ def cert_modal(b, pre="../"):
         <input id="c-name" class="c-in-f" type="text" maxlength="60" autocomplete="name" required>
         <label class="c-l" for="c-phone">Телефон</label>
         <input id="c-phone" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7" required>
-        <label class="c-l" for="c-mail">Почта, на неё придёт сертификат</label>
-        <input id="c-mail" class="c-in-f" type="email" inputmode="email" autocomplete="email" required>
         {consent_box(pre, "cert")}
       </fieldset>
       <p class="c-err" role="alert"></p>

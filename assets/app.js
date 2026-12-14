@@ -258,7 +258,7 @@ const msgr=text=>{
 };
 document.addEventListener('click',e=>{
   const a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');
-  if(!a||a.hasAttribute('data-direct')||!MS||(!MS.tg&&!MS.max))return;
+  if(!a||a.hasAttribute('data-direct')||a.closest('.msm')||!MS||(!MS.tg&&!MS.max))return; // кнопка WhatsApp в самом окне выбора открывает WhatsApp
   e.preventDefault();
   let t='';try{t=new URL(a.href).searchParams.get('text')||''}catch(_){}
   msgr(t);
@@ -472,7 +472,7 @@ if(cm&&CD){
   const next=f.querySelector('.c-next'),back=f.querySelector('.c-back'),pay=f.querySelector('.c-pay'),err=f.querySelector('.c-err'),tot=f.querySelector('.c-total b');
   const amt=f.querySelector('#c-amount'),chipsBox=f.querySelector('.c-chips'),plist=f.querySelector('.c-plist'),cnt=f.querySelector('.stepper b');
   const to=f.querySelector('#c-to'),msg=f.querySelector('#c-msg'),left=f.querySelector('.c-left'),tech=f.querySelector('#c-tech'),techBox=f.querySelector('.c-tech'),termsBox=f.querySelector('.c-terms');
-  const nm=f.querySelector('#c-name'),ph=f.querySelector('#c-phone'),ml=f.querySelector('#c-mail'),agree=f.querySelector('[data-consent="cert"]');
+  const nm=f.querySelector('#c-name'),ph=f.querySelector('#c-phone'),agree=f.querySelector('[data-consent="cert"]');
   const P={val:cm.querySelector('.cp-val'),to:cm.querySelector('.cp-to'),msg:cm.querySelector('.cp-msg'),term:cm.querySelector('.cp-term'),bg:cm.querySelector('.cp-bg'),num:cm.querySelector('.cp-num')};
   const rub=n=>n.toLocaleString('ru-RU').replace(/\u00a0/g,' ')+' ₽';
   const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c};
@@ -520,7 +520,6 @@ if(cm&&CD){
     if(i===2){
       if(nm.value.trim().length<2)return bad(nm,'Напишите ваше имя');
       if(ph.value.replace(/\D/g,'').length<10)return bad(ph,'Проверьте номер телефона');
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ml.value.trim()))return bad(ml,'Проверьте адрес почты');
       if(!agree.checked){err.textContent='Нужно согласие на обработку персональных данных';return false}
     }
     return true;
@@ -540,10 +539,10 @@ if(cm&&CD){
   back.addEventListener('click',()=>show(step-1));
   f.addEventListener('submit',e=>{
     e.preventDefault();if(!check(2))return;goal('cert_order',{mode,amount:total()});
-    const order={branch:CD.branch,mode,amount:total(),what:what(),term:until(),to:to.value.trim(),msg:msg.value.trim(),name:nm.value.trim(),phone:ph.value.trim(),email:ml.value.trim()};
+    const order={branch:CD.branch,mode,amount:total(),what:what(),term:until(),to:to.value.trim(),msg:msg.value.trim(),name:nm.value.trim(),phone:ph.value.trim()};
     if(CD.pay){/* сюда подключится сервер оплаты: POST заказа, ответ с ссылкой на оплату */return}
     const t=`Здравствуйте! Хочу купить подарочный сертификат в филиале ${order.branch}: ${order.what}${mode==='proc'?` (${rub(order.amount)})`:''}, срок действия: ${order.term}.`+
-      (order.to?` Получатель: ${order.to}.`:'')+(order.msg?` Пожелание: «${order.msg}».`:'')+` Меня зовут ${order.name}, почта для сертификата: ${order.email}.`
+      (order.to?` Получатель: ${order.to}.`:'')+(order.msg?` Пожелание: «${order.msg}».`:'')+` Меня зовут ${order.name}, телефон: ${order.phone}.`
     msgr(t);
     err.textContent='';f.querySelector('.c-small').textContent='Отправьте сообщение администратору. Он пришлёт ссылку на оплату и готовый сертификат.';
   });
