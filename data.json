@@ -704,7 +704,9 @@
   "pay_api": "",
   "_templates": "Фон сертификата из Canva без текста (img/<имя>-600.jpg и -1200.jpg). Нет шаблона: показывается простое превью. Номер: буква филиала, год, порядковый номер (Л-26-001).",
   "templates": {
-   "lyubertsy": "cert-lyubertsy"
+   "lyubertsy": "cert-lyubertsy",
+   "reutov": "cert-reutov",
+   "nekrasovka": "cert-nekrasovka"
   },
   "letters": {
    "reutov": "Р",
