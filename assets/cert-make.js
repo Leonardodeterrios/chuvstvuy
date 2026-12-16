@@ -34,27 +34,29 @@ const bg=new Image();bg.src=br.tpl;
 /* текст по ширине: уменьшаем шрифт, пока строки не влезут */
 const lines=(t,w)=>{const out=[];let cur='';for(const word of t.split(/\s+/)){const nx=cur?cur+' '+word:word;if(ctx.measureText(nx).width>w&&cur){out.push(cur);cur=word}else cur=nx}if(cur)out.push(cur);return out};
 const block=(t,font,size,min,w,maxL)=>{let s=size,ls;do{ctx.font=font.replace('#',s);ls=lines(t,w);if(ls.length<=maxL&&ls.every(l=>ctx.measureText(l).width<=w))break;s-=1}while(s>min);return{ls,s}};
-const center=(ls,s,cy,lh=1.15)=>{const tot=ls.length*s*lh;ls.forEach((l,i)=>ctx.fillText(l,W/2,cy-tot/2+s*lh*(i+.5)))};
+const center=(ls,s,cy,lh=1.15)=>{const tot=ls.length*s*lh;ls.forEach((l,i)=>ctx.fillText(l,CX,cy-tot/2+s*lh*(i+.5)))};
+const L=br.layout||{to:[403,115],val:[552,119],x:[105.5,583],term:[1123*.922,79.4,635.2,'center'],num:[1123*.958,79.4,635.2,'center']};
+const CX=(L.x[0]+L.x[1]/2)*S;
+/* строка срока или номера: по центру или от левого края (раскладка шаблона) */
+const line=(txt,r,font,size,min,color)=>{const left=r[3]==='left',w=r[2]*S,b=block(txt,font,size,min,w,1);ctx.fillStyle=color;ctx.font=font.replace('#',b.s);ctx.textAlign=left?'left':'center';ctx.fillText(b.ls[0]||'',left?r[1]*S:W/2,r[0]*S);ctx.textAlign='center'};
 const draw=()=>{
   ctx.clearRect(0,0,W,H);if(bg.complete&&bg.naturalWidth)ctx.drawImage(bg,0,0,W,H);
   ctx.textAlign='center';ctx.textBaseline='middle';
-  const pw=(583-40)*S;
+  const pw=(L.x[1]-40)*S;
   /* плашка 1: имя и пожелание */
   const to=f.to.value.trim(),msg=f.msg.value.trim();
   const n=block(to||' ','600 #px Montserrat',msg?54:70,24,pw,1);
   let m={ls:[],s:0};if(msg){m=block(msg,'italic 400 #px Roboto',26,16,pw,2)}
-  const gap=msg?10:0,totH=n.s*1.1+gap+m.ls.length*m.s*1.2,top=(403+115/2)*S-totH/2;
-  ctx.fillStyle='#fff';ctx.font=`600 ${n.s}px Montserrat`;ctx.fillText(to,W/2,top+n.s*.55);
-  if(msg){ctx.fillStyle='rgba(244,240,232,.88)';ctx.font=`italic 400 ${m.s}px Roboto`;m.ls.forEach((l,i)=>ctx.fillText(l,W/2,top+n.s*1.1+gap+m.s*1.2*(i+.5)))}
+  const gap=msg?10:0,totH=n.s*1.1+gap+m.ls.length*m.s*1.2,top=(L.to[0]+L.to[1]/2)*S-totH/2;
+  ctx.fillStyle='#fff';ctx.font=`600 ${n.s}px Montserrat`;ctx.fillText(to,CX,top+n.s*.55);
+  if(msg){ctx.fillStyle='rgba(244,240,232,.88)';ctx.font=`italic 400 ${m.s}px Roboto`;m.ls.forEach((l,i)=>ctx.fillText(l,CX,top+n.s*1.1+gap+m.s*1.2*(i+.5)))}
   /* плашка 2: что дарим */
   const v=block(f.val.value.trim(),'700 #px Montserrat',84,26,pw,2);
-  ctx.fillStyle='#f0c070';ctx.font=`700 ${v.s}px Montserrat`;center(v.ls,v.s,(552+119/2)*S,1.12);
+  ctx.fillStyle='#f0c070';ctx.font=`700 ${v.s}px Montserrat`;center(v.ls,v.s,(L.val[0]+L.val[1]/2)*S,1.12);
   /* срок и номер */
-  const t=block(f.term.value.trim(),'500 #px Montserrat',31,18,W*.8,1);
-  ctx.fillStyle='#fff';ctx.font=`500 ${t.s}px Montserrat`;ctx.fillText(t.ls[0]||'',W/2,H*.922);
-  ctx.fillStyle='#f0c070';ctx.font='600 29px Montserrat';
+  line(f.term.value.trim(),L.term,'500 #px Montserrat',L.term[3]==='left'?27:31,16,'#fff');
   try{ctx.letterSpacing='2px'}catch(_){}
-  ctx.fillText(`Номер сертификата: ${f.num.value.trim()}`,W/2,H*.958);
+  line(`Номер сертификата: ${f.num.value.trim()}`,L.num,'600 #px Montserrat',L.num[3]==='left'?25:29,14,'#f0c070');
   try{ctx.letterSpacing='0px'}catch(_){}
 };
 const ready=Promise.all([document.fonts.load('600 40px Montserrat'),document.fonts.load('700 40px Montserrat'),document.fonts.load('400 20px Roboto'),new Promise(r=>{if(bg.complete)r();else{bg.onload=r;bg.onerror=r}})]);

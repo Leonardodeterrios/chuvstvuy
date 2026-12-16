@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "94"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "95"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -215,10 +215,25 @@ def cert_block(pre="", b=None):
   </section>"""
 
 
+def cert_layout_css(tpl):
+    """CSS-переменные раскладки полей шаблона (cert.layouts), проценты от кадра 794×1123."""
+    L = (C.get("layouts") or {}).get(tpl)
+    if not L:
+        return ""
+    X, Y = lambda v: f"{v / 794 * 100:.2f}%", lambda v: f"{v / 1123 * 100:.2f}%"
+    v = {"--to-t": Y(L["to"][0]), "--to-h": Y(L["to"][1]), "--val-t": Y(L["val"][0]), "--val-h": Y(L["val"][1]),
+         "--pl": X(L["x"][0]), "--pw": X(L["x"][1])}
+    for k in ("term", "num"):
+        cy, l, w, a = L[k]
+        v[f"--{k}-t"], v[f"--{k}-l"], v[f"--{k}-w"], v[f"--{k}-a"] = Y(cy - (14 if k == "term" else 10)), X(l), X(w), {"left": "start", "right": "end"}.get(a, a)
+    v["--term-h"] = Y(28)
+    return " style=\"" + ";".join(f"{a}:{b}" for a, b in v.items()) + "\""
+
+
 def cert_preview(tpl):
-    """Превью сертификата. С шаблоном Canva: настоящий макет A4, поля поверх белых плашек."""
+    """Превью сертификата. С шаблоном Canva: настоящий макет A4, поля поверх плашек (раскладка из cert.layouts)."""
     if tpl:
-        return """<div class="c-preview tpl" aria-hidden="true"><div class="cp-bg"></div>
+        return f"""<div class="c-preview tpl"{cert_layout_css(tpl)} aria-hidden="true"><div class="cp-bg"></div>
       <div class="cpt cpt-to"><p class="cp-to"></p><p class="cp-msg"></p></div>
       <div class="cpt cpt-val"><p class="cp-val"></p></div>
       <div class="cpt cpt-term"><p class="cp-term"></p></div>
@@ -535,7 +550,7 @@ def cert_make_page():
     for x in B:
         tpl = C["templates"].get(x["slug"])
         if tpl:
-            cfg["branches"][x["slug"]] = {"name": x["name"], "letter": C["letters"][x["slug"]], "tpl": f"{pre}img/{tpl}-1200.jpg"}
+            cfg["branches"][x["slug"]] = {"name": x["name"], "letter": C["letters"][x["slug"]], "tpl": f"{pre}img/{tpl}-1200.jpg", "layout": (C.get("layouts") or {}).get(tpl)}
     return f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

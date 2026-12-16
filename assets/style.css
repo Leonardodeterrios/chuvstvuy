@@ -389,15 +389,15 @@ footer li{margin:4px 0}
 .c-in.has-tpl>.c-preview{grid-column:1;grid-row:1/span 4;position:sticky;top:0}
 .c-preview.tpl{aspect-ratio:794/1123;border-radius:6px;container-type:inline-size;margin:0;color:#fff}
 .c-preview.tpl .cp-bg{filter:none}.c-preview.tpl .cp-bg::after{display:none}
-.cpt{position:absolute;left:13.2%;width:73.4%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 3cqw;overflow:hidden}
+.cpt{position:absolute;left:var(--pl,13.2%);width:var(--pw,73.4%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 3cqw;overflow:hidden}
 .cpt p{margin:0;max-width:100%;color:#fff;font-family:Montserrat;line-height:1.12;overflow-wrap:anywhere}
-.cpt-to{top:35.9%;height:10.24%}.cpt-val{top:49.15%;height:10.64%}
-.cpt-term{top:90.2%;height:4%;left:13.2%;width:73.4%;padding:0}
+.cpt-to{top:var(--to-t,35.9%);height:var(--to-h,10.24%)}.cpt-val{top:var(--val-t,49.15%);height:var(--val-h,10.64%)}
+.cpt-term{top:var(--term-t,90.2%);height:var(--term-h,4%);left:var(--term-l,13.2%);width:var(--term-w,73.4%);padding:0;align-items:var(--term-a,center);text-align:var(--term-a,center)}
 .c-preview.tpl .cp-to{font-weight:600;font-size:6.2cqw}.c-preview.tpl .cp-to.ph{opacity:.4}
 .c-preview.tpl .cp-msg{font-family:Roboto;font-size:2.3cqw;margin-top:.8cqw;color:#f4f0e8;opacity:.85;font-style:italic;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .c-preview.tpl .cp-val{font-weight:700;font-size:7.4cqw;color:#f0c070}
 .c-preview.tpl .cp-term{font-weight:500;font-size:2.6cqw;white-space:nowrap;letter-spacing:.02em}
-.c-preview.tpl .cp-num{position:absolute;top:94.6%;left:13.2%;width:73.4%;margin:0;text-align:center;font-family:Montserrat;font-weight:600;font-size:2.4cqw;letter-spacing:.08em;color:#f0c070}
+.c-preview.tpl .cp-num{position:absolute;top:var(--num-t,94.6%);left:var(--num-l,13.2%);width:var(--num-w,73.4%);margin:0;text-align:var(--num-a,center);font-family:Montserrat;font-weight:600;font-size:2.4cqw;letter-spacing:.08em;color:#f0c070}
 @media(max-width:760px){.c-in.has-tpl{display:block}.c-in.has-tpl>.c-preview{position:relative;width:min(250px,66%);margin:0 auto 16px}}
 .c-steps{display:flex;gap:6px;list-style:none;margin:10px 52px 14px 0;padding:0;counter-reset:st}
 .c-steps li{flex:1;counter-increment:st;font-size:13px;color:var(--soft);padding-top:8px;border-top:3px solid var(--line);transition:border-color .3s,color .3s}
