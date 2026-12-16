@@ -373,6 +373,8 @@ vbtns.forEach(b=>b.addEventListener('click',()=>{
 $$('#passes [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Здравствуйте! Хочу купить в филиале ${b?b.dataset.branch:''}: ${a.dataset.text}.`)});
 $$('.happy [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Здравствуйте! Хочу записаться в филиал ${b?b.dataset.branch:''}: ${a.dataset.text}.`)});
 $$('.spa [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Здравствуйте! Хочу записаться в филиал ${b?b.dataset.branch:''}: ${a.dataset.text}.`)});
+$$('.spp [data-text]').forEach(a=>{const b=$('.sess');a.href=waText(a.href,`Здравствуйте! Хочу записаться в филиал ${b?b.dataset.branch:''}: ${a.dataset.text}. Подскажите, пожалуйста, свободное время.`)});
+$$('a[data-goal="write"]').forEach(a=>{const b=$('.sess');if(b)a.href=waText(a.href,`Здравствуйте! Пишу с сайта, филиал ${b.dataset.branch}.`)});
 /* выбор пришёл из теста на другой странице */
 try{const p=JSON.parse(sessionStorage.getItem('cv_pick')||'null');if(p&&cardApi[p.mins]){sessionStorage.removeItem('cv_pick');setTimeout(()=>cardApi[p.mins](p.ids),html.classList.contains('ready')?300:1200)}}catch(_){}
 
