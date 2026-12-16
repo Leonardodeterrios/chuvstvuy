@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "91"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "92"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -242,6 +242,12 @@ def cert_modal(b, pre="../"):
             m = D["menu"][p["mins"]]
             techs = [{"id": t, "n": TECH[t]["name"]} for t in m["body"] + m["face"]]
         procs.append(dict(p, price=price[p["id"]], techs=techs))
+    SP = b.get("spa_programs")
+    if SP and SP.get("publish", True):
+        for i, x in enumerate(SP["items"]):
+            for j, o in enumerate(x["opts"]):
+                two = " для двоих" if x["who"] == "для двоих" else ""
+                procs.append({"id": f"spp{i}_{j}", "name": f"СПА «{x['name']}»{two}, {o[0]}", "price": o[1], "techs": []})
     where = cert_where(b)
     data = {"branch": b["name"], "min": C["min"][b["slug"]], "max": C["max"], "chips": [c for c in C["chips"] if c >= C["min"][b["slug"]]],
             "procs": procs, "maxCount": C["max_count"], "terms": C["terms"], "term": C["term_default"], "where": where, "pay": C["pay_api"],
@@ -1007,7 +1013,11 @@ def branch_menu(b):
             prices = "".join(f'<div class="spp-o"><span>{e(o[0])}</span><b>{rub(o[1])}</b></div>' for o in x["opts"])
             txt = f'СПА-программа «{x["name"]}», {x["who"]}, ' + " или ".join(f'{o[0]} ({rub(o[1])})' for o in x["opts"])
             return (f'<article class="spp-c"><p class="spp-w">{e(x["who"])}</p><h3>{e(x["name"])}</h3><div class="spp-ps">{prices}</div>'
-                    f'<details class="spp-d"><summary>Что входит</summary><p class="spp-t">{e(x["text"])}</p></details><a class="btn milk" href="{e(book)}" data-goal="book_spp" data-text="{e(txt)}">Записаться</a></article>')
+                    f'<details class="spp-d"><summary>Что входит</summary><p class="spp-t">{e(x["text"])}</p></details>'
+                    + (f'<a class="btn lamp" href="https://dikidi.net/{b["dikidi"]["company"]}?p=2.pi-ssm-sd&amp;s={x["dk"]}" target="_blank" rel="noopener" data-goal="dikidi_spp">Записаться онлайн</a>'
+                       f'<a class="btn line" href="{e(book)}" data-goal="book_spp" data-text="{e(txt)}">Через администратора</a>' if x.get("dk") and b.get("dikidi") else
+                       f'<a class="btn milk" href="{e(book)}" data-goal="book_spp" data-text="{e(txt)}">Записаться через администратора</a>')
+                    + '</article>')
         spp = f"""<div class="spp" id="spa">
         <p class="k">СПА-программы</p>
         <h2 class="h">Время только для себя</h2>

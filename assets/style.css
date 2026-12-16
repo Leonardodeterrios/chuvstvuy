@@ -872,3 +872,4 @@ body.wh{background:radial-gradient(120% 80% at 50% 0%,#1a4a3a 0%,#12352a 45%,#0d
 .spp-d[open] summary::after{transform:rotate(-135deg);margin-top:4px}
 .spp-t{margin:4px 0 0;font-size:15px;line-height:1.5;color:rgba(244,240,232,.82)}
 .spp-c .btn{width:100%}
+.spp-c .btn+.btn{margin-top:10px}
