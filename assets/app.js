@@ -382,7 +382,7 @@ let lastFocus=null;
 function closeQuiz(){if(!qm||qm.hidden)return;qm.hidden=true;html.classList.remove('modal');if(lastFocus)lastFocus.focus({preventScroll:true})}
 function openQuiz(){if(!qm)return;lastFocus=document.activeElement;qm.hidden=false;html.classList.add('modal');const q=qm.querySelector('.quiz');if(q&&q._start)q._start();const x=qm.querySelector('.qm-x');if(x)x.focus({preventScroll:true})}
 if(qm){
-  $$('.q-open').forEach(b=>b.addEventListener('click',openQuiz));
+  $$('button.q-open').forEach(b=>b.addEventListener('click',openQuiz));
   qm.querySelector('.qm-x').addEventListener('click',closeQuiz);
   qm.addEventListener('click',e=>{if(e.target===qm)closeQuiz()});
   addEventListener('keydown',e=>{if(e.key==='Escape')closeQuiz()});

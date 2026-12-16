@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "92"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "93"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -1018,13 +1018,14 @@ def branch_menu(b):
                        f'<a class="btn line" href="{e(book)}" data-goal="book_spp" data-text="{e(txt)}">Через администратора</a>' if x.get("dk") and b.get("dikidi") else
                        f'<a class="btn milk" href="{e(book)}" data-goal="book_spp" data-text="{e(txt)}">Записаться через администратора</a>')
                     + '</article>')
-        spp = f"""<div class="spp" id="spa">
-        <p class="k">СПА-программы</p>
-        <h2 class="h">Время только для себя</h2>
-        <p class="spp-tag">Вводные цены до {e(SP["until"])}</p>
-        <p class="lead">{e(SP["lead"])}</p>
-        <div class="spp-g">{"".join(spp_card(x) for x in SP["items"])}</div>
-      </div>"""
+        spp = f"""<section class="band spa-band" id="spa">
+    <div class="wrap spp">
+      <p class="spp-new">Новинка</p>
+      <h2 class="h">СПА-программы: время только для себя</h2>
+      <p class="lead">{e(SP["lead"])}</p>
+      <div class="spp-g">{"".join(spp_card(x) for x in SP["items"])}</div>
+    </div>
+  </section>"""
     soon = "".join(f'<div class="spa soon"><div><b>{e(x["title"])}</b><span>{e(x["text"])}</span></div><span class="soon-tag">Скоро</span></div>' for x in b.get("soon") or [])
     happy = ""
     h = b.get("happy")
@@ -1078,6 +1079,12 @@ def branch_menu(b):
     desc = f"Центр массажа «Чувствуй» {where(b)}, {b['address']}. Любой массаж по одной цене: 30 минут {rub(price['30'])}, 50 минут {rub(price['50'])}, 100 минут {rub(price['100'])}. Антицеллюлитный, лимфодренажный, спортивный, массаж лица. Ежедневно 10:00–22:00, запись онлайн."
     faq = branch_faq(b)
     extra = lds(branch_ld(b), faq_ld(faq), crumbs_ld([("Главная", "/"), (b["h1"], f"/{b['slug']}/")]))
+    quiz_btn = '<button type="button" class="q-open" data-goal="quiz_open"><span>Не знаете, что выбрать?</span><b>Пройдите тест</b><i aria-hidden="true"></i></button>'
+    if spp:  # есть СПА-программы: на первом экране новинка, тест уходит вниз страницы
+        hero_pill = '<a class="q-open" href="#spa" data-goal="to_spa"><span>Новинка:</span><b>СПА-программы</b><i aria-hidden="true"></i></a>'
+        quiz_low = f'<section class="band dark quiz-low"><div class="wrap"><p class="k">Какой массаж выбрать</p>{quiz_btn}</div></section>'
+    else:
+        hero_pill, quiz_low = quiz_btn, ""
     return head(title, desc, f"/{b['slug']}/", pre, extra, image=b['cover']) + '<body class="branch-page">\n' + loader(pre) + header(pre, b["slug"], "#sess", "book_header") + f"""<main>
   <section class="bhero gal" aria-label="Как у нас внутри">
     <div class="slides" style="view-transition-name:ph-{b['slug']}" tabindex="0">{slides}</div>
@@ -1086,7 +1093,7 @@ def branch_menu(b):
       <p class="gal-k"><span>Как у нас внутри</span><span class="cnt"><b>1</b> / {n}</span><span class="gal-hint">листайте фото<i aria-hidden="true"></i><i aria-hidden="true"></i></span></p>
       <h1>{e(b['h1'])}</h1>
       <ul class="facts">{''.join(facts)}</ul>
-      <button type="button" class="q-open" data-goal="quiz_open"><span>Не знаете, что выбрать?</span><b>Пройдите тест</b><i aria-hidden="true"></i></button>
+      {hero_pill}
       <div class="row">
         <a class="btn lamp" href="#sess" data-goal="to_sess">Выбрать массаж</a>
         <a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a>
@@ -1107,14 +1114,17 @@ def branch_menu(b):
       {happy}
       {spa}
       {soon}
-      {spp}
       <p class="pd-note">Онлайн-запись проходит в сервисе DIKIDI, запись через администратора в WhatsApp, Telegram или MAX. Как мы обрабатываем данные: <a href="{pre}privacy/">политика обработки персональных данных</a>.</p>
     </div>
   </section>
 
+  {spp}
+
   {passes}
 
   {cert_block(pre, b)}
+
+  {quiz_low}
 
   {faq_html(faq, "Частые вопросы о массаже " + where(b))}
 
