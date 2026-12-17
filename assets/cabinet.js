@@ -103,7 +103,7 @@
   function pmStat(data, uid, pm) {  // заработок, части, рабочие дни за месяц мастера по дням расчёта
     var earn = null, parts = {}, cnt = {}, work = 0, y = yesterday(), seen = 0, total = 0;
     pmDates(pm).forEach(function (d) {
-      total++; if (d <= y) seen++;
+      total++; if (d <= y) seen++; else return;  // сегодняшние записи ещё не проведены: считаем по вчера, как в таблице зарплаты
       var v = dayVal(data, uid, d); if (v == null) return;
       earn = (earn || 0) + v; if (v > 0) work++;
       var s = (data.stats || {})[d.slice(0, 7)], x = s && (s.masters || {})[uid];
@@ -220,7 +220,7 @@
     $(".cb-paytext").innerHTML = rich(data.pay || "");
     var cards = "";
     if (est != null) cards += card("Заработано " + periodName(per) + ", примерно", rub(est), "Выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot");
-    if (ps.earn != null) cards += card("За " + pmTitle + " с 3-го числа, примерно", rub(ps.earn), pmName(pm));
+    if (ps.earn != null) cards += card("За " + pmTitle + " с 3-го по вчера, примерно", rub(ps.earn), pmName(pm));
     $(".cb-earn").innerHTML = cards ? '<div class="cb-cards">' + cards + "</div>" : '<p class="c-hint">Заработок появится после первого расчёта.</p>';
     var proj = ps.earn != null && ps.seen && ps.seen < ps.total ? Math.round(ps.earn / ps.seen * ps.total / 100) * 100 : null;
     if (proj && ps.earn) {
@@ -232,7 +232,7 @@
     var y = yesterday(), ds = periodsNow().reduce(function (a, p) { return a.concat(periodDates(p)); }, []).filter(function (d) { return d <= y && (edit || dayVal(data, uid, d) != null); }).sort().reverse();
     if (est != null) {
       var upto = periodDates(per).filter(function (d) { return d <= y; }).reduce(function (a, d) { return a + (dayVal(data, uid, d) || 0); }, 0);
-      cards = card("Заработано с " + (per.slice(8) === "a" ? "3" : "17") + "-го по вчера, " + dm(y), rub(upto), periodName(per) + ", выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot") + (ps.earn != null ? card("За " + pmTitle + " с 3-го числа, примерно", rub(ps.earn), pmName(pm)) : "");
+      cards = card("Заработано с " + (per.slice(8) === "a" ? "3" : "17") + "-го по вчера, " + dm(y), rub(upto), periodName(per) + ", выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot") + (ps.earn != null ? card("За " + pmTitle + " с 3-го по вчера, примерно", rub(ps.earn), pmName(pm)) : "");
       $(".cb-earn").innerHTML = '<div class="cb-cards">' + cards + "</div>";
     }
     var adv = advSum(data, uid, per);
