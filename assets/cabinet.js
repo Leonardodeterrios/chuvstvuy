@@ -239,7 +239,7 @@
     var adv = advSum(data, uid, per);
     if (adv) {
       var cf = ((conf[per] || {}).amounts || {})[uid], base = cf != null ? cf : (est || 0);
-      $(".cb-earn").innerHTML = '<div class="cb-cards">' + card("Останется к выплате " + payDay(per) + (cf != null ? "" : ", примерно"), rub(Math.max(0, base - adv)), "Заработано " + rub(base) + " минус аванс " + rub(adv), "cb-hot") +
+      $(".cb-earn").innerHTML = '<div class="cb-cards">' + card("Останется к выплате " + payDay(per) + (cf != null ? "" : ", примерно"), rub(Math.max(0, base - adv)), "Начислено " + rub(base) + ", аванс " + rub(adv), "cb-hot") +
         card("Аванс получен", rub(adv), advList(data, uid, per).map(function (a) { return dm(a.date) + " " + rub(a.sum); }).join(", ")) + "</div>";
     }
     // в день выплаты (17-го и 3-го) первой карточкой то, что выдают сегодня за прошедший период: заработано, аванс, остаток
@@ -249,7 +249,7 @@
       if (pb != null) {
         var pa = advSum(data, uid, pp), pl = advList(data, uid, pp);
         var payCard = card("К выплате сегодня, " + payDay(pp), rub(Math.max(0, pb - pa)),
-          "Заработано " + periodName(pp) + ": " + rub(pb) + (pc != null ? "" : ", примерно") + (pa ? ". Аванс " + pl.map(function (a) { return rub(a.sum) + " от " + dm(a.date); }).join(", ") + ", остаток " + rub(Math.max(0, pb - pa)) : ""), "cb-hot");
+          "Начислено " + periodName(pp) + ": " + rub(pb) + (pc != null ? "" : ", примерно") + (pa ? ". Аванс: " + pl.map(function (a) { return rub(a.sum) + " от " + dm(a.date); }).join(", ") + ". Остаток: " + rub(Math.max(0, pb - pa)) : ""), "cb-hot");
         var box = $(".cb-earn .cb-cards");
         if (box) box.innerHTML = payCard + box.innerHTML.replace(/cb-hot/g, ""); else $(".cb-earn").innerHTML = '<div class="cb-cards">' + payCard + "</div>";
       }
@@ -283,7 +283,12 @@
       return "<li><span>" + esc(MON1[+h[0].slice(5) - 1] + " " + h[0].slice(0, 4)) + "<small>" + esc(pmLike ? pmName(h[0]) : "календарный месяц") + (h[2] ? ", " + esc(h[2]) : "") + "</small></span><b>" + rub(h[1]) + "</b></li>";
     }).join("") + "</ul>" : "";
     var keys = Object.keys(conf).sort().reverse().filter(function (k) { return conf[k].amounts[uid] != null; });
-    $(".cb-conf").innerHTML = keys.length ? "<h2>Подтверждено управляющей</h2>" + list(keys.map(function (k) { var a = advSum(data, uid, k); return [periodName(k) + (a ? ", минус аванс " + rub(a) : ""), rub(conf[k].amounts[uid] - a)]; })) : "";
+    $(".cb-conf").innerHTML = keys.length ? "<h2>Подтверждено управляющей</h2>" + keys.map(function (k) {
+      var a = advSum(data, uid, k), v = conf[k].amounts[uid], rows = [["Начислено", rub(v)]];
+      if (a) { rows.push(["Аванс", rub(a)]); rows.push(["Остаток к выплате " + payDay(k), rub(Math.max(0, v - a))]); }
+      else rows.push(["К выплате " + payDay(k), rub(v)]);
+      return '<p class="c-hint">' + esc(periodName(k)) + "</p>" + list(rows);
+    }).join("") : "";
   }
 
   // ---------- правила, отзывы ----------
