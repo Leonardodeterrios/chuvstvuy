@@ -895,13 +895,24 @@ def route(event):
                 if uid not in ids:
                     return out(event, 400, {"error": "Нет такого сотрудника"})
                 am = dict((pd.get(day) or {}).get("amounts") or {})
+                calc_v = round(((load(f"stats/{day[:7]}.json", {}).get("masters") or {}).get(uid, {}).get("days") or {}).get(day, 0))
+                old_v = am.get(uid, calc_v)
                 if str(body.get("sum", "")).strip() == "":
                     am.pop(uid, None)
+                    new_v = calc_v
                 else:
                     try:
-                        am[uid] = round(float(str(body["sum"]).replace(" ", "")))
+                        am[uid] = new_v = round(float(str(body["sum"]).replace(" ", "")))
                     except ValueError:
                         return out(event, 400, {"error": "Сумма должна быть числом"})
+                # если зарплата за период уже подтверждена, правка дня сразу меняет и её на ту же разницу,
+                # иначе «к выплате» расходится с суммой по дням
+                per = calc.period_of(day)
+                pr = load(f"payroll/{per}.json", None)
+                if pr and uid in (pr.get("amounts") or {}) and new_v != old_v:
+                    pr["amounts"][uid] = round(pr["amounts"][uid] + new_v - old_v)
+                    pr["at"], pr["by"] = msk(), me["name"]
+                    save(f"payroll/{per}.json", pr)
             else:
                 am = {}
                 for k, v in (body.get("amounts") or {}).items():

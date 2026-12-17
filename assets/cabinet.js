@@ -411,7 +411,7 @@
         var est = estimate(data, p.id, per), c = (conf.amounts || {})[p.id], al = advList(data, p.id, per), a = advSum(data, p.id, per), v = c != null ? c : (est != null ? Math.round(est) : "");
         tAdv += a;
         return '<tr data-id="' + esc(p.id) + '" data-adv="' + a + '"><td>' + esc(p.name) + "<small>" + esc(ROLE[p.role]) + "</small></td><td>" + (est == null ? "" : rub(est)) +
-          '</td><td><input class="c-in-f cb-sal-in" inputmode="numeric" value="' + esc(v) + '"></td><td>' +
+          '</td><td><input class="c-in-f cb-sal-in" inputmode="numeric" value="' + esc(v) + '">' + (c != null && est != null && Math.round(est) !== c ? '<small class="cb-sal-diff">по дням ' + rub(est) + "</small>" : "") + "</td><td>" +
           al.map(function (x) { return '<button type="button" class="cb-adv-x" title="Убрать аванс" data-at="' + esc(x.at) + '">' + rub(x.sum) + "<small>" + dm(x.date) + "</small></button>"; }).join("") +
           '</td><td class="cb-sal-net">' + (v === "" ? "" : rub(Math.max(0, v - a))) + '</td><td><button type="button" class="btn ' + (c != null ? 'line cb-sal-done' : 'lamp') + ' cb-sal-one">' + (c != null ? 'Подтверждено' : 'Подтвердить') + '</button> <button type="button" class="btn line cb-sal-view">Сверить</button> <button type="button" class="btn line cb-adv">+ Аванс</button></td></tr>';
       }).join("") + "<tr><td><b>Всего</b></td><td><b>" + rub(people.reduce(function (a, p) { return a + (estimate(data, p.id, per) || 0); }, 0)) + "</b></td><td></td><td><b>" + (tAdv ? rub(tAdv) : "") + "</b></td><td></td><td></td></tr></table></div>" + (conf.at ? '<p class="mr-upd">Подтверждено ' + esc(conf.at) + (conf.by ? ", " + esc(conf.by) : "") + ".</p>" : "");
