@@ -242,6 +242,18 @@
       $(".cb-earn").innerHTML = '<div class="cb-cards">' + card("Останется к выплате " + payDay(per) + (cf != null ? "" : ", примерно"), rub(Math.max(0, base - adv)), "Заработано " + rub(base) + " минус аванс " + rub(adv), "cb-hot") +
         card("Аванс получен", rub(adv), advList(data, uid, per).map(function (a) { return dm(a.date) + " " + rub(a.sum); }).join(", ")) + "</div>";
     }
+    // в день выплаты (17-го и 3-го) первой карточкой то, что выдают сегодня за прошедший период: заработано, аванс, остаток
+    var tdd = +today().slice(8);
+    if (tdd === 17 || tdd === 3) {
+      var pp = periodsNow()[1], pe = estimate(data, uid, pp), pc = ((conf[pp] || {}).amounts || {})[uid], pb = pc != null ? pc : pe;
+      if (pb != null) {
+        var pa = advSum(data, uid, pp), pl = advList(data, uid, pp);
+        var payCard = card("К выплате сегодня, " + payDay(pp), rub(Math.max(0, pb - pa)),
+          "Заработано " + periodName(pp) + ": " + rub(pb) + (pc != null ? "" : ", примерно") + (pa ? ". Аванс " + pl.map(function (a) { return rub(a.sum) + " от " + dm(a.date); }).join(", ") + ", остаток " + rub(Math.max(0, pb - pa)) : ""), "cb-hot");
+        var box = $(".cb-earn .cb-cards");
+        if (box) box.innerHTML = payCard + box.innerHTML.replace(/cb-hot/g, ""); else $(".cb-earn").innerHTML = '<div class="cb-cards">' + payCard + "</div>";
+      }
+    }
     $(".cb-days").innerHTML = ds.length ? "<h2>По дням</h2>" + (edit ? '<p class="c-hint">Поправьте сумму дня и нажмите «Сохранить»: сотрудник увидит её как проверенную. Пустое поле вернёт сумму по расчёту.</p>' : "") + '<ul class="cb-list">' + ds.slice(0, edit ? 40 : 16).map(function (d) {
       var ok = dayConf(data, uid, d) != null, v = dayVal(data, uid, d), calc = dayCalc(data, uid, d);
       var parts = (function (t) { return t ? '<small class="cb-dp">' + esc(t) + "</small>" : ""; })(dayParts(data, uid, d));
