@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "103"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "104"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -425,8 +425,8 @@ def master_page():
 
   <nav class="cb-tabs" hidden>
     <button type="button" data-tab="num" data-roles="master admin">Мои цифры</button>
-    <button type="button" data-tab="pay" data-roles="master admin">Заработок</button>
-    <button type="button" data-tab="mypay" data-roles="manager">Мой заработок</button>
+    <button type="button" data-tab="pay" data-roles="master admin">Зарплата</button>
+    <button type="button" data-tab="mypay" data-roles="manager">Моя зарплата</button>
     <button type="button" data-tab="rep" data-roles="owner manager">Отчёт</button>
     <button type="button" data-tab="exp" data-roles="owner manager">Расходы</button>
     <button type="button" data-tab="sal" data-roles="owner manager">Зарплата</button>

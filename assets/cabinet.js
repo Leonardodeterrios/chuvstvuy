@@ -203,7 +203,7 @@
   // ---------- управляющая: процент от выручки филиалов ----------
   function renderMgr(data) {
     var uid = data.user.id, ms = months(data.stats).filter(function (m) { return (data.stats[m].masters || {})[uid]; });
-    if (!ms.length) { $(".cb-mg-cards").innerHTML = '<p class="c-hint">Заработок появится после расчёта.</p>'; return; }
+    if (!ms.length) { $(".cb-mg-cards").innerHTML = '<p class="c-hint">Зарплата появится после расчёта.</p>'; return; }
     switcher($(".cb-mg-month"), ms.map(function (m) { return [m, monthName(m)]; }), function (m) {
       var s = data.stats[m].masters[uid], mon = monthName(m).split(" ")[0];
       $(".cb-mg-cards").innerHTML = (s.cards || []).map(function (c, i) { return card(c[0], c[1], c[2], i === s.cards.length - 1 ? "cb-hot" : ""); }).join("");
@@ -222,7 +222,7 @@
     var cards = "";
     if (est != null) cards += card("Заработано " + periodName(per) + ", примерно", rub(est), "Выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot");
     if (ps.earn != null) cards += card("За " + pmTitle + " с 3-го по вчера, примерно", rub(ps.earn), pmName(pm));
-    $(".cb-earn").innerHTML = cards ? '<div class="cb-cards">' + cards + "</div>" : '<p class="c-hint">Заработок появится после первого расчёта.</p>';
+    $(".cb-earn").innerHTML = cards ? '<div class="cb-cards">' + cards + "</div>" : '<p class="c-hint">Зарплата появится после первого расчёта.</p>';
     var proj = ps.earn != null && ps.seen && ps.seen < ps.total ? Math.round(ps.earn / ps.seen * ps.total / 100) * 100 : null;
     if (proj && ps.earn) {
       var pct = Math.max(4, Math.min(100, Math.round(100 * ps.earn / proj))), perDay = ps.work ? ps.earn / ps.work : 0;
