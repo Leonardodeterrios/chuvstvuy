@@ -228,7 +228,8 @@
       $(".cb-prog").innerHTML = '<div class="cb-goal"><p>Если работать в том же темпе, за ' + esc(pmTitle) + " (" + esc(pmName(pm)) + ") выйдет около <b>" + rub(proj) + '</b></p><div class="cb-bar"><i style="width:' + pct + '%"></i></div>' +
         '<p class="cb-goal-s"><span>' + rub(ps.earn) + " сейчас</span><span>" + rub(proj) + " прогноз</span></p>" + (perDay ? '<p class="cb-tip">Ещё 2 рабочих дня дадут около ' + rub(Math.round(perDay * 2 / 100) * 100) + "</p>" : "") + "</div>";
     } else $(".cb-prog").innerHTML = "";
-    var y = yesterday(), ds = periodsNow().reduce(function (a, p) { return a.concat(periodDates(p)); }, []).filter(function (d) { return d <= y && dayVal(data, uid, d) != null; }).sort().reverse();
+    var edit = !!data.view;  // владелец или управляющая смотрят кабинет сотрудника: суммы по дням можно править
+    var y = yesterday(), ds = periodsNow().reduce(function (a, p) { return a.concat(periodDates(p)); }, []).filter(function (d) { return d <= y && (edit || dayVal(data, uid, d) != null); }).sort().reverse();
     if (est != null) {
       var upto = periodDates(per).filter(function (d) { return d <= y; }).reduce(function (a, d) { return a + (dayVal(data, uid, d) || 0); }, 0);
       cards = card("Заработано с " + (per.slice(8) === "a" ? "3" : "17") + "-го по вчера, " + dm(y), rub(upto), periodName(per) + ", выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot") + (ps.earn != null ? card("За " + pmTitle + " с 3-го числа, примерно", rub(ps.earn), pmName(pm)) : "");
@@ -240,10 +241,25 @@
       $(".cb-earn").innerHTML = '<div class="cb-cards">' + card("Останется к выплате " + payDay(per) + (cf != null ? "" : ", примерно"), rub(Math.max(0, base - adv)), "Заработано " + rub(base) + " минус аванс " + rub(adv), "cb-hot") +
         card("Аванс получен", rub(adv), advList(data, uid, per).map(function (a) { return dm(a.date) + " " + rub(a.sum); }).join(", ")) + "</div>";
     }
-    $(".cb-days").innerHTML = ds.length ? "<h2>По дням</h2>" + '<ul class="cb-list">' + ds.slice(0, 16).map(function (d) {
-      var ok = dayConf(data, uid, d) != null;
-      return "<li><span>" + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "примерно") + "</small>" + (ok ? "" : (function (t) { return t ? '<small class="cb-dp">' + esc(t) + "</small>" : ""; })(dayParts(data, uid, d))) + "</span><b>" + rub(dayVal(data, uid, d)) + "</b></li>";
-    }).join("") + "</ul>" : "";
+    $(".cb-days").innerHTML = ds.length ? "<h2>По дням</h2>" + (edit ? '<p class="c-hint">Поправьте сумму дня и нажмите «Сохранить»: сотрудник увидит её как проверенную. Пустое поле вернёт сумму по расчёту.</p>' : "") + '<ul class="cb-list">' + ds.slice(0, edit ? 40 : 16).map(function (d) {
+      var ok = dayConf(data, uid, d) != null, v = dayVal(data, uid, d), calc = dayCalc(data, uid, d);
+      var parts = (function (t) { return t ? '<small class="cb-dp">' + esc(t) + "</small>" : ""; })(dayParts(data, uid, d));
+      if (edit) return '<li class="cb-dedit" data-d="' + d + '"><span>' + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "по расчёту") + "</small>" + parts + (ok && calc != null && calc !== v ? '<small class="cb-dp">по расчёту ' + rub(calc) + "</small>" : "") +
+        '</span><span class="cb-dedit-f"><input class="c-in-f cb-day-in" inputmode="numeric" value="' + (ok ? v : (v != null ? Math.round(v) : "")) + '" placeholder="0"> <button type="button" class="btn line cb-day-save">Сохранить</button></span></li>';
+      return "<li><span>" + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "примерно") + "</small>" + (ok ? "" : parts) + "</span><b>" + rub(v) + "</b></li>";
+    }).join("") + "</ul>" + (edit ? '<p class="mk-err cb-dedit-err" role="status"></p>' : "") : "";
+    if (edit) $$(".cb-day-save").forEach(function (b) {
+      b.onclick = function () {
+        var li = b.closest("li"), d = li.dataset.d, raw = $(".cb-day-in", li).value.replace(/\s/g, "");
+        var calc = dayCalc(data, uid, d), sum = raw;
+        if (raw !== "" && isNaN(+raw)) { $(".cb-dedit-err").textContent = "Сумма должна быть числом"; return; }
+        if (raw !== "" && dayConf(data, uid, d) == null && calc != null && +raw === Math.round(calc)) sum = raw;  // подтверждаем расчёт как есть
+        b.disabled = true;
+        api("/payroll/day", "POST", { date: d, uid: uid, sum: sum }).then(function () { return api("/view?id=" + encodeURIComponent(uid)); })
+          .then(function (nd) { viewAs(nd, "sal"); tab("pay"); $(".cb-dedit-err").textContent = "Сохранено: " + dm(d) + (sum === "" ? ", вернули сумму по расчёту" : ", " + rub(+sum)) + "."; })
+          .catch(function (e) { b.disabled = false; $(".cb-dedit-err").textContent = e.message; });
+      };
+    });
     $(".cb-parts").innerHTML = ps.parts.length ? "<h2>Из чего складывается за " + esc(pmTitle) + "</h2>" + '<p class="c-hint">' + esc(pmName(pm)) + "</p>" + list(ps.parts.map(function (p) { return [p[0], rub(p[1])]; })) : "";
     var hist = [], ppm = addMonth(pm, -1), pps = pmStat(data, uid, ppm);
     if (pps.earn != null) hist.push([ppm, pps.earn, ""]);

@@ -879,3 +879,8 @@ a.q-open{text-decoration:none}
 .spp-c .btn{width:100%}
 .spp-c .btn+.btn{margin-top:10px}
 .spa-band{scroll-margin-top:64px}
+.cb-list li.cb-dedit{align-items:center;flex-wrap:wrap}
+.cb-dedit-f{display:flex;gap:8px;align-items:center;flex:0 0 auto!important}
+.cb-dedit-f .cb-day-in{width:96px;padding:8px 10px;text-align:right}
+.cb-dedit-f .btn{padding:8px 14px;font-size:13px}
+.cb-sal-done{opacity:.7}

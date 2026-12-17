@@ -889,14 +889,27 @@ def route(event):
             if not re.fullmatch(r"20\d\d-\d\d-\d\d", day):
                 return out(event, 400, {"error": "Дата: ГГГГ-ММ-ДД"})
             ids = {u["id"] for u in users()}
-            am = {}
-            for k, v in (body.get("amounts") or {}).items():
-                if k in ids:
-                    try:
-                        am[k] = round(float(v))
-                    except (TypeError, ValueError):
-                        return out(event, 400, {"error": "Суммы должны быть числами"})
             pd = load(f"paydays/{day[:7]}.json", {})
+            if body.get("uid"):  # один сотрудник: {date, uid, sum}; пустая сумма снимает его подтверждение за день
+                uid = str(body["uid"])
+                if uid not in ids:
+                    return out(event, 400, {"error": "Нет такого сотрудника"})
+                am = dict((pd.get(day) or {}).get("amounts") or {})
+                if str(body.get("sum", "")).strip() == "":
+                    am.pop(uid, None)
+                else:
+                    try:
+                        am[uid] = round(float(str(body["sum"]).replace(" ", "")))
+                    except ValueError:
+                        return out(event, 400, {"error": "Сумма должна быть числом"})
+            else:
+                am = {}
+                for k, v in (body.get("amounts") or {}).items():
+                    if k in ids:
+                        try:
+                            am[k] = round(float(v))
+                        except (TypeError, ValueError):
+                            return out(event, 400, {"error": "Суммы должны быть числами"})
             if am:
                 pd[day] = {"by": me["name"], "at": msk(), "amounts": am}
             else:
