@@ -199,7 +199,8 @@
           "Абонементов продано": "Абонементы и сертификаты, которые продали вы"
         };
         $(".cb-numcards").innerHTML = '<p class="c-hint cb-wide">Здесь ваша работа, а не деньги: сколько клиентов вы приняли и как часто к вам возвращаются. Цифры за месяц мастера, ' + esc(x.range) + ". Сколько вы заработали, смотрите во вкладке «Зарплата».</p>" +
-          x.cards.map(function (c) { return card(c[0], c[1], NUMHINT[c[0]] || (c[2] && c[2] !== x.range ? c[2] : "")); }).join("");
+          x.cards.filter(function (c) { return c[0] !== "Выручка в смены" && c[0] !== "Средняя выручка смены"; })  // администраторам выручка не нужна (решение владельцев 17.12.2026)
+            .map(function (c) { return card(c[0], c[1], NUMHINT[c[0]] || (c[2] && c[2] !== x.range ? c[2] : "")); }).join("");
         var st = (data.stats || {})[months(data.stats)[0]] || {};
         $(".cb-upd").textContent = st.updated ? "Обновлено " + st.updated + "." : "";
       });
