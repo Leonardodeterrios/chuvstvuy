@@ -53,6 +53,7 @@
     var m = per.slice(0, 7), mi = +m.slice(5) - 1;
     return per.slice(8) === "a" ? "17 " + MON[mi] : "3 " + MON[+addMonth(m, 1).slice(5) - 1];
   }
+  function periodOfDate(d) { var m = d.slice(0, 7), n = +d.slice(8); return n >= 17 ? m + "-b" : n >= 3 ? m + "-a" : addMonth(m, -1) + "-b"; }
   function periodDates(per) {
     var m = per.slice(0, 7), a = per.slice(8) === "a", res = [], d = new Date(m + "-" + (a ? "03" : "17") + "T00:00:00Z");
     var end = a ? m + "-16" : addMonth(m, 1) + "-02";
@@ -404,10 +405,21 @@
       $$(".cb-adv").forEach(function (b) {
         b.onclick = function () {
           var tr = b.closest("tr"), name = $("td", tr).firstChild.textContent;
-          var v = window.prompt("Аванс для " + name + ", сумма в рублях (выдан сегодня):", "");
+          if (b.disabled) return;
+          var v = window.prompt("Аванс для " + name + ", сумма в рублях:", "");
           if (!v || !v.replace(/\D/g, "")) return;
-          api("/advances", "POST", { uid: tr.dataset.id, date: today(), sum: v.replace(/\s/g, "") }).then(function () { return reload("Аванс записан: " + name + ", " + rub(+v.replace(/\D/g, "")) + "."); })
-            .catch(function (e) { $(".cb-sal-err").textContent = e.message; });
+          // дата выдачи решает, из какой выплаты вычтется аванс: 3–16 из выплаты 17-го, 17–2 из выплаты 3-го.
+          // В день выплаты (17-го и 3-го) по умолчанию вчера: деньги, выданные в день зарплаты, обычно и есть эта зарплата
+          var td = today(), dd = +td.slice(8), def = (dd === 17 || dd === 3) ? yesterday() : td;
+          var ds = window.prompt("Дата выдачи (ДД.ММ). От неё зависит, из какой выплаты вычтется аванс: выдан 3–16 числа, из выплаты 17-го; выдан 17–2, из выплаты 3-го.", def.slice(8) + "." + def.slice(5, 7));
+          if (ds == null) return;
+          var m = ds.trim().match(/^(\d{1,2})[.,/](\d{1,2})$/);
+          if (!m) { $(".cb-sal-err").textContent = "Дата в виде ДД.ММ, например 15.12"; return; }
+          var y = +td.slice(0, 4); if (+m[2] === 12 && td.slice(5, 7) === "01") y--;
+          var date = y + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2);
+          b.disabled = true;
+          api("/advances", "POST", { uid: tr.dataset.id, date: date, sum: v.replace(/\s/g, "") }).then(function () { return reload("Аванс записан: " + name + ", " + rub(+v.replace(/\D/g, "")) + " от " + dm(date) + ", вычтется из выплаты " + payDay(periodOfDate(date)) + "."); })
+            .catch(function (e) { b.disabled = false; $(".cb-sal-err").textContent = e.message; });
         };
       });
       $$(".cb-adv-x").forEach(function (b) {
