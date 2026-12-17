@@ -43,6 +43,7 @@
         const x = r.info || {};
         if (x.is_time_reservation == 1 || x.deleted_datetime || !(x.services || []).length) continue;
         const color = String(x.color_label_id || "0");
+        if (color === "4") continue;  // красная запись: тесты владельцев, не сеанс
         const mins = (x.services || []).map((s) => s.duration).filter(Boolean).join("+") || String(Math.round((+r.duration || 0) / 60));
         const male = color === "3" || /муж/i.test(x.comment || "") ? 1 : 0;
         const staff = color === "5" || staffNames.has(clean(x.client_name)) ? 1 : 0;

@@ -379,7 +379,7 @@
         return '<tr data-id="' + esc(p.id) + '" data-adv="' + a + '"><td>' + esc(p.name) + "<small>" + esc(ROLE[p.role]) + "</small></td><td>" + (est == null ? "" : rub(est)) +
           '</td><td><input class="c-in-f cb-sal-in" inputmode="numeric" value="' + esc(v) + '"></td><td>' +
           al.map(function (x) { return '<button type="button" class="cb-adv-x" title="Убрать аванс" data-at="' + esc(x.at) + '">' + rub(x.sum) + "<small>" + dm(x.date) + "</small></button>"; }).join("") +
-          '</td><td class="cb-sal-net">' + (v === "" ? "" : rub(Math.max(0, v - a))) + '</td><td><button type="button" class="btn line cb-sal-view">Сверить</button> <button type="button" class="btn line cb-adv">+ Аванс</button></td></tr>';
+          '</td><td class="cb-sal-net">' + (v === "" ? "" : rub(Math.max(0, v - a))) + '</td><td><button type="button" class="btn ' + (c != null ? 'line cb-sal-done' : 'lamp') + ' cb-sal-one">' + (c != null ? 'Подтверждено' : 'Подтвердить') + '</button> <button type="button" class="btn line cb-sal-view">Сверить</button> <button type="button" class="btn line cb-adv">+ Аванс</button></td></tr>';
       }).join("") + "<tr><td><b>Всего</b></td><td><b>" + rub(people.reduce(function (a, p) { return a + (estimate(data, p.id, per) || 0); }, 0)) + "</b></td><td></td><td><b>" + (tAdv ? rub(tAdv) : "") + "</b></td><td></td><td></td></tr></table></div>" + (conf.at ? '<p class="mr-upd">Подтверждено ' + esc(conf.at) + (conf.by ? ", " + esc(conf.by) : "") + ".</p>" : "");
       $$(".cb-sal-in").forEach(function (inp) {
         inp.oninput = function () { var tr = inp.closest("tr"), v = +inp.value.replace(/\s/g, ""); $(".cb-sal-net", tr).textContent = inp.value.trim() === "" ? "" : rub(Math.max(0, v - (+tr.dataset.adv || 0))); };
@@ -401,6 +401,22 @@
           api("/advances", "POST", { uid: tr.dataset.id, at: b.dataset.at, delete: true }).then(function () { return reload("Аванс убран."); })
             .catch(function (e) { $(".cb-sal-err").textContent = e.message; });
         };
+      });
+      // подтвердить одного: к уже подтверждённым суммам периода добавляем (или меняем) сумму этого сотрудника
+      $$(".cb-sal-one").forEach(function (b) {
+        b.onclick = function () {
+          var tr = b.closest("tr"), v = $(".cb-sal-in", tr).value.replace(/\s/g, ""), name = $("td", tr).firstChild.textContent;
+          if (v === "" || isNaN(+v)) { $(".cb-sal-err").textContent = "Впишите сумму для " + name; return; }
+          var am = {}, old = conf.amounts || {};
+          for (var k in old) am[k] = old[k];
+          am[tr.dataset.id] = v;
+          b.disabled = true;
+          api("/payroll/confirm", "POST", { period: per, amounts: am }).then(function () { return reload("Подтверждено: " + name + ", " + rub(+v) + ". В кабинете сотрудника теперь эта сумма."); })
+            .catch(function (e) { b.disabled = false; $(".cb-sal-err").textContent = e.message; });
+        };
+      });
+      $$(".cb-sal-in").forEach(function (inp) {
+        inp.addEventListener("input", function () { var b = $(".cb-sal-one", inp.closest("tr")); b.textContent = "Подтвердить"; b.className = "btn lamp cb-sal-one"; });
       });
       $$(".cb-sal-view").forEach(function (b) {
         b.onclick = function () {

@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "95"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "96"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -481,7 +481,7 @@ def master_page():
     <p class="c-hint">Суммы посчитаны по журналу DIKIDI и таблицам. «Сверить» открывает кабинет сотрудника: там видно, из чего сумма по дням. Проверьте, поправьте, если нужно, и подтвердите: сотрудники увидят точную сумму. Выданный аванс запишите кнопкой «+ Аванс» (или в боте: «аванс Серова 5000»): он вычтется из выплаты, сотрудник увидит остаток.</p>
     <div class="cb-sal"></div>
     <p class="mk-err cb-sal-err" role="alert"></p>
-    <button type="button" class="btn lamp cb-sal-ok">Подтвердить зарплату</button>
+    <button type="button" class="btn line cb-sal-ok">Подтвердить всех сразу</button>
     <h2>Проверить один день</h2>
     <p class="c-hint">По желанию. Подтверждённые дни сотрудники видят как точные, а сумма за период собирается из них сама.</p>
     <label class="c-l" for="cb-day-d">Дата</label>
