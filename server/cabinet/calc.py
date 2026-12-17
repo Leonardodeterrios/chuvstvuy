@@ -185,6 +185,20 @@ def compute(month, raw, users, pay, today):
             a["dc"][day]["3% абонементы"] += 1
             a["cnt"]["3% с абонементов и сертификатов"] += 1
 
+    # --- постоянные доплаты (settings.json → pay.extras: [{uid, sum, note, day}]), например уборка раз в месяц ---
+    for x in pay.get("extras") or []:
+        uid, sm = x.get("uid"), float(x.get("sum") or 0)
+        day = f"{month}-{int(x.get('day') or 16):02d}"
+        if not uid or not sm or day > today or (x.get("from") and day < x["from"]) or (x.get("until") and day > x["until"]):
+            continue
+        note = str(x.get("note") or "Доплата")[:40]
+        a = acc(uid)
+        a["earn"] += sm
+        a["periods"][period_of(day)] += sm
+        a["byday"][day] += sm
+        a["parts"][note] += sm
+        a["dp"][day][note] += sm
+
     # --- карточки и прогноз ---
     prev = raw.get("prev_clients") or {}
     role = {u["id"]: u["role"] for u in users}
