@@ -68,9 +68,11 @@
       for (const row of r.slice(1)) {
         const d = dateOf(row[0], month); if (d) day = d;
         const tot = money(row[ti]);
-        if (day && tot && !money(row[2])) {
-          const letter = (row.slice(ti + 1).find((x) => /^[А-ЯЁA-Z]$/i.test(String(x).trim())) || "").trim();
-          days.push([day, tot, letter]);
+        const li = row.findIndex((x, i) => i > ti && /^[А-ЯЁA-Z]$/i.test(String(x).trim()));
+        const letter = li > 0 ? String(row[li]).trim() : "";
+        // строка итога: сумма в «итог» (бывает 0, если смена без выручки), рядом буква администратора, в следующем столбце (G) его KPI дня
+        if (day && (tot || (letter && String(row[ti]).trim() !== "")) && !money(row[2])) {
+          days.push([day, tot, letter, li > 0 ? money(row[li + 1]) : 0]);
         }
       }
     }

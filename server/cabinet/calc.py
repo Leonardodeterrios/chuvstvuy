@@ -4,7 +4,7 @@
   raw/<YYYY-MM>/dikidi-<филиал>.json  {"rows": [[дата, мастер, минуты, муж, свой, стоимость, клиент, услуга], ...]}
       минуты: строка вида "50" или "50+30"; муж: 1 если запись фиолетовая или в комментарии «муж»;
       свой: 1 если запись салатовая или это сеанс мастера у мастера; клиент: короткий хеш id клиента DIKIDI.
-  raw/<YYYY-MM>/fin.json   {"days": [[дата, выручка, буква администратора], ...]}        Некрасовка, касса
+  raw/<YYYY-MM>/fin.json   {"days": [[дата, выручка, буква администратора, KPI из столбца G], ...]}        Некрасовка, касса
   raw/<YYYY-MM>/subs.json  {"rows": [[дата, буква администратора, к кому (имя мастера), сумма, что], ...]}
 
 Формула (settings.json → pay) хранится только в закрытом бакете.
@@ -119,7 +119,9 @@ def compute(month, raw, users, pay, today):
         letter = (letter or "").strip().upper()[:1]
         c = [u for u in admins if clean_name(u["name"]).split()[-1][:1].upper() == letter or clean_name(u["name"])[:1].upper() == letter]
         return c[0] if len(c) == 1 else None
-    for day, total, letter in raw.get("fin") or []:
+    for row in raw.get("fin") or []:
+        day, total, letter = (list(row) + [None] * 3)[:3]
+        kpi_g = row[3] if len(row) > 3 else None  # KPI дня из таблицы (столбец G), его ставит сам администратор
         if not day or day[:7] != month or day > today:
             continue
         income[day]["nekrasovka"] = income[day].get("nekrasovka", 0) + float(total or 0)
@@ -130,7 +132,9 @@ def compute(month, raw, users, pay, today):
         shift = float(ap.get("shift", 0))
         kpi = 0.0
         t = float(total or 0)
-        if t >= ap.get("kpi_from", 10 ** 12):
+        if kpi_g is not None:
+            kpi = float(kpi_g or 0)
+        elif t >= ap.get("kpi_from", 10 ** 12):
             kpi = ap.get("kpi_base", 0) + (t - ap["kpi_from"]) / 10000 * ap.get("kpi_per_10k", 0)
         a["days"].add(day)
         a["n"] += 1
