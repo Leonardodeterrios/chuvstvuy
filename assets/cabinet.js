@@ -219,41 +219,37 @@
     var per = periodsNow()[0], est = estimate(data, uid, per), conf = data.payroll || {};
     var pm = per.slice(0, 7), ps = pmStat(data, uid, pm), pmTitle = MON1[+pm.slice(5) - 1].toLowerCase();
     $(".cb-paytext").innerHTML = rich(data.pay || "");
-    var cards = "";
-    if (est != null) cards += card("Заработано " + periodName(per) + ", примерно", rub(est), "Выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot");
-    if (ps.earn != null) cards += card("За " + pmTitle + " с 3-го по вчера, примерно", rub(ps.earn), pmName(pm));
-    $(".cb-earn").innerHTML = cards ? '<div class="cb-cards">' + cards + "</div>" : '<p class="c-hint">Зарплата появится после первого расчёта.</p>';
     var proj = ps.earn != null && ps.seen && ps.seen < ps.total ? Math.round(ps.earn / ps.seen * ps.total / 100) * 100 : null;
     if (proj && ps.earn) {
       var pct = Math.max(4, Math.min(100, Math.round(100 * ps.earn / proj))), perDay = ps.work ? ps.earn / ps.work : 0;
-      $(".cb-prog").innerHTML = '<div class="cb-goal"><p>Если работать в том же темпе, за ' + esc(pmTitle) + " (" + esc(pmName(pm)) + ") выйдет около <b>" + rub(proj) + '</b></p><div class="cb-bar"><i style="width:' + pct + '%"></i></div>' +
+      $(".cb-prog").innerHTML = '<div class="cb-goal"><p>За ' + esc(pmTitle) + " (" + esc(pmName(pm)) + ", это обе выплаты месяца) уже заработано <b>" + rub(ps.earn) + "</b>. В том же темпе выйдет около <b>" + rub(proj) + '</b></p><div class="cb-bar"><i style="width:' + pct + '%"></i></div>' +
         '<p class="cb-goal-s"><span>' + rub(ps.earn) + " сейчас</span><span>" + rub(proj) + " прогноз</span></p>" + (perDay ? '<p class="cb-tip">Ещё 2 рабочих дня дадут около ' + rub(Math.round(perDay * 2 / 100) * 100) + "</p>" : "") + "</div>";
     } else $(".cb-prog").innerHTML = "";
     var edit = !!data.view;  // владелец или управляющая смотрят кабинет сотрудника: суммы по дням можно править
     var y = yesterday(), ds = periodsNow().reduce(function (a, p) { return a.concat(periodDates(p)); }, []).filter(function (d) { return d <= y && (edit || dayVal(data, uid, d) != null); }).sort().reverse();
-    if (est != null) {
-      var upto = periodDates(per).filter(function (d) { return d <= y; }).reduce(function (a, d) { return a + (dayVal(data, uid, d) || 0); }, 0);
-      cards = card("Заработано с " + (per.slice(8) === "a" ? "3" : "17") + "-го по вчера, " + dm(y), rub(upto), periodName(per) + ", выплата " + payDay(per) + ". Точная сумма после проверки управляющей", "cb-hot") + (ps.earn != null ? card("За " + pmTitle + " с 3-го по вчера, примерно", rub(ps.earn), pmName(pm)) : "");
-      $(".cb-earn").innerHTML = '<div class="cb-cards">' + cards + "</div>";
-    }
-    var adv = advSum(data, uid, per);
-    if (adv) {
-      var cf = ((conf[per] || {}).amounts || {})[uid], base = cf != null ? cf : (est || 0);
-      $(".cb-earn").innerHTML = '<div class="cb-cards">' + card("Останется к выплате " + payDay(per) + (cf != null ? "" : ", примерно"), rub(Math.max(0, base - adv)), "Начислено " + rub(base) + ", аванс " + rub(adv), "cb-hot") +
-        card("Аванс получен", rub(adv), advList(data, uid, per).map(function (a) { return dm(a.date) + " " + rub(a.sum); }).join(", ")) + "</div>";
-    }
-    // в день выплаты (17-го и 3-го) первой карточкой то, что выдают сегодня за прошедший период: заработано, аванс, остаток
-    var tdd = +today().slice(8);
-    if (tdd === 17 || tdd === 3) {
+    // Карточки: самое большее две, и каждая про одну конкретную выплату.
+    // 1) в день выплаты (17-го и 3-го): «К выплате сегодня» за прошедший период;
+    // 2) «Следующая выплата <дата>»: заработано в текущем периоде по вчера, минус авансы этого периода.
+    // Итог за месяц мастера показывает шкала ниже, отдельной карточкой его не дублируем.
+    var cards = "", tdd = +today().slice(8), payday = tdd === 17 || tdd === 3;
+    if (payday) {
       var pp = periodsNow()[1], pe = estimate(data, uid, pp), pc = ((conf[pp] || {}).amounts || {})[uid], pb = pc != null ? pc : pe;
       if (pb != null) {
         var pa = advSum(data, uid, pp), pl = advList(data, uid, pp);
-        var payCard = card("К выплате сегодня, " + payDay(pp), rub(Math.max(0, pb - pa)),
-          "Начислено " + periodName(pp) + ": " + rub(pb) + (pc != null ? "" : ", примерно") + (pa ? ". Аванс: " + pl.map(function (a) { return rub(a.sum) + " от " + dm(a.date); }).join(", ") + ". Остаток: " + rub(Math.max(0, pb - pa)) : ""), "cb-hot");
-        var box = $(".cb-earn .cb-cards");
-        if (box) box.innerHTML = payCard + box.innerHTML.replace(/cb-hot/g, ""); else $(".cb-earn").innerHTML = '<div class="cb-cards">' + payCard + "</div>";
+        cards += card("К выплате сегодня, " + payDay(pp), rub(Math.max(0, pb - pa)),
+          "За работу " + periodName(pp) + ". Начислено " + rub(pb) + (pc != null ? "" : ", примерно") + (pa ? ", аванс " + pl.map(function (a) { return rub(a.sum) + " от " + dm(a.date); }).join(", ") + ", остаток " + rub(Math.max(0, pb - pa)) : ""), "cb-hot");
       }
     }
+    var upto = periodDates(per).filter(function (d) { return d <= y; }).reduce(function (a, d) { var v = dayVal(data, uid, d); return v != null ? (a || 0) + v : a; }, null);
+    var adv = advSum(data, uid, per), cf = ((conf[per] || {}).amounts || {})[uid], base = cf != null ? cf : upto;
+    if (!payday || base || adv) {
+      var first = per.slice(8) === "a" ? "3" : "17";
+      cards += card("Следующая выплата " + payDay(per) + (cf != null ? "" : ", примерно"), rub(Math.max(0, (base || 0) - adv)),
+        (base ? "Заработано с " + first + "-го " + (cf != null ? "" : "по вчера, " + dm(y)) + ": " + rub(base) : "С " + first + "-го пока ничего не заработано") +
+        (adv ? ", аванс " + advList(data, uid, per).map(function (a) { return rub(a.sum) + " от " + dm(a.date); }).join(", ") : "") +
+        ". Сумма растёт каждый день, точную подтверждает управляющая", payday ? "" : "cb-hot");
+    }
+    $(".cb-earn").innerHTML = cards ? '<div class="cb-cards">' + cards + "</div>" : '<p class="c-hint">Зарплата появится после первого расчёта.</p>';
     $(".cb-days").innerHTML = ds.length ? "<h2>По дням</h2>" + (edit ? '<p class="c-hint">Поправьте сумму дня и нажмите «Сохранить»: сотрудник увидит её как проверенную. Пустое поле вернёт сумму по расчёту.</p>' : "") + '<ul class="cb-list">' + ds.slice(0, edit ? 40 : 16).map(function (d) {
       var ok = dayConf(data, uid, d) != null, v = dayVal(data, uid, d), calc = dayCalc(data, uid, d);
       var parts = (function (t) { return t ? '<small class="cb-dp">' + esc(t) + "</small>" : ""; })(dayParts(data, uid, d));
