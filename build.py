@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "98"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "99"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -590,7 +590,7 @@ def cert_make_page():
 
 
 # ---------- SEO: цены, FAQ, разметка, страницы техник ----------
-TECH_SLUG = {"general": "obshchiy", "sport": "sportivnyy", "relax": "neyrorelaksatsiya", "lymph": "limfodrenazhnyy",
+TECH_SLUG = {"general": "obshchiy", "sport": "sportivnyy", "relax": "rasslablyayushchiy", "lymph": "limfodrenazhnyy",
              "anti": "antitsellyulitnyy", "honey": "medovyy", "back_neck": "spiny-i-shei", "back": "spiny", "neck": "shei",
              "head": "golovy", "hands": "ruk", "face_classic": "litsa-klassicheskiy", "face_lymph": "litsa-limfodrenazhnyy"}
 
@@ -600,8 +600,6 @@ def tech_title(t):
     n = t["name"]
     if n.startswith("Массаж"):
         return n
-    if t["id"] == "relax":
-        return "Массаж нейрорелаксация"
     return f"{n} массаж"
 
 
@@ -687,7 +685,7 @@ def branch_ld(b):
         "@context": "https://schema.org", "@type": ["HealthAndBeautyBusiness", "DaySpa"],
         "@id": f"{S['domain']}/{b['slug']}/#place",
         "name": f"Центр массажа «Чувствуй» {where(b)}", "alternateName": ["Чувствуй", "Chuvstvuy", f"Чувствуй {b['name']}"],
-        "description": f"Массаж {where(b)}: 30, 50 и 100 минут, любая техника по одной цене. Антицеллюлитный, лимфодренажный, спортивный, медовый массаж, нейрорелаксация, массаж лица.",
+        "description": f"Массаж {where(b)}: 30, 50 и 100 минут, любая техника по одной цене. Антицеллюлитный, лимфодренажный, спортивный, медовый, расслабляющий массаж, массаж лица.",
         "url": f"{S['domain']}/{b['slug']}/", "telephone": S["phone"],
         "priceRange": f"{rub(min(v['first'] for v in sp.values()))} – {rub(max(v['regular'] for v in sp.values()))}",
         "currenciesAccepted": "RUB", "paymentAccepted": "Наличные, банковская карта, СБП",
@@ -1196,13 +1194,13 @@ def massage_page():
     combos = [("Антицеллюлитный", "Медовый", "для подтянутой кожи бёдер и ягодиц"),
               ("Лимфодренажный", "Антицеллюлитный", "меньше отёков и более гладкая кожа"),
               ("Спортивный", "Массаж спины и шеи", "когда забиты спина и плечи"),
-              ("Нейрорелаксация", "Массаж головы", "полностью выключиться и отдохнуть"),
+              ("Расслабляющий", "Массаж головы", "полностью выключиться и отдохнуть"),
               ("Массаж лица классический", "Массаж лица лимфодренажный", "свежее лицо и чёткий овал")]
     combo_html = "".join(f"<li><b>{e(a)} + {e(c)}</b><span>{e(w)}</span></li>" for a, c, w in combos)
     branches = "".join(f'<a class="place" href="{pre}{b["slug"]}/"><div class="ph">{pic(b["cover"], "Центр массажа «Чувствуй», " + b["name"], "(max-width:900px) 100vw, 33vw", pre=pre)}</div>'
                        f'<div class="tx"><h3>{e(b["name"])}</h3><span class="addr">{e(b["address"])}</span><span class="go">Цены и запись</span></div></a>' for b in B)
     title = "Виды массажа: антицеллюлитный, лимфодренажный, спортивный, массаж лица. Цены | Чувствуй"
-    desc = "Спортивный, лимфодренажный, антицеллюлитный, медовый, нейрорелаксация, массаж лица. Кому подходит каждая техника, ощущения и удачные сочетания. Тест: какой массаж нужен вам."
+    desc = "Спортивный, лимфодренажный, антицеллюлитный, медовый, расслабляющий, массаж лица. Кому подходит каждая техника, ощущения и удачные сочетания. Тест: какой массаж нужен вам."
     return head(title, desc, "/massazh/", pre, lds(crumbs_ld([("Главная", "/"), ("Виды массажа", "/massazh/")])), image="hands") + '<body class="mpage">\n' + loader(pre) + header(pre, "massazh", "#branches", "book_header") + f"""<main>
   <section class="mhero">
     <div class="wrap">
