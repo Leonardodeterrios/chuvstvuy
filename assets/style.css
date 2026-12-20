@@ -561,9 +561,7 @@ html.modal body{overflow:hidden}
   .tcard .t{left:12px;right:12px}.tcard .t b{font-size:15px}.tcard .t span{font-size:13px}
   .mix{grid-template-columns:minmax(0,1fr)}.mix .btn{width:100%}
   .others{grid-template-columns:minmax(0,1fr)}
-  body.branch-page,body.tpage{padding-bottom:78px}
   .bhero .row .btn{flex:1 1 40%}
-  .dock{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(13,18,16,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .dock .btn{flex:1;min-height:48px;padding:0 8px;font-size:14px;white-space:nowrap}
   .dock .btn.lamp{flex:1.3}
   .dock .btn.line{color:var(--milk)}
@@ -599,7 +597,7 @@ body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;ma
 .cookie.on{opacity:1;transform:translate(-50%,0)}
 .cookie p{margin:0;flex:1}.cookie a{color:var(--lamp)}
 .cookie div{display:flex;gap:8px;flex:none}
-@media(max-width:600px){.cookie{flex-wrap:wrap;gap:8px 10px;padding:10px 12px;border-radius:16px;font-size:13px;bottom:calc(12px + env(safe-area-inset-bottom))}.cookie p{flex:1 1 100%}.cookie div{flex:1}.cookie div .btn{flex:1;min-height:36px;font-size:13px}body.branch-page .cookie,body.tpage .cookie{bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media(max-width:600px){.cookie{flex-wrap:wrap;gap:8px 10px;padding:10px 12px;border-radius:16px;font-size:13px;bottom:calc(12px + env(safe-area-inset-bottom))}.cookie p{flex:1 1 100%}.cookie div{flex:1}.cookie div .btn{flex:1;min-height:36px;font-size:13px}}
 /* частые вопросы */
 .faq .faq-l{max-width:860px;display:grid;gap:10px}
 .faq-i{border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);padding:0 20px}
