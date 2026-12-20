@@ -1,3 +1,4 @@
+picture{display:contents}
 /*
 VOICE: спокойный, тёплый, уверенный — продолжение интерьера филиалов
 IDEA: сайт как сам салон: изумрудные стены, тёмное дерево, тёплый свет ламп; фото откликается на касание
@@ -203,7 +204,7 @@ footer li{margin:4px 0}
 /* экран загрузки */
 .loader{display:none}
 .loading .loader{display:grid}
-.loader{position:fixed;inset:0;z-index:100;place-items:center;overflow:hidden;background:#0b100e;color:var(--milk);transition:opacity .9s cubic-bezier(.4,0,.2,1),visibility .9s}
+.loader{position:fixed;inset:0;z-index:100;place-items:center;overflow:hidden;background:#0b100e;color:var(--milk);transition:opacity .6s cubic-bezier(.4,0,.2,1),visibility .6s}
 .loading body{overflow:hidden}
 .loader.out{opacity:0;visibility:hidden}
 .flow{position:absolute;inset:-25%;filter:blur(70px) saturate(1.15)}
@@ -218,7 +219,7 @@ footer li{margin:4px 0}
 @keyframes f3{0%{transform:translate(-30vw,10vh) scale(.8)}100%{transform:translate(18vw,-16vh) scale(1.2)}}
 .water{position:absolute;inset:0}
 .water img,.water canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.water img{object-position:30% 32%;opacity:0;filter:blur(calc((1 - var(--lp,0))*18px));transition:opacity 1.2s;animation:drift 6s cubic-bezier(.2,.6,.2,1) forwards}
+.water img{object-position:30% 32%;opacity:0;filter:blur(calc((1 - var(--lp,0))*18px));transition:opacity .6s;animation:drift 6s cubic-bezier(.2,.6,.2,1) forwards}
 .water img.ok{opacity:1}
 .water canvas{opacity:0;transition:opacity 1.2s}
 .water canvas.on{opacity:1}
@@ -228,8 +229,8 @@ footer li{margin:4px 0}
 .l-in{position:relative;z-index:2;display:grid;justify-items:center;gap:clamp(28px,5vh,48px);padding:0 24px;text-align:center}
 .l-slogan{font-family:Montserrat,Roboto,sans-serif;font-weight:600;font-size:clamp(36px,7vw,92px);line-height:1.02;letter-spacing:-.03em;margin:0}
 .l-slogan span{display:block;overflow:hidden;padding-bottom:.08em}
-.l-slogan i{display:block;font-style:normal;transform:translateY(110%);animation:up 1.2s cubic-bezier(.2,.75,.1,1) .15s forwards}
-.l-slogan span+span i{animation-delay:.4s;color:var(--lamp)}
+.l-slogan i{display:block;font-style:normal;transform:translateY(110%);animation:up .8s cubic-bezier(.2,.75,.1,1) .05s forwards}
+.l-slogan span+span i{animation-delay:.2s;color:var(--lamp)}
 .l-bar{width:min(280px,62vw);height:2px;border-radius:2px;background:rgba(244,240,232,.16);overflow:hidden}
 .l-bar i{display:block;height:100%;width:100%;background:var(--lamp);transform-origin:0 50%;transform:scaleX(var(--p,0));box-shadow:0 0 12px rgba(240,192,112,.8)}
 
@@ -563,7 +564,9 @@ html.modal body{overflow:hidden}
   body.branch-page{padding-bottom:78px}
   .bhero .row .btn{flex:1 1 40%}
   .dock{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(13,18,16,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-  .dock .btn{flex:1;min-height:48px;padding:0 12px}
+  .dock .btn{flex:1;min-height:48px;padding:0 8px;font-size:14px;white-space:nowrap}
+  .dock .btn.lamp{flex:1.3}
+  .dock .btn.line{color:var(--milk)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.slogan i,.l-slogan i{transform:none}.js .c-head>*,.js .bcard{opacity:1;transform:none}@view-transition{navigation:none}}
 #sess,#test{scroll-margin-top:64px}
@@ -596,7 +599,7 @@ body.mk{background:var(--milk);color:var(--ink);font-family:Roboto,sans-serif;ma
 .cookie.on{opacity:1;transform:translate(-50%,0)}
 .cookie p{margin:0;flex:1}.cookie a{color:var(--lamp)}
 .cookie div{display:flex;gap:8px;flex:none}
-@media(max-width:600px){.cookie{flex-direction:column;align-items:stretch;bottom:calc(84px + env(safe-area-inset-bottom))}.cookie div .btn{flex:1}}
+@media(max-width:600px){.cookie{flex-wrap:wrap;gap:8px 10px;padding:10px 12px;border-radius:16px;font-size:13px;bottom:calc(12px + env(safe-area-inset-bottom))}.cookie p{flex:1 1 100%}.cookie div{flex:1}.cookie div .btn{flex:1;min-height:36px;font-size:13px}body.branch-page .cookie,body.tpage .cookie{bottom:calc(84px + env(safe-area-inset-bottom))}}
 /* частые вопросы */
 .faq .faq-l{max-width:860px;display:grid;gap:10px}
 .faq-i{border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);padding:0 20px}

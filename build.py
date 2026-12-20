@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "107"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "108"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -72,7 +72,7 @@ def loader(pre=""):
     """Экран загрузки: переливающийся фон, слоган, полоска. Показывается один раз за визит."""
     return f"""<div class="loader" aria-hidden="true">
   <div class="flow"><i></i><i></i><i></i><i></i></div>
-  <div class="water" data-fx="0.3" data-fy="0.32"><img src="{pre}img/master-2-1600.jpg" srcset="{pre}img/master-2-800.jpg 800w, {pre}img/master-2-1600.jpg 1600w" sizes="100vw" alt="" fetchpriority="high"></div>
+  <div class="water" data-fx="0.3" data-fy="0.32"><picture><source type="image/webp" srcset="{pre}img/master-2-800.webp 800w, {pre}img/master-2-1600.webp 1600w" sizes="100vw"><img src="{pre}img/master-2-1600.jpg" srcset="{pre}img/master-2-800.jpg 800w, {pre}img/master-2-1600.jpg 1600w" sizes="100vw" alt="" fetchpriority="high"></picture></div>
   <div class="l-in">
     <p class="l-slogan"><span><i>Не ищи смысл.</i></span><span><i>Просто чувствуй</i></span></p>
     <div class="l-bar"><i></i></div>
@@ -120,7 +120,8 @@ def footer(pre, slug=None):
 
 def pic(name, alt="", sizes="100vw", lazy=True, pre=""):
     l = ' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"'
-    return f'<img src="{pre}img/{name}-800.jpg" srcset="{pre}img/{name}-800.jpg 800w, {pre}img/{name}-1600.jpg 1600w" sizes="{sizes}" alt="{e(alt)}"{l}>'
+    w = f'{pre}img/{name}-800.webp 800w, {pre}img/{name}-1600.webp 1600w'
+    return f'<picture><source type="image/webp" srcset="{w}" sizes="{sizes}"><img src="{pre}img/{name}-800.jpg" srcset="{pre}img/{name}-800.jpg 800w, {pre}img/{name}-1600.jpg 1600w" sizes="{sizes}" alt="{e(alt)}"{l}></picture>'
 
 
 def services_list():
@@ -893,7 +894,7 @@ def branch(b):
     </div>
   </section>
 </main>
-<div class="dock"><a class="btn lamp" href="{e(book)}" data-goal="book_dock">Записаться</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
+<div class="dock"><a class="btn lamp" href="{e(book)}" data-goal="book_dock">Записаться</a><a class="btn line" href="{e(S['whatsapp'])}" data-goal="write">Написать</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
 """ + footer(pre)
 
 
@@ -1150,7 +1151,7 @@ def branch_menu(b):
     </div>
   </section>
 </main>
-<div class="dock"><a class="btn lamp" href="#sess" data-goal="book_dock">Записаться</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
+<div class="dock"><a class="btn lamp" href="#sess" data-goal="book_dock">Записаться</a><a class="btn line" href="{e(S['whatsapp'])}" data-goal="write">Написать</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
 """ + quiz_modal(b['slug']) + cert_modal(b) + quiz_data(b) + footer(pre, b['slug'])
 
 
