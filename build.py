@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "108"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "109"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -993,6 +993,21 @@ def quiz_block(slug="", dark=False):
   </section>"""
 
 
+def quotes_block(b):
+    q = b.get("quotes") or []
+    if not q:
+        return ""
+    items = "".join(f'<figure class="qt"><blockquote>{e(x["t"])}</blockquote><figcaption>{e(x["src"])}, {e(x["d"])}</figcaption></figure>' for x in q)
+    return f"""<section class="band quotes">
+    <div class="wrap">
+      <p class="k">Отзывы</p>
+      <h2 class="h">Что говорят наши гости</h2>
+      <div class="qts">{items}</div>
+      <p class="qmore"><a href="{e(b['maps'])}reviews/" target="_blank" rel="noopener" data-goal="reviews_open">Все отзывы на Яндекс Картах</a></p>
+    </div>
+  </section>"""
+
+
 def branch_menu(b):
     pre = "../"
     book = book_link(b)
@@ -1131,6 +1146,8 @@ def branch_menu(b):
       <p class="pd-note">Онлайн-запись проходит в сервисе DIKIDI, запись через администратора в WhatsApp, Telegram или MAX. Как мы обрабатываем данные: <a href="{pre}privacy/">политика обработки персональных данных</a>.</p>
     </div>
   </section>
+
+  {quotes_block(b)}
 
   {spp}
 

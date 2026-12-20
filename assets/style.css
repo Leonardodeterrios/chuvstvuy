@@ -888,3 +888,13 @@ a.q-open{text-decoration:none}
 .cb-dedit-f .btn{padding:8px 14px;font-size:13px}
 .cb-sal-done{opacity:.7}
 .cb-sal-diff{display:block;font-size:.72rem;color:#b5651d;margin-top:3px;white-space:nowrap}
+
+/* отзывы гостей */
+.quotes{background:var(--milk)}
+.qts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.qt{margin:0;padding:22px 22px 18px;border-radius:20px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.qt blockquote{margin:0;font-size:16px;line-height:1.5;position:relative;padding-top:22px}
+.qt blockquote::before{content:"";position:absolute;left:0;top:0;width:26px;height:14px;background:radial-gradient(circle at 6px 7px,var(--lamp) 6px,transparent 6.5px),radial-gradient(circle at 20px 7px,var(--lamp) 6px,transparent 6.5px)}
+.qt figcaption{font-size:13px;color:var(--soft)}
+.qmore{margin-top:18px}.qmore a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:860px){.qts{grid-template-columns:minmax(0,1fr)}}
