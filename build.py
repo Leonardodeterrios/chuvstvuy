@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "110"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "107"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -72,7 +72,7 @@ def loader(pre=""):
     """Экран загрузки: переливающийся фон, слоган, полоска. Показывается один раз за визит."""
     return f"""<div class="loader" aria-hidden="true">
   <div class="flow"><i></i><i></i><i></i><i></i></div>
-  <div class="water" data-fx="0.3" data-fy="0.32"><picture><source type="image/webp" srcset="{pre}img/master-2-800.webp 800w, {pre}img/master-2-1600.webp 1600w" sizes="100vw"><img src="{pre}img/master-2-1600.jpg" srcset="{pre}img/master-2-800.jpg 800w, {pre}img/master-2-1600.jpg 1600w" sizes="100vw" alt="" fetchpriority="high"></picture></div>
+  <div class="water" data-fx="0.3" data-fy="0.32"><img src="{pre}img/master-2-1600.jpg" srcset="{pre}img/master-2-800.jpg 800w, {pre}img/master-2-1600.jpg 1600w" sizes="100vw" alt="" fetchpriority="high"></div>
   <div class="l-in">
     <p class="l-slogan"><span><i>Не ищи смысл.</i></span><span><i>Просто чувствуй</i></span></p>
     <div class="l-bar"><i></i></div>
@@ -120,8 +120,7 @@ def footer(pre, slug=None):
 
 def pic(name, alt="", sizes="100vw", lazy=True, pre=""):
     l = ' loading="lazy" decoding="async"' if lazy else ' fetchpriority="high"'
-    w = f'{pre}img/{name}-800.webp 800w, {pre}img/{name}-1600.webp 1600w'
-    return f'<picture><source type="image/webp" srcset="{w}" sizes="{sizes}"><img src="{pre}img/{name}-800.jpg" srcset="{pre}img/{name}-800.jpg 800w, {pre}img/{name}-1600.jpg 1600w" sizes="{sizes}" alt="{e(alt)}"{l}></picture>'
+    return f'<img src="{pre}img/{name}-800.jpg" srcset="{pre}img/{name}-800.jpg 800w, {pre}img/{name}-1600.jpg 1600w" sizes="{sizes}" alt="{e(alt)}"{l}>'
 
 
 def services_list():
@@ -735,7 +734,6 @@ def tech_page(t):
     places = "".join(
         f'<a class="place" href="{pre}{b["slug"]}/" data-pick=\'{json.dumps({"mins": best, "ids": [t["id"]]})}\'><div class="ph">{pic(b["cover"], "Центр массажа «Чувствуй», " + b["name"], "(max-width:900px) 100vw, 33vw", pre=pre)}</div>'
         f'<div class="tx"><h3>{e(name)} {e(where(b))}</h3><span class="addr">{e(b["address"])}</span><span class="go">Выбрать время</span></div></a>' for b in B)
-    places += '<p class="ptab-n">' + " · ".join(f'<a href="{pre}{b["slug"]}/{TECH_SLUG[t["id"]]}/">{e(name)} {e(where(b))}</a>' for b in B) + '</p>'
     low = min(bprices(b)[m]["regular"] for b in B for m in durs if m in bprices(b))
     faq = [
         (f"Сколько стоит {name.lower()}?", f"От {rub(low)}. Цена зависит только от длительности сеанса: " + ", ".join(f"{m} минут" for m in durs) + ". Точные цены по филиалам в таблице выше."),
@@ -797,86 +795,6 @@ def tech_page(t):
   </section>
 </main>
 """ + footer(pre)
-
-
-def tech_city_page(t, b):
-    """Страница «техника в городе»: /<филиал>/<техника>/. Только факты из data.json."""
-    pre = "../../"
-    name = tech_title(t)
-    sp = bprices(b)
-    durs = [m for m in tech_durs(t) if m in sp]
-    if not durs:
-        return None
-    best = "50" if "50" in durs else durs[0]
-    low = min(sp[m]["regular"] for m in durs)
-    pick = json.dumps({"mins": best, "ids": [t["id"]]})
-    wh = where(b)
-    rows = "".join(f"<tr><th>{m} минут</th><td>{rub(sp[m]['regular'])}</td></tr>" for m in durs)
-    first = [m for m in durs if sp[m]["first"] != sp[m]["regular"]]
-    first_note = ("<p class=\"ptab-n\">Первый визит: " + ", ".join(f"{m} минут {rub(sp[m]['first'])}" for m in first) + ".</p>") if first else ""
-    pairs = "".join(f'<li><a href="{pre}{b["slug"]}/{TECH_SLUG[p]}/">{e(tech_title(TECH[p]))} {e(wh)}</a></li>' for p in t["pairs"])
-    others = "".join(f'<a href="{pre}{b["slug"]}/{TECH_SLUG[o["id"]]}/">{e(tech_title(o))}</a>' for o in D["techniques"] if o is not t)
-    elsewhere = "".join(f'<a href="{pre}{o["slug"]}/{TECH_SLUG[t["id"]]}/"><b>{e(name)} {e(where(o))}</b><span>{e(o["address"])}</span></a>' for o in B if o is not b)
-    faq = [
-        (f"Сколько стоит {name.lower()} {wh}?", f"От {rub(low)}. " + ", ".join(f"{m} минут: {rub(sp[m]['regular'])}" for m in durs) + ". Цена зависит только от длительности, не от техники."),
-        (f"Где сделать {name.lower()} {wh}?", f"В центре массажа «Чувствуй»: {b['address']}" + (f", {b['address_note']}" if b.get("address_note") else "") + (f". {b['hours']}." if b.get("hours") else ".")),
-        ("Кому подойдёт?", t["for"]),
-        ("Какие ощущения?", t["feel"]),
-        ("Как записаться?", "Онлайн через DIKIDI или через администратора в WhatsApp, Telegram и MAX. Можно позвонить: " + S["phone_text"] + "."),
-    ]
-    title = f"{name} {wh}, {b['address']}: цена от {rub(low)} | Чувствуй"
-    desc = f"{name} {wh} в центре «Чувствуй», {b['address']}. {t['short']} От {rub(low)}, " + ", ".join(durs) + " минут. Запись онлайн."
-    url = f"/{b['slug']}/{TECH_SLUG[t['id']]}/"
-    crumbs = [("Главная", "/"), (b["name"], f"/{b['slug']}/"), (name, url)]
-    svc = {"@context": "https://schema.org", "@type": "Service", "name": f"{name} {wh}", "serviceType": "Массаж", "description": t["long"],
-           "provider": {"@id": f"{S['domain']}/{b['slug']}/#place"}, "areaServed": b.get("city") or b["name"],
-           "offers": [{"@type": "Offer", "name": f"{name}, {m} минут", "price": sp[m]["regular"], "priceCurrency": "RUB"} for m in durs]}
-    extra = lds(svc, faq_ld(faq), crumbs_ld(crumbs))
-    quotes = quotes_block(b)
-    return head(title, desc, url, pre, extra, image=t["img"]) + '<body class="docpage tpage">\n' + loader(pre) + header(pre, b["slug"], f"{pre}{b['slug']}/#sess", "book_header") + f"""<main>
-  <section class="mhero">
-    <div class="wrap">
-      <nav class="crumb" aria-label="Навигация"><a href="{pre}">Главная</a> / <a href="{pre}{b['slug']}/">{e(b['name'])}</a></nav>
-      <h1>{e(name)} {e(wh)}</h1>
-      <p class="lead">{e(t['short'])} {e(b['address'])}, от {rub(low)}.</p>
-      <div class="row"><a class="btn lamp" href="{pre}{b['slug']}/" data-pick='{pick}' data-goal="tech_book">Выбрать время</a><a class="btn line" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
-    </div>
-  </section>
-  <section class="band">
-    <div class="wrap tp-grid">
-      <div class="ph">{pic(b['cover'], "Центр массажа «Чувствуй», " + b['name'], "(max-width:900px) 100vw, 40vw", pre=pre)}</div>
-      <div class="doc">
-        <h2>Цены {e(wh)}</h2>
-        <div class="ptab-w"><table class="ptab"><tbody>{rows}</tbody></table></div>
-        {first_note}
-        <p class="ptab-n">Любой массаж по цене длительности. Технику можно поменять в день визита.</p>
-        <h2>Что это за массаж</h2>
-        <p>{e(t['long'])}</p>
-        <h2>Кому подойдёт</h2>
-        <p>{e(t['for'])}</p>
-        <h2>Ощущения</h2>
-        <p>{e(t['feel'])}</p>
-        <h2>Хорошо сочетается с</h2>
-        <ul>{pairs}</ul>
-        <h2>Адрес</h2>
-        <p>{e(b['address'])}{(' · ' + e(b['address_note'])) if b.get('address_note') else ''}. {e(b.get('hours') or '')}</p>
-        <div class="row"><a class="btn lamp" href="{pre}{b['slug']}/" data-pick='{pick}' data-goal="tech_book">Записаться</a><a class="btn line" href="{e(maps_link(b))}" data-goal="route">Маршрут</a></div>
-      </div>
-    </div>
-  </section>
-  {quotes}
-  {faq_html(faq)}
-  <section class="band">
-    <div class="wrap">
-      <p class="k">Другие массажи {e(wh)}</p>
-      <div class="tlinks">{others}</div>
-      <p class="k" style="margin-top:28px">{e(name)} в других филиалах</p>
-      <div class="others">{elsewhere}</div>
-    </div>
-  </section>
-</main>
-<div class="dock"><a class="btn lamp" href="{pre}{b['slug']}/" data-pick='{pick}' data-goal="book_dock">Записаться</a><a class="btn line" href="{e(S['whatsapp'])}" data-goal="write">Написать</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
-""" + footer(pre, b["slug"])
 
 
 def home():
@@ -975,7 +893,7 @@ def branch(b):
     </div>
   </section>
 </main>
-<div class="dock"><a class="btn lamp" href="{e(book)}" data-goal="book_dock">Записаться</a><a class="btn line" href="{e(S['whatsapp'])}" data-goal="write">Написать</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
+<div class="dock"><a class="btn lamp" href="{e(book)}" data-goal="book_dock">Записаться</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
 """ + footer(pre)
 
 
@@ -1070,21 +988,6 @@ def quiz_block(slug="", dark=False):
       </div>
       <div class="q-run" hidden></div>
       <div class="q-res" hidden></div>
-    </div>
-  </section>"""
-
-
-def quotes_block(b):
-    q = b.get("quotes") or []
-    if not q:
-        return ""
-    items = "".join(f'<figure class="qt"><blockquote>{e(x["t"])}</blockquote><figcaption>{e(x["src"])}, {e(x["d"])}</figcaption></figure>' for x in q)
-    return f"""<section class="band quotes">
-    <div class="wrap">
-      <p class="k">Отзывы</p>
-      <h2 class="h">Что говорят наши гости</h2>
-      <div class="qts">{items}</div>
-      <p class="qmore"><a href="{e(b['maps'])}reviews/" target="_blank" rel="noopener" data-goal="reviews_open">Все отзывы на Яндекс Картах</a></p>
     </div>
   </section>"""
 
@@ -1228,8 +1131,6 @@ def branch_menu(b):
     </div>
   </section>
 
-  {quotes_block(b)}
-
   {spp}
 
   {passes}
@@ -1243,13 +1144,13 @@ def branch_menu(b):
   <section class="band" style="padding-top:clamp(40px,6vw,72px)">
     <div class="wrap">
       <p class="k">Виды массажа</p>
-      <div class="tlinks">{"".join(f'<a href="{pre}{b["slug"]}/{TECH_SLUG[t["id"]]}/">{e(tech_title(t))} {e(where(b))}</a>' for t in D["techniques"])}</div>
+      <div class="tlinks">{"".join(f'<a href="{pre}massazh/{TECH_SLUG[t["id"]]}/">{e(tech_title(t))} {e(where(b))}</a>' for t in D["techniques"])}</div>
       <p class="k" style="margin-top:28px">Другие филиалы</p>
       <div class="others">{others}</div>
     </div>
   </section>
 </main>
-<div class="dock"><a class="btn lamp" href="#sess" data-goal="book_dock">Записаться</a><a class="btn line" href="{e(S['whatsapp'])}" data-goal="write">Написать</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
+<div class="dock"><a class="btn lamp" href="#sess" data-goal="book_dock">Записаться</a><a class="btn milk" href="tel:{S['phone']}" data-goal="call">Позвонить</a></div>
 """ + quiz_modal(b['slug']) + cert_modal(b) + quiz_data(b) + footer(pre, b['slug'])
 
 
@@ -1838,13 +1739,6 @@ for b in B:
 write("massazh/index.html", massage_page())
 for t in D["techniques"]:
     write(f"massazh/{TECH_SLUG[t['id']]}/index.html", tech_page(t))
-CITY_URLS = []
-for b in B:
-    for t in D["techniques"]:
-        h = tech_city_page(t, b)
-        if h:
-            write(f"{b['slug']}/{TECH_SLUG[t['id']]}/index.html", h)
-            CITY_URLS.append(f"/{b['slug']}/{TECH_SLUG[t['id']]}/")
 write("privacy/index.html", privacy_page())
 write("soglasie/index.html", consent_page())
 write("sertifikat/index.html", cert_rules_page())
@@ -1869,7 +1763,7 @@ else:  # акция ещё не опубликована: страниц на с
 import datetime
 TODAY = datetime.date.today().isoformat()
 urls = [("/", "1.0"), *[(f"/{x['slug']}/", "0.9") for x in B], ("/massazh/", "0.8"),
-        *[(f"/massazh/{TECH_SLUG[t['id']]}/", "0.7") for t in D["techniques"]], *[(u, "0.6") for u in CITY_URLS], ("/sertifikat/", "0.5"), ("/privacy/", "0.2"), ("/soglasie/", "0.2")]
+        *[(f"/massazh/{TECH_SLUG[t['id']]}/", "0.7") for t in D["techniques"]], ("/sertifikat/", "0.5"), ("/privacy/", "0.2"), ("/soglasie/", "0.2")]
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + "".join(f"  <url><loc>{S['domain']}{u}</loc><lastmod>{TODAY}</lastmod><priority>{p}</priority></url>\n" for u, p in urls) + "</urlset>\n")
 write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /sertifikat/sdelat/\nDisallow: /master/\nDisallow: /podarok/\nDisallow: /spa/\nSitemap: {S['domain']}/sitemap.xml\n")

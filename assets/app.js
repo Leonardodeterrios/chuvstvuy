@@ -73,7 +73,7 @@ const ready=()=>{html.classList.add('ready');dispatchEvent(new Event('cv:ready')
 const ld=$('.loader');
 if(ld&&html.classList.contains('loading')){
   water(ld.querySelector('.water'));
-  const bar=ld.querySelector('.l-bar i'),MIN=reduce?300:1200,MAX=2000,t0=performance.now();
+  const bar=ld.querySelector('.l-bar i'),MIN=reduce?400:3000,MAX=4500,t0=performance.now();
   const imgs=$$('img:not([loading=lazy])');let done=0;
   const tick=()=>done++;
   imgs.forEach(i=>{if(i.complete)done++;else{i.addEventListener('load',tick,{once:true});i.addEventListener('error',tick,{once:true})}});
@@ -84,13 +84,13 @@ if(ld&&html.classList.contains('loading')){
     const real=(done+(fonts?1:0))/(imgs.length+1);
     const time=Math.min(1,el/MIN);
     let goal=el>MAX?1:Math.min(real,time);
-    shown+=(goal-shown)*.16;if(goal===1&&shown>.995)shown=1;
+    shown+=(goal-shown)*.09;if(goal===1&&shown>.995)shown=1;
     bar.style.setProperty('--p',shown.toFixed(4));LP=shown;ld.style.setProperty('--lp',shown.toFixed(3));
     if(shown<1)return requestAnimationFrame(step);
     setTimeout(()=>{
       ld.classList.add('out');ready();
       setTimeout(()=>{html.classList.remove('loading');ld.remove()},950);
-    },150);
+    },280);
   };
   requestAnimationFrame(step);
 }else{ld&&ld.remove();requestAnimationFrame(ready)}
@@ -122,8 +122,8 @@ if(MID){
   if(!ck){
     const pre=(document.querySelector('link[rel=stylesheet]').getAttribute('href').split('assets/')[0])||'';
     const bn=document.createElement('div');bn.className='cookie';bn.setAttribute('role','dialog');bn.setAttribute('aria-label','Cookie');
-    bn.innerHTML=`<p>Используем cookie и Яндекс Метрику. <a href="${pre}privacy/">Подробнее</a></p><div><button type="button" class="btn lamp sm" data-c="yes">Хорошо</button><button type="button" class="btn line sm" data-c="no">Отказаться</button></div>`;
-    setTimeout(()=>{document.body.appendChild(bn);requestAnimationFrame(()=>bn.classList.add('on'))},4000);
+    bn.innerHTML=`<p>Мы используем cookie и Яндекс Метрику, чтобы делать сайт удобнее. <a href="${pre}privacy/">Подробнее</a></p><div><button type="button" class="btn lamp sm" data-c="yes">Хорошо</button><button type="button" class="btn line sm" data-c="no">Отказаться</button></div>`;
+    document.body.appendChild(bn);requestAnimationFrame(()=>bn.classList.add('on'));
     bn.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;try{localStorage.setItem('cv_cookie',b.dataset.c)}catch(_){}bn.remove();goal(b.dataset.c==='yes'?'cookie_yes':'cookie_no')});
   }
 }
