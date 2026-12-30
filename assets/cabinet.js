@@ -2,7 +2,7 @@
    Вход: номер телефона из списка + PIN, при первом входе PIN задаётся.
    Сервер: Yandex Cloud Functions за API-шлюзом, адрес в data.json → site.cabinet_api (код: server/cabinet/index.py).
    Цифры считает ночной сбор (tools/cabinet.md) и загружает через window.cabinetUpload / cabinetIncome.
-   Периоды зарплаты: «a» с 3 по 16 число (выплата 17-го), «b» с 17 числа по 2 число следующего месяца (выплата 3-го).
+   Периоды зарплаты: «a» с 3 по 16 число (выплата 17-го), «b» с 17 числа по 2 число следующего месяца (выплата 3-го). Исключения в PAY_SPECIAL (декабрь 2026: выплата 30-го).
    Демо без сервера: #demo (мастер), #demo-owner (владелец), #demo-manager (управляющая). */
 (function () {
   "use strict";
@@ -38,26 +38,31 @@
   }
 
   // ---------- периоды зарплаты ----------
-  function periodsNow() {
-    var t = today(), m = t.slice(0, 7), d = +t.slice(8);
-    if (d >= 17) return [m + "-b", m + "-a"];
-    if (d >= 3) return [m + "-a", addMonth(m, -1) + "-b"];
-    return [addMonth(m, -1) + "-b", addMonth(m, -1) + "-a"];
+  // Особые выплаты: период закрывается раньше и выплачивается в другой день.
+  // 2026: зарплату за 17–30 декабря отдают 30 декабря (решение владельцев), 31.12–2.01 идут в выплату 17 января.
+  var PAY_SPECIAL = { "2026-12-b": { end: "2026-12-30", pay: "2026-12-30" } };
+  function isoAdd(d, n) { var x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+  function perPrev(per) { var m = per.slice(0, 7); return per.slice(8) === "a" ? addMonth(m, -1) + "-b" : m + "-a"; }
+  function perNext(per) { var m = per.slice(0, 7); return per.slice(8) === "a" ? m + "-b" : addMonth(m, 1) + "-a"; }
+  function perEnd(per) { var m = per.slice(0, 7), sp = PAY_SPECIAL[per]; return sp && sp.end ? sp.end : per.slice(8) === "a" ? m + "-16" : addMonth(m, 1) + "-02"; }
+  function perStart(per) { var m = per.slice(0, 7), pv = PAY_SPECIAL[perPrev(per)]; return pv && pv.end ? isoAdd(pv.end, 1) : m + (per.slice(8) === "a" ? "-03" : "-17"); }
+  function payDate(per) { var m = per.slice(0, 7), sp = PAY_SPECIAL[per]; return sp && sp.pay ? sp.pay : per.slice(8) === "a" ? m + "-17" : addMonth(m, 1) + "-03"; }
+  function dmon(d) { return +d.slice(8) + " " + MON[+d.slice(5, 7) - 1]; }
+  function periodOfDate(d) {
+    var m = d.slice(0, 7), n = +d.slice(8), p = n >= 17 ? m + "-b" : n >= 3 ? m + "-a" : addMonth(m, -1) + "-b";
+    if (d > perEnd(p)) p = perNext(p);
+    else if (d < perStart(p)) p = perPrev(p);
+    return p;
   }
+  function periodsNow() { var c = periodOfDate(today()); return [c, perPrev(c)]; }
   function periodName(per) {
-    var m = per.slice(0, 7), k = per.slice(8), mi = +m.slice(5) - 1;
-    if (k === "a") return "с 3 по 16 " + MON[mi];
-    var n = addMonth(m, 1); return "с 17 " + MON[mi] + " по 2 " + MON[+n.slice(5) - 1];
+    var a = perStart(per), b = perEnd(per);
+    return a.slice(5, 7) === b.slice(5, 7) ? "с " + +a.slice(8) + " по " + dmon(b) : "с " + dmon(a) + " по " + dmon(b);
   }
-  function payDay(per) {
-    var m = per.slice(0, 7), mi = +m.slice(5) - 1;
-    return per.slice(8) === "a" ? "17 " + MON[mi] : "3 " + MON[+addMonth(m, 1).slice(5) - 1];
-  }
-  function periodOfDate(d) { var m = d.slice(0, 7), n = +d.slice(8); return n >= 17 ? m + "-b" : n >= 3 ? m + "-a" : addMonth(m, -1) + "-b"; }
+  function payDay(per) { return dmon(payDate(per)); }
   function periodDates(per) {
-    var m = per.slice(0, 7), a = per.slice(8) === "a", res = [], d = new Date(m + "-" + (a ? "03" : "17") + "T00:00:00Z");
-    var end = a ? m + "-16" : addMonth(m, 1) + "-02";
-    while (d.toISOString().slice(0, 10) <= end) { res.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 1); }
+    var res = [], d = perStart(per), end = perEnd(per);
+    while (d <= end) { res.push(d); d = isoAdd(d, 1); }
     return res;
   }
   function yesterday() { var d = new Date(today() + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
@@ -168,7 +173,7 @@
   // ---------- общие куски ----------
   function months(stats) { return Object.keys(stats || {}).sort().reverse(); }
   function switcher(box, items, render) {
-    box.innerHTML = items.map(function (x, i) { return '<button type="button" class="' + (i ? "" : "on") + '" data-k="' + x[0] + '">' + esc(x[1]) + "</button>"; }).join("");
+    box.innerHTML = items.map(function (x, i) { var cl = (i ? "" : "on") + (/, выплачено /.test(x[1]) ? " cb-paid-per" : ""); return '<button type="button" class="' + cl.trim() + '" data-k="' + x[0] + '">' + esc(x[1]) + "</button>"; }).join("");
     $$("button", box).forEach(function (b) {
       b.onclick = function () { $$("button", box).forEach(function (o) { o.classList.toggle("on", o === b); }); render(b.dataset.k); };
     });
@@ -246,7 +251,15 @@
     // 1) в день выплаты (17-го и 3-го): «К выплате сегодня» за прошедший период;
     // 2) «Следующая выплата <дата>»: заработано в текущем периоде по вчера, минус авансы этого периода.
     // Итог за месяц мастера показывает шкала ниже, отдельной карточкой его не дублируем.
-    var cards = "", tdd = +today().slice(8), payday = tdd === 17 || tdd === 3;
+    var cards = "", payday = payDate(periodsNow()[1]) === today(), paynow = payDate(per) === today();
+    if (paynow) {  // текущий период выплачивается сегодня (например, 30 декабря)
+      var nc = ((conf[per] || {}).amounts || {})[uid], ne = estimate(data, uid, per), nb = nc != null ? nc : ne;
+      if (nb != null) {
+        var na = advSum(data, uid, per), nl = advList(data, uid, per);
+        cards += card("К выплате сегодня, " + payDay(per), rub(Math.max(0, nb - na)),
+          "За работу " + periodName(per) + ". Начислено " + rub(nb) + (nc != null ? "" : ", примерно, по вчерашний день") + (na ? ", аванс " + nl.map(function (a) { return rub(a.sum) + " от " + dm(a.date); }).join(", ") + ", остаток " + rub(Math.max(0, nb - na)) : ""), "cb-hot");
+      }
+    }
     if (payday) {
       var pp = periodsNow()[1], pe = estimate(data, uid, pp), pc = ((conf[pp] || {}).amounts || {})[uid], pb = pc != null ? pc : pe;
       if (pb != null) {
@@ -257,8 +270,8 @@
     }
     var upto = periodDates(per).filter(function (d) { return d <= y; }).reduce(function (a, d) { var v = dayVal(data, uid, d); return v != null ? (a || 0) + v : a; }, null);
     var adv = advSum(data, uid, per), cf = ((conf[per] || {}).amounts || {})[uid], base = cf != null ? cf : upto;
-    if (!payday || base || adv) {
-      var first = per.slice(8) === "a" ? "3" : "17";
+    if (!paynow && (!payday || base || adv)) {
+      var first = perStart(per).slice(5, 7) === per.slice(5, 7) ? String(+perStart(per).slice(8)) : dm(perStart(per));
       cards += card("Следующая выплата " + payDay(per) + (cf != null ? "" : ", примерно"), rub(Math.max(0, (base || 0) - adv)),
         (base ? "Заработано с " + first + "-го " + (cf != null ? "" : "по вчера, " + dm(y)) + ": " + rub(base) : "С " + first + "-го пока ничего не заработано") +
         (adv ? ", аванс " + advList(data, uid, per).map(function (a) { return rub(a.sum) + " от " + dm(a.date); }).join(", ") : "") +
@@ -337,8 +350,11 @@
     var prev = addMonth(m, -1), items = fixedFor(data, m).map(function (f) { return [f.date, f.note + (f.hint ? " (" + f.hint + ")" : ""), f.sum]; });
     var pb = prev + "-b", pa = m + "-a", cb = conf(pb), ca = conf(pa);
     function adv(per) { return people.reduce(function (a, p) { return a + advSum(data, p.id, per); }, 0); }
-    items.push([m + "-03", "Зарплата мастерам и администраторам " + periodName(pb) + (cb != null ? ", подтверждено" : ", примерно"), Math.max(0, (cb != null ? cb : tot(pb)) - adv(pb))]);
-    items.push([m + "-17", "Зарплата мастерам и администраторам " + periodName(pa) + (ca != null ? ", подтверждено" : ", примерно"), Math.max(0, (ca != null ? ca : tot(pa)) - adv(pa))]);
+    [prev + "-a", pb, pa, m + "-b"].forEach(function (per) {  // зарплаты, которые выплачиваются в этом месяце
+      if (payDate(per).slice(0, 7) !== m) return;
+      var c = conf(per);
+      items.push([payDate(per), "Зарплата мастерам и администраторам " + periodName(per) + (c != null ? ", подтверждено" : ", примерно"), Math.max(0, (c != null ? c : tot(per)) - adv(per))]);
+    });
     people.forEach(function (p) {  // выданные авансы: уже ушли из кассы, из выплаты вычтены
       ((data.advances || {})[p.id] || []).forEach(function (a) { if (a.date.slice(0, 7) === m) items.push([a.date, "Аванс " + p.name, +a.sum || 0]); });
     });
@@ -414,8 +430,10 @@
   function renderSalary(data) {
     renderDay(data);
     var people = (data.people || []).filter(function (p) { return p.role === "master" || p.role === "admin"; });
-    var pers = periodsNow().reverse(); // сначала прошедший период: его проверяют к выплате
-    switcher($(".cb-sal-m"), pers.map(function (p) { return [p, periodName(p) + ", выплата " + payDay(p)]; }), function (per) {
+    // сначала период, который ещё не выплачен; выплаченный идёт вторым и зачёркнут
+    var pers = periodsNow(), t0 = today();
+    if (payDate(pers[1]) >= t0) pers = pers.slice().reverse();
+    switcher($(".cb-sal-m"), pers.map(function (p) { var paid = payDate(p) < t0; return [p, periodName(p) + (paid ? ", выплачено " : ", выплата ") + payDay(p)]; }), function (per) {
       var conf = (data.payroll || {})[per] || {};
       var tAdv = 0;
       $(".cb-sal").innerHTML = '<div class="cb-scroll"><table class="cb-tbl"><tr><th>Сотрудник</th><th>По расчёту</th><th>Итог за период</th><th>Аванс</th><th>На руки</th><th></th></tr>' + people.map(function (p) {
