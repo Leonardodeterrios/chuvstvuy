@@ -886,3 +886,9 @@ a.q-open{text-decoration:none}
 .cb-sal-done{opacity:.7}
 .cb-sal-diff{display:block;font-size:.72rem;color:#b5651d;margin-top:3px;white-space:nowrap}
 .cb-paid-per{text-decoration:line-through;opacity:.6}
+.cb-sumbox{float:right;width:min(340px,100%);margin:0 0 16px 16px;padding:12px 14px;border:1px solid rgba(240,192,112,.45);border-radius:14px;background:rgba(240,192,112,.07)}
+.cb-sumbox h3{margin:0 0 2px;font-size:15px}.cb-sumbox .cb-list li{padding:6px 0}
+.cb-sumbox .cb-sum-tot span,.cb-sumbox .cb-sum-tot b{font-weight:700}
+.cb-list li.cb-paid-day>span:first-child,.cb-list li.cb-paid-day>b{text-decoration:line-through;opacity:.55}
+.cb-list li.cb-paid-day input{opacity:.6}
+@media (max-width:640px){.cb-sumbox{float:none;margin:0 0 16px}}
