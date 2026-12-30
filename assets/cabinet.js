@@ -177,7 +177,8 @@
     $$("button", box).forEach(function (b) {
       b.onclick = function () { $$("button", box).forEach(function (o) { o.classList.toggle("on", o === b); }); render(b.dataset.k); };
     });
-    if (items.length) render(items[0][0]);
+    var pick = items.filter(function (x) { return x[0] === box.dataset.keep; })[0] || items[0];
+    if (pick) { $$("button", box).forEach(function (o) { o.classList.toggle("on", o.dataset.k === pick[0]); }); render(pick[0]); }
   }
   function card(label, value, hint, cls) {
     return '<div class="cb-card' + (cls ? " " + cls : "") + '"><b>' + esc(value) + "</b><span>" + esc(label) + "</span>" + (hint ? "<small>" + esc(hint) + "</small>" : "") + "</div>";
@@ -305,7 +306,7 @@
         if (raw !== "" && dayConf(data, uid, d) == null && calc != null && +raw === Math.round(calc)) sum = raw;  // подтверждаем расчёт как есть
         b.disabled = true;
         api("/payroll/day", "POST", { date: d, uid: uid, sum: sum }).then(function () { return api("/view?id=" + encodeURIComponent(uid)); })
-          .then(function (nd) { viewAs(nd, "sal"); tab("pay"); $(".cb-dedit-err").textContent = "Сохранено: " + dm(d) + (sum === "" ? ", вернули сумму по расчёту" : ", " + rub(+sum)) + "."; })
+          .then(function (nd) { var y = window.scrollY; viewAs(nd, "sal"); tab("pay"); window.scrollTo(0, y); $(".cb-dedit-err").textContent = "Сохранено: " + dm(d) + (sum === "" ? ", вернули сумму по расчёту" : ", " + rub(+sum)) + "."; })
           .catch(function (e) { b.disabled = false; $(".cb-dedit-err").textContent = e.message; });
       };
     });
@@ -439,12 +440,14 @@
   }
 
   // ---------- зарплата: проверка и подтверждение ----------
+  var SAL_PER = "", BACK_Y = null;  // выбранный период: после «Подтвердить» и аванса остаёмся на нём и на том же месте страницы
   function renderSalary(data) {
     renderDay(data);
     var people = (data.people || []).filter(function (p) { return p.role === "master" || p.role === "admin"; });
     // сначала период, который ещё не выплачен; выплаченный идёт вторым и зачёркнут
     var pers = periodsNow(), t0 = today();
     if (payDate(pers[1]) >= t0) pers = pers.slice().reverse();
+    $(".cb-sal-m").dataset.keep = SAL_PER || "";
     switcher($(".cb-sal-m"), pers.map(function (p) { var paid = payDate(p) < t0; return [p, periodName(p) + (paid ? ", выплачено " : ", выплата ") + payDay(p)]; }), function (per) {
       var conf = (data.payroll || {})[per] || {};
       var tAdv = 0;
@@ -459,7 +462,7 @@
       $$(".cb-sal-in").forEach(function (inp) {
         inp.oninput = function () { var tr = inp.closest("tr"), v = +inp.value.replace(/\s/g, ""); $(".cb-sal-net", tr).textContent = inp.value.trim() === "" ? "" : rub(Math.max(0, v - (+tr.dataset.adv || 0))); };
       });
-      function reload(msg) { return api("/me").then(function (j) { state.data = j; renderSalary(j); $(".cb-sal-err").textContent = msg; }); }
+      function reload(msg) { var y = window.scrollY; SAL_PER = per; return api("/me").then(function (j) { state.data = j; renderSalary(j); $(".cb-sal-err").textContent = msg; window.scrollTo(0, y); }); }
       $$(".cb-adv").forEach(function (b) {
         b.onclick = function () {
           var tr = b.closest("tr"), name = $("td", tr).firstChild.textContent;
@@ -507,14 +510,15 @@
       $$(".cb-sal-view").forEach(function (b) {
         b.onclick = function () {
           var id = b.closest("tr").dataset.id;
+          BACK_Y = window.scrollY; SAL_PER = per;
           api("/view?id=" + encodeURIComponent(id)).then(function (d) { viewAs(d, "sal"); tab("pay"); }).catch(function (e) { $(".cb-sal-err").textContent = e.message; });
         };
       });
       $(".cb-sal-ok").onclick = function () {
         var am = {}; $$(".cb-sal tr[data-id]").forEach(function (tr) { var v = $(".cb-sal-in", tr).value.replace(/\s/g, ""); if (v !== "") am[tr.dataset.id] = v; });
         api("/payroll/confirm", "POST", { period: per, amounts: am }).then(function () {
-          $(".cb-sal-err").textContent = "Подтверждено. Сотрудники видят точные суммы.";
-          return api("/me").then(function (j) { state.data = j; renderSalary(j); });
+          var y = window.scrollY; SAL_PER = per;
+          return api("/me").then(function (j) { state.data = j; renderSalary(j); $(".cb-sal-err").textContent = "Подтверждено. Сотрудники видят точные суммы."; window.scrollTo(0, y); });
         }).catch(function (e) { $(".cb-sal-err").textContent = e.message; });
       };
     });
@@ -537,7 +541,8 @@
     $(".cb-day-ok").onclick = function () {
       var am = {}; $$(".cb-day tr[data-id]").forEach(function (tr) { var v = $(".cb-day-in", tr).value.replace(/\s/g, ""); if (v !== "") am[tr.dataset.id] = v; });
       api("/payroll/day", "POST", { date: inp.value, amounts: am }).then(function () {
-        return api("/me").then(function (j) { state.data = j; renderSalary(j); $(".cb-day-err").textContent = "День подтверждён."; });
+        var y = window.scrollY;
+        return api("/me").then(function (j) { state.data = j; renderSalary(j); $(".cb-day-err").textContent = "День подтверждён."; window.scrollTo(0, y); });
       }).catch(function (e) { $(".cb-day-err").textContent = e.message; });
     };
   }
@@ -619,7 +624,11 @@
     var bar = document.createElement("p"); bar.className = "cb-demo cb-viewbar";
     bar.innerHTML = "Вы смотрите кабинет: <b>" + esc(d.user.name) + '</b>. <button type="button" class="cb-back">Вернуться в свой</button>';
     $(".cb-top").after(bar);
-    $(".cb-back", bar).onclick = function () { bar.remove(); var h = home; home = null; screenCabinet(h); tab(back || "team"); };
+    $(".cb-back", bar).onclick = function () {  // назад к своей таблице: свежие суммы, тот же период и то же место на странице
+      bar.remove(); var h = home, y = BACK_Y; home = null; BACK_Y = null;
+      function done(dd) { screenCabinet(dd); tab(back || "team"); if (y != null) window.scrollTo(0, y); }
+      api("/me").then(function (j) { state.data = j; done(j); }).catch(function () { done(h); });
+    };
     window.scrollTo(0, 0);
   }
 
