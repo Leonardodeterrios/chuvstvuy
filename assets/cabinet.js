@@ -247,7 +247,7 @@
         '<p class="cb-goal-s"><span>' + rub(ps.earn) + " сейчас</span><span>" + rub(proj) + " прогноз</span></p>" + (perDay ? '<p class="cb-tip">Ещё 2 рабочих дня дадут около ' + rub(Math.round(perDay * 2 / 100) * 100) + "</p>" : "") + "</div>";
     } else $(".cb-prog").innerHTML = "";
     var edit = !!data.view;  // владелец или управляющая смотрят кабинет сотрудника: суммы по дням можно править
-    var y = yesterday(), ds = periodsNow().reduce(function (a, p) { return a.concat(periodDates(p)); }, []).filter(function (d) { return d <= y && (edit || dayVal(data, uid, d) != null); }).sort().reverse();
+    var y = yesterday(), ds = periodsNow().reduce(function (a, p) { return a.concat(periodDates(p)); }, []).filter(function (d) { var lim = payDate(periodOfDate(d)) === today() ? today() : y; return d <= lim && (edit || dayVal(data, uid, d) != null); }).sort().reverse();  // в день выплаты в список входит и сегодня
     // Карточки: самое большее две, и каждая про одну конкретную выплату.
     // 1) в день выплаты (17-го и 3-го): «К выплате сегодня» за прошедший период;
     // 2) «Следующая выплата <дата>»: заработано в текущем периоде по вчера, минус авансы этого периода.
@@ -258,7 +258,7 @@
       if (nb != null) {
         var na = advSum(data, uid, per), nl = advList(data, uid, per);
         cards += card("К выплате сегодня, " + payDay(per), rub(Math.max(0, nb - na)),
-          "За работу " + periodName(per) + ". Начислено " + rub(nb) + (nc != null ? "" : ", примерно, по вчерашний день") + (na ? ", аванс " + nl.map(function (a) { return rub(a.sum) + " от " + dm(a.date); }).join(", ") + ", остаток " + rub(Math.max(0, nb - na)) : ""), "cb-hot");
+          "За работу " + periodName(per) + ". Начислено " + rub(nb) + (nc != null ? "" : ", примерно, вместе с записями на сегодня") + (na ? ", аванс " + nl.map(function (a) { return rub(a.sum) + " от " + dm(a.date); }).join(", ") + ", остаток " + rub(Math.max(0, nb - na)) : ""), "cb-hot");
       }
     }
     if (payday) {
@@ -293,9 +293,9 @@
     $(".cb-days").innerHTML = (ds.length ? "<h2>По дням</h2>" + (edit ? '<p class="c-hint">Поправьте сумму дня и нажмите «Сохранить»: сотрудник увидит её как проверенную. Пустое поле вернёт сумму по расчёту.</p>' : "") + '<ul class="cb-list">' + ds.slice(0, edit ? 40 : 16).map(function (d) {
       var ok = dayConf(data, uid, d) != null, v = dayVal(data, uid, d), calc = dayCalc(data, uid, d), pd = payDate(periodOfDate(d)) < today() ? " cb-paid-day" : "";
       var parts = (function (t) { return t ? '<small class="cb-dp">' + esc(t) + "</small>" : ""; })(dayParts(data, uid, d));
-      if (edit) return '<li class="cb-dedit' + pd + '" data-d="' + d + '"><span>' + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "по расчёту") + "</small>" + parts + (ok && calc != null && calc !== v ? '<small class="cb-dp">по расчёту ' + rub(calc) + "</small>" : "") +
+      if (edit) return '<li class="cb-dedit' + pd + '" data-d="' + d + '"><span>' + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : d === today() ? "сегодня, по записям" : "по расчёту") + "</small>" + parts + (ok && calc != null && calc !== v ? '<small class="cb-dp">по расчёту ' + rub(calc) + "</small>" : "") +
         '</span><span class="cb-dedit-f"><input class="c-in-f cb-day-in" inputmode="numeric" value="' + (ok ? v : (v != null ? Math.round(v) : "")) + '" placeholder="0"> <button type="button" class="btn line cb-day-save">Сохранить</button></span></li>';
-      return '<li class="' + pd.trim() + '"><span>' + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "примерно") + "</small>" + (ok ? "" : parts) + "</span><b>" + rub(v) + "</b></li>";
+      return '<li class="' + pd.trim() + '"><span>' + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : d === today() ? "сегодня, по записям" : "примерно") + "</small>" + (ok ? "" : parts) + "</span><b>" + rub(v) + "</b></li>";
     }).join("") + "</ul>" + (edit ? '<p class="mk-err cb-dedit-err" role="status"></p>' : "") : "");
     if (edit) $$(".cb-day-save").forEach(function (b) {
       b.onclick = function () {
