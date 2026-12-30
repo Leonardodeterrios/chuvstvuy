@@ -104,7 +104,7 @@
 
   // месяц мастера: с 3-го числа по 2-е следующего (два периода выплат a и b)
   function pmDates(pm) { return periodDates(pm + "-a").concat(periodDates(pm + "-b")); }
-  function pmName(pm) { var mi = +pm.slice(5) - 1; return "с 3 " + MON[mi] + " по 2 " + MON[+addMonth(pm, 1).slice(5) - 1]; }
+  function pmName(pm) { return "с " + dmon(perStart(pm + "-a")) + " по " + dmon(perEnd(pm + "-b")); }
   var PART = { "Девушки": "Сеансы с девушками", "Мужчины": "Сеансы с мужчинами", "Сеансы": "Сеансы", "Выход": "Смены", "KPI": "KPI дня", "3% абонементы": "3% с абонементов и сертификатов" };
   function pmStat(data, uid, pm) {  // заработок, части, рабочие дни за месяц мастера по дням расчёта
     var earn = null, parts = {}, cnt = {}, work = 0, y = yesterday(), seen = 0, total = 0;
@@ -278,10 +278,8 @@
         (adv ? ", аванс " + advList(data, uid, per).map(function (a) { return rub(a.sum) + " от " + dm(a.date); }).join(", ") : "") +
         ". Сумма растёт каждый день, точную подтверждает управляющая", payday ? "" : "cb-hot");
     }
-    $(".cb-earn").innerHTML = cards ? '<div class="cb-cards">' + cards + "</div>" : '<p class="c-hint">Зарплата появится после первого расчёта.</p>';
-    // итог за месяц мастера по периодам выплат: сколько заработано, сколько уже выплачено, сколько выплатим
     var mA = pm + "-a", mB = pm + "-b", sumBox = "";
-    (function () {
+    (function () {  // итог за месяц по периодам выплат: заработано, уже выплачено, выплатим
       var rows = [], tot = 0, any = false;
       [mA, mB].forEach(function (k) {
         var c = ((conf[k] || {}).amounts || {})[uid], e = estimate(data, uid, k), v = c != null ? c : e;
@@ -289,9 +287,10 @@
         var a = advSum(data, uid, k), paid = payDate(k) < today(), now = payDate(k) === today();
         rows.push('<li class="' + (paid ? "cb-paid" : "") + '"><span>' + esc(periodName(k)) + "<small>" + (paid ? "выплачено " : now ? "выплачиваем сегодня, " : "выплата ") + esc(payDay(k)) + (c != null ? "" : ", примерно") + (a ? ", аванс " + rub(a) : "") + "</small></span><b>" + rub(v) + "</b></li>");
       });
-      if (any) sumBox = '<div class="cb-sumbox"><h3>Зарплата за месяц</h3><p class="c-hint">' + esc("с " + dmon(perStart(mA)) + " по " + dmon(perEnd(mB))) + '</p><ul class="cb-list">' + rows.join("") + '<li class="cb-sum-tot"><span>Всего за месяц</span><b>' + rub(tot) + "</b></li></ul></div>";
+      if (any) sumBox = '<div class="cb-sumbox"><h3>Зарплата за месяц, ' + esc("с " + dmon(perStart(mA)) + " по " + dmon(perEnd(mB))) + '</h3><ul class="cb-list">' + rows.join("") + '<li class="cb-sum-tot"><span>Всего за месяц</span><b>' + rub(tot) + "</b></li></ul></div>";
     })();
-    $(".cb-days").innerHTML = sumBox + (ds.length ? "<h2>По дням</h2>" + (edit ? '<p class="c-hint">Поправьте сумму дня и нажмите «Сохранить»: сотрудник увидит её как проверенную. Пустое поле вернёт сумму по расчёту.</p>' : "") + '<ul class="cb-list">' + ds.slice(0, edit ? 40 : 16).map(function (d) {
+    $(".cb-earn").innerHTML = (cards ? '<div class="cb-cards">' + cards + "</div>" : '<p class="c-hint">Зарплата появится после первого расчёта.</p>') + sumBox;
+    $(".cb-days").innerHTML = (ds.length ? "<h2>По дням</h2>" + (edit ? '<p class="c-hint">Поправьте сумму дня и нажмите «Сохранить»: сотрудник увидит её как проверенную. Пустое поле вернёт сумму по расчёту.</p>' : "") + '<ul class="cb-list">' + ds.slice(0, edit ? 40 : 16).map(function (d) {
       var ok = dayConf(data, uid, d) != null, v = dayVal(data, uid, d), calc = dayCalc(data, uid, d), pd = payDate(periodOfDate(d)) < today() ? " cb-paid-day" : "";
       var parts = (function (t) { return t ? '<small class="cb-dp">' + esc(t) + "</small>" : ""; })(dayParts(data, uid, d));
       if (edit) return '<li class="cb-dedit' + pd + '" data-d="' + d + '"><span>' + dm(d) + '<small class="' + (ok ? "cb-ok" : "") + '">' + (ok ? "проверено" : "по расчёту") + "</small>" + parts + (ok && calc != null && calc !== v ? '<small class="cb-dp">по расчёту ' + rub(calc) + "</small>" : "") +
