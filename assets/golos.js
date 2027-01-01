@@ -11,6 +11,7 @@
     fetch(C.api + "/voice/top").then(function (r) { return r.json(); }).then(function (j) {
       var ol = $(".vo-top"); ol.innerHTML = "";
       if (!j.top || !j.top.length) { ol.innerHTML = "<li>Пока никто не выговорился. Будьте первым!</li>"; return; }
+      if (C.closed) j.top = j.top.slice(0, 3);
       j.top.forEach(function (x) { var li = document.createElement("li"); li.innerHTML = "<b></b><span></span>"; li.firstChild.textContent = x.n; li.lastChild.textContent = x.p + " " + (x.p % 10 === 1 && x.p % 100 !== 11 ? "балл" : (x.p % 10 >= 2 && x.p % 10 <= 4 && (x.p % 100 < 10 || x.p % 100 >= 20) ? "балла" : "баллов")); ol.appendChild(li); });
     }).catch(function () { $(".vo-top").innerHTML = "<li>Таблица скоро появится</li>"; });
   }
@@ -114,7 +115,7 @@
     goal("voice_done");
     $(".vo-form").hidden = true;
     var box = $(".vo-res"); box.hidden = false;
-    $(".vo-rank").hidden = !!r.ranked;
+    $(".vo-rank").hidden = !!r.ranked || !!C.closed;
     $(".vo-title").textContent = r.title; $(".vo-text").textContent = r.text;
     var ul = $(".vo-tips"); ul.innerHTML = "";
     (r.tips || []).forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });

@@ -10,7 +10,7 @@ from html import escape as e
 ROOT = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(ROOT, "data.json"), encoding="utf-8"))
 S, B, SV = D["site"], D["branches"], D["services"]
-VER = "114"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
+VER = "115"  # меняйте, чтобы браузеры подхватили новые стили и скрипт
 
 
 def rub(n):
@@ -1593,8 +1593,8 @@ def gift_page(kind):
   <section class="band">
     <div class="wrap narrow doc">
       <h2>Конкурс «Отпусти год»</h2>
-      <p>Год был непростой? Расскажите об этом голосом, сбросьте всё, что накопилось. До {dmy(PR['contest_to'])} мы разыгрываем массаж среди участников.</p>
-      <a class="btn lamp" href="../golos/" data-goal="gift_contest">Участвовать</a>
+      <p>{"Год был непростой? Выговоритесь голосом или прокричите всё, что накопилось. Слышит только ИИ, запись нигде не хранится. Конкурс завершён, победители определены." if voice_closed() else f"Год был непростой? Расскажите об этом голосом, сбросьте всё, что накопилось. До {dmy(PR['contest_to'])} мы разыгрываем массаж среди участников."}</p>
+      <a class="btn lamp" href="../golos/" data-goal="gift_contest">{"Выговориться" if voice_closed() else "Участвовать"}</a>
       <h2>Состав и меры предосторожности</h2>
       <p>{e(g['composition'])}</p>
       <p>{e(g['care'])}</p>
@@ -1613,7 +1613,7 @@ def spa_page():
     pre = "../"
     steps = "".join(f"<li>{e(x)}</li>" for x in g["ritual"])
     br = "".join(f'<a class="btn line" href="{pre}{b["slug"]}/" data-goal="spa_book">{e(b["name"])}</a>' for b in B)
-    contest = f'<a class="btn lamp" href="{pre}podarok/golos/" data-goal="spa_contest">Участвовать</a>'
+    contest = f'<a class="btn lamp" href="{pre}podarok/golos/" data-goal="spa_contest">{"Выговориться" if voice_closed() else "Участвовать"}</a>'
     return head(f"{g['title']} | Чувствуй", g["lead"], "/spa/", pre, noindex=True) + f"""<body class="docpage gift">
 {loader(pre)}{header(pre, None, f"{pre}#places", "book_header")}<main>
   <section class="mhero">
@@ -1634,9 +1634,9 @@ def spa_page():
   <section class="band">
     <div class="wrap narrow">
       <div class="spa-promo">
-        <p class="kicker">Акция до {dmy(PR['contest_to'])}</p>
+        <p class="kicker">{"Конкурс завершён" if voice_closed() else f"Акция до {dmy(PR['contest_to'])}"}</p>
         <h2>«Отпусти этот год»</h2>
-        <p>Выговоритесь или громко прокричите всё, что накопилось за 2026-й, прямо на сайте. Каждое сказанное слово приносит балл. Самым уставшим дарим массаж: 100, 50 и 30 минут.</p>
+        <p>{"Выговоритесь или громко прокричите всё, что накопилось за 2026-й, прямо на сайте. Победители рейтинга уже определены, а выговориться можно и сейчас." if voice_closed() else "Выговоритесь или громко прокричите всё, что накопилось за 2026-й, прямо на сайте. Каждое сказанное слово приносит балл. Самым уставшим дарим массаж: 100, 50 и 30 минут."}</p>
         <p>Анонимно: запись слышит только ИИ, она нигде не хранится.</p>
         {contest}
       </div>
@@ -1687,8 +1687,8 @@ def promo_page():
       <h2>Внутри каждого подарка</h2>
       <p>QR-код с медитациями под ваше настроение: снять напряжение, уснуть, успокоиться, отпустить год. Чтобы расслабление после массажа продолжилось дома.</p>
       <h2>Конкурс «Отпусти год»</h2>
-      <p>До {dmy(PR['contest_to'])} расскажите голосом обо всём, что накопилось за год, и участвуйте в розыгрыше массажа.</p>
-      <a class="btn line" href="{pre}podarok/golos/" data-goal="promo_contest">Участвовать в конкурсе</a>
+      <p>{"Выговоритесь голосом обо всём, что накопилось за год. Конкурс завершён, победители определены." if voice_closed() else f"До {dmy(PR['contest_to'])} расскажите голосом обо всём, что накопилось за год, и участвуйте в розыгрыше массажа."}</p>
+      <a class="btn line" href="{pre}podarok/golos/" data-goal="promo_contest">{"Выговориться" if voice_closed() else "Участвовать в конкурсе"}</a>
       <h2 id="br">Выберите филиал</h2>
       <div class="gift-br">{br}</div>
       <p class="c-hint">Один подарок на гостя, пока подарки есть в филиале. <a href="pravila/">Правила акции</a>.</p>
@@ -1726,11 +1726,39 @@ def promo_rules_page():
                     "Подарок каждому гостю и конкурс «Отпусти год».", body, pre="../../")
 
 
+def voice_closed():
+    """Рейтинг «Отпусти год» закрыт после contest_to (по Москве), выговориться можно дальше."""
+    import datetime as _d
+    return (_d.datetime.utcnow() + _d.timedelta(hours=3)).date().isoformat() > PR["contest_to"]
+
+
 def contest_page():
     """Конкурс «Отпусти год»: запись голоса, вердикт от нейросети, таблица лидеров. Скрипт assets/golos.js, сервер /voice."""
     pre = "../../"
     meds = {m["id"]: m["title"] for m in PR.get("meditations", [])}
-    cfg = {"api": S.get("cabinet_api", ""), "meds": meds, "max": 180}
+    closed = voice_closed()
+    cfg = {"api": S.get("cabinet_api", ""), "meds": meds, "max": 180, "closed": closed}
+    if closed:
+        steps3 = "<li>Рейтинг закрыт: конкурс шёл до " + dmy(PR['contest_to']) + ". Выговориться можно сколько угодно, без имени и телефона.</li>"
+        prize = (f'<div class="vo-prize"><h3>Итоги рейтинга</h3><p>Конкурс «Отпусти год» шёл до {dmy(PR["contest_to"])}. Победители определены, мы свяжемся с ними по номеру, который они оставили.</p>'
+                 f'<p>Баллы больше не начисляются, но выговориться и выкричаться можно и сейчас.</p></div>')
+        fields = '<input id="vo-name" type="hidden" value=""><input id="vo-phone" type="hidden" value="">'
+        top_h = "Итоги рейтинга"
+    else:
+        steps3 = "<li>Хотите в рейтинг? Оставьте имя и телефон. Это по желанию, выговориться можно и без них.</li>"
+        prize = f"""<div class="vo-prize">
+        <h3>Рейтинг самых уставших</h3>
+        <p>Кому за год накипело больше всех, тот и лидер. Каждое сказанное слово это балл. Записывать можно сколько угодно раз до {dmy(PR['contest_to'])}, баллы складываются (до 400 в день).</p>
+        <p><b>{e(PR.get('contest_prizes', ''))}</b></p>
+        <p>В таблице видно только имя и первую букву фамилии. Телефон никто не видит, по нему мы найдём победителей.</p>
+      </div>"""
+        fields = """<h3 class="vo-sub">Участвовать в рейтинге (по желанию)</h3>
+        <p class="c-hint">По номеру телефона мы начислим подарочные процедуры, если вы попадёте в тройку лидеров. В таблице видно только имя, телефон никто не видит. Хотите просто выговориться, не заполняйте и сразу жмите «Записать».</p>
+        <label class="c-l" for="vo-name">Имя и первая буква фамилии</label>
+        <input id="vo-name" class="c-in-f" autocomplete="name" placeholder="Анна К.">
+        <label class="c-l" for="vo-phone">Телефон</label>
+        <input id="vo-phone" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00">"""
+        top_h = "Таблица лидеров"
     consent = (f'<label class="consent"><input type="checkbox" data-consent="vo"><span>Я старше 18 лет, даю <a href="{pre}soglasie/" target="_blank">согласие на обработку персональных данных</a> '
                f'Запись голоса распознаёт сервис Яндекса на серверах в России, запись и её текст не сохраняются. '
                f'<a href="{pre}novyy-god/pravila/" target="_blank">Правила конкурса</a></span></label>')
@@ -1739,7 +1767,7 @@ def contest_page():
 {loader(pre)}{header(pre, None, f"{pre}#places", "book_header")}<main>
   <section class="mhero">
     <div class="wrap narrow">
-      <p class="kicker">Конкурс до {dmy(PR['contest_to'])}</p>
+      <p class="kicker">{"Конкурс завершён" if closed else "Конкурс до " + dmy(PR['contest_to'])}</p>
       <h1>Отпусти год</h1>
       <p class="lead">Год был непростой? Наговорите всё, что накопилось: работу, пробки, бывших, ремонт. Мы выслушаем и выдадим ваш новогодний статус.</p>
       <p class="vo-anon">Анонимно: запись слышит только ИИ, люди её не слушают. Запись и текст сразу удаляются, мы их не храним.</p>
@@ -1750,21 +1778,11 @@ def contest_page():
       <ol class="gift-steps">
         <li>Нажмите «Записать» и говорите до 3 минут. Можно ругаться на жизнь, мы не обидимся. Вас слышит только ИИ.</li>
         <li>Получите шуточный новогодний статус, советы на вечер и медитацию под настроение.</li>
-        <li>Хотите в рейтинг? Оставьте имя и телефон. Это по желанию, выговориться можно и без них.</li>
+        {steps3}
       </ol>
-      <div class="vo-prize">
-        <h3>Рейтинг самых уставших</h3>
-        <p>Кому за год накипело больше всех, тот и лидер. Каждое сказанное слово это балл. Записывать можно сколько угодно раз до {dmy(PR['contest_to'])}, баллы складываются (до 400 в день).</p>
-        <p><b>{e(PR.get('contest_prizes', ''))}</b></p>
-        <p>В таблице видно только имя и первую букву фамилии. Телефон никто не видит, по нему мы найдём победителей.</p>
-      </div>
+      {prize}
       <form class="vo-form" novalidate>
-        <h3 class="vo-sub">Участвовать в рейтинге (по желанию)</h3>
-        <p class="c-hint">По номеру телефона мы начислим подарочные процедуры, если вы попадёте в тройку лидеров. В таблице видно только имя, телефон никто не видит. Хотите просто выговориться, не заполняйте и сразу жмите «Записать».</p>
-        <label class="c-l" for="vo-name">Имя и первая буква фамилии</label>
-        <input id="vo-name" class="c-in-f" autocomplete="name" placeholder="Анна К.">
-        <label class="c-l" for="vo-phone">Телефон</label>
-        <input id="vo-phone" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00">
+        {fields}
         {consent}
         <div class="vo-rec">
           <button type="button" class="btn lamp vo-go">Записать</button>
@@ -1783,7 +1801,7 @@ def contest_page():
         <p class="vo-text"></p>
         <ul class="vo-tips"></ul>
         <p class="vo-score"></p>
-        <div class="vo-rank" hidden>
+        <div class="vo-rank" hidden{" data-closed" if closed else ""}>
           <p><b>Хотите, чтобы эти слова пошли в рейтинг?</b> Оставьте имя и телефон: по номеру мы начислим подарочные процедуры, если попадёте в тройку лидеров. В таблице только имя, запись и текст по-прежнему не сохраняются.</p>
           <label class="c-l" for="vo-name2">Имя и первая буква фамилии</label>
           <input id="vo-name2" class="c-in-f" autocomplete="name" placeholder="Анна К.">
@@ -1794,7 +1812,7 @@ def contest_page():
         </div>
         <div class="vo-btns"><a class="btn lamp vo-med" href="../../spa/#med">Медитация для вас</a><button type="button" class="btn line vo-more">Записать ещё</button><button type="button" class="btn line vo-share">Поделиться</button></div>
       </section>
-      <h2 class="vo-h">Таблица лидеров</h2>
+      <h2 class="vo-h">{top_h}</h2>
       <ol class="vo-top"><li>Загружаем…</li></ol>
     </div>
   </section>

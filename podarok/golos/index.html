@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <meta name="theme-color" content="#0d1210">
 <link rel="preload" href="../../assets/fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="../../assets/style.css?v=114">
+<link rel="stylesheet" href="../../assets/style.css?v=115">
 <script type="application/json" id="msgr">{"wa": "https://wa.me/79955015872", "tg": "https://t.me/chuvstvuy_admin", "max": "https://max.ru/u/f9LHodD0cOIA2O_R5oFbj-PYMhmEl4gcjeLiHsftYvRTnx5Ys3f_sZGYsRA"}</script>
 <script>(function(d){d.className+=" js";var k=0;try{var n=performance.getEntriesByType("navigation")[0];k=sessionStorage.getItem("cv_nav")&&!(n&&n.type==="reload")||(n&&n.type==="back_forward");sessionStorage.removeItem("cv_nav")}catch(_){}if(!k)d.className+=" loading"})(document.documentElement)</script>
 <script>window.METRIKA_ID=114955918;</script>
@@ -42,7 +42,7 @@
 <main>
   <section class="mhero">
     <div class="wrap narrow">
-      <p class="kicker">Конкурс до 31.12</p>
+      <p class="kicker">Конкурс завершён</p>
       <h1>Отпусти год</h1>
       <p class="lead">Год был непростой? Наговорите всё, что накопилось: работу, пробки, бывших, ремонт. Мы выслушаем и выдадим ваш новогодний статус.</p>
       <p class="vo-anon">Анонимно: запись слышит только ИИ, люди её не слушают. Запись и текст сразу удаляются, мы их не храним.</p>
@@ -53,21 +53,11 @@
       <ol class="gift-steps">
         <li>Нажмите «Записать» и говорите до 3 минут. Можно ругаться на жизнь, мы не обидимся. Вас слышит только ИИ.</li>
         <li>Получите шуточный новогодний статус, советы на вечер и медитацию под настроение.</li>
-        <li>Хотите в рейтинг? Оставьте имя и телефон. Это по желанию, выговориться можно и без них.</li>
+        <li>Рейтинг закрыт: конкурс шёл до 31.12. Выговориться можно сколько угодно, без имени и телефона.</li>
       </ol>
-      <div class="vo-prize">
-        <h3>Рейтинг самых уставших</h3>
-        <p>Кому за год накипело больше всех, тот и лидер. Каждое сказанное слово это балл. Записывать можно сколько угодно раз до 31.12, баллы складываются (до 400 в день).</p>
-        <p><b>Самым уставшим дарим массаж в «Чувствуй»: 1 место 100 минут, 2 место 50 минут, 3 место 30 минут.</b></p>
-        <p>В таблице видно только имя и первую букву фамилии. Телефон никто не видит, по нему мы найдём победителей.</p>
-      </div>
+      <div class="vo-prize"><h3>Итоги рейтинга</h3><p>Конкурс «Отпусти год» шёл до 31.12. Победители определены, мы свяжемся с ними по номеру, который они оставили.</p><p>Баллы больше не начисляются, но выговориться и выкричаться можно и сейчас.</p></div>
       <form class="vo-form" novalidate>
-        <h3 class="vo-sub">Участвовать в рейтинге (по желанию)</h3>
-        <p class="c-hint">По номеру телефона мы начислим подарочные процедуры, если вы попадёте в тройку лидеров. В таблице видно только имя, телефон никто не видит. Хотите просто выговориться, не заполняйте и сразу жмите «Записать».</p>
-        <label class="c-l" for="vo-name">Имя и первая буква фамилии</label>
-        <input id="vo-name" class="c-in-f" autocomplete="name" placeholder="Анна К.">
-        <label class="c-l" for="vo-phone">Телефон</label>
-        <input id="vo-phone" class="c-in-f" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00">
+        <input id="vo-name" type="hidden" value=""><input id="vo-phone" type="hidden" value="">
         <label class="consent"><input type="checkbox" data-consent="vo"><span>Я старше 18 лет, даю <a href="../../soglasie/" target="_blank">согласие на обработку персональных данных</a> Запись голоса распознаёт сервис Яндекса на серверах в России, запись и её текст не сохраняются. <a href="../../novyy-god/pravila/" target="_blank">Правила конкурса</a></span></label>
         <div class="vo-rec">
           <button type="button" class="btn lamp vo-go">Записать</button>
@@ -86,7 +76,7 @@
         <p class="vo-text"></p>
         <ul class="vo-tips"></ul>
         <p class="vo-score"></p>
-        <div class="vo-rank" hidden>
+        <div class="vo-rank" hidden data-closed>
           <p><b>Хотите, чтобы эти слова пошли в рейтинг?</b> Оставьте имя и телефон: по номеру мы начислим подарочные процедуры, если попадёте в тройку лидеров. В таблице только имя, запись и текст по-прежнему не сохраняются.</p>
           <label class="c-l" for="vo-name2">Имя и первая буква фамилии</label>
           <input id="vo-name2" class="c-in-f" autocomplete="name" placeholder="Анна К.">
@@ -97,13 +87,13 @@
         </div>
         <div class="vo-btns"><a class="btn lamp vo-med" href="../../spa/#med">Медитация для вас</a><button type="button" class="btn line vo-more">Записать ещё</button><button type="button" class="btn line vo-share">Поделиться</button></div>
       </section>
-      <h2 class="vo-h">Таблица лидеров</h2>
+      <h2 class="vo-h">Итоги рейтинга</h2>
       <ol class="vo-top"><li>Загружаем…</li></ol>
     </div>
   </section>
 </main>
-<script>window.CV_VO={"api": "https://d5dniefgu6mmr949ck0n.uvah0e6r.apigw.yandexcloud.net", "meds": {"tension": "Снять напряжение", "tired": "Усталое тело", "sleep": "Не могу уснуть", "fedup": "Всё надоело", "anxiety": "Тревожно", "noise": "Шум в голове", "nopower": "Нет сил", "year": "Отпустить 2026", "ground": "Вернуть опору", "newme": "Новая версия себя"}, "max": 180};</script>
-<script src="../../assets/golos.js?v=114" defer></script>
+<script>window.CV_VO={"api": "https://d5dniefgu6mmr949ck0n.uvah0e6r.apigw.yandexcloud.net", "meds": {"tension": "Снять напряжение", "tired": "Усталое тело", "sleep": "Не могу уснуть", "fedup": "Всё надоело", "anxiety": "Тревожно", "noise": "Шум в голове", "nopower": "Нет сил", "year": "Отпустить 2026", "ground": "Вернуть опору", "newme": "Новая версия себя"}, "max": 180, "closed": true};</script>
+<script src="../../assets/golos.js?v=115" defer></script>
 <footer class="band dark">
   <div class="wrap">
     <div><a class="flogo" href="../../">ЧУВСТВУЙ</a><p>Центры массажа в Реутове, Люберцах и Москве</p></div>
@@ -118,6 +108,6 @@
     <p><a href="../../sertifikat/">Правила подарочных сертификатов</a><a href="../../privacy/">Политика обработки персональных данных</a><a href="../../soglasie/">Согласие на обработку персональных данных</a></p>
   </div>
 </footer>
-<script src="../../assets/app.js?v=114" defer></script>
+<script src="../../assets/app.js?v=115" defer></script>
 </body>
 </html>

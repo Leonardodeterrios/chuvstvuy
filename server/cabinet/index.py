@@ -652,8 +652,8 @@ def voice_submit(body):
         return 400, {"error": "Для рейтинга напишите имя"}
     if not body.get("consent"):
         return 400, {"error": "Отметьте согласие на обработку данных"}
-    if msk() > VOICE_UNTIL:
-        return 400, {"error": "Конкурс закончился. Спасибо, что были с нами!"}
+    if msk() > VOICE_UNTIL:  # рейтинг закрыт, но выговориться можно: номер не берём, ничего не сохраняем
+        phone, name = "", ""
     try:
         audio = base64.b64decode(str(body.get("audio") or ""))
     except Exception:
