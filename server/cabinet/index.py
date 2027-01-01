@@ -564,10 +564,11 @@ def _short_name(n):
     return (w[0][:20].capitalize() + (" " + w[1][0].upper() + "." if len(w) > 1 else ""))
 
 
-def voice_top(n=10):
+def voice_top(n=10, ph4=False):
     st = load("voice/state.json", {"u": {}})
     rows = sorted(st["u"].values(), key=lambda x: -x.get("total", 0))
-    return {"top": [{"n": x["name"], "p": x.get("total", 0)} for x in rows[:n]], "count": len(rows),
+    # последние 4 цифры номера только для бота владельцев, в открытую таблицу не отдаём
+    return {"top": [dict({"n": x["name"], "p": x.get("total", 0)}, **({"ph4": x.get("ph4", "")} if ph4 else {})) for x in rows[:n]], "count": len(rows),
             "until": VOICE_UNTIL, "open": msk() <= VOICE_UNTIL}
 
 
